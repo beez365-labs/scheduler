@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.3.0] - 2026-12-17
+
+First public release, an **alpha**: `@beez365/scheduler-core` and `@beez365/scheduler-angular`. Month, week, day and list views; create, edit and delete events; keyboard navigation; the BEEZ theme in light and dark; no UI kit needed. The API may still change before 1.0.
+
 ### Added
 - Release workflow: a version tag checks that every package and the changelog agree, builds and tests, publishes the core and Angular to npm with trusted publishing, and creates the GitHub release (`docs/development/RELEASING.md`)
 - A `LICENSE` file in both published packages

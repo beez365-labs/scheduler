@@ -7,7 +7,7 @@
  */
 
 /** The package version, kept in step with the Angular and React packages. */
-export const CORE_VERSION = '0.2.0-beta';
+export const CORE_VERSION = '0.3.0';
 
 export * from './dates.js';
 export * from './month-grid.js';

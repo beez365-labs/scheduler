@@ -1,6 +1,6 @@
 {
   "name": "@beez365/scheduler-core",
-  "version": "0.2.0-beta",
+  "version": "0.3.0",
   "description": "Framework-free scheduling logic shared by @beez365/scheduler-angular and @beez365/scheduler-react",
   "keywords": [
     "scheduler",

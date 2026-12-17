@@ -2,13 +2,16 @@
 
 A lightweight, accessible scheduler for Angular and React: month, week, day and list views, event create, edit and delete, and full keyboard navigation.
 
+> [!IMPORTANT]
+> **Alpha.** Everything described here works, and we are still testing it with real use. The API may change before 1.0; the [changelog](CHANGELOG.md) lists every change. Please try it and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
+
 One framework-free core holds the logic; thin Angular and React packages render it with their own controls, so no UI kit is needed. See the [package architecture](docs/architecture/PACKAGE_ARCHITECTURE.md) and the [decision log](docs/decisions/DECISIONS.md).
 
 | Package | For | Status |
 |---|---|---|
-| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, first release coming |
-| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, first release coming |
-| [`@beez365/scheduler-react`](packages/react) | React, no UI kit needed | Planned |
+| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, 0.3.0 |
+| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, 0.3.0 |
+| `@beez365/scheduler-react` | React, no UI kit needed | Planned |
 
 All three packages share one version number. Until 1.0 the public API may still change; see the [roadmap](docs/planning/PROJECT_ROADMAP.md).
 
