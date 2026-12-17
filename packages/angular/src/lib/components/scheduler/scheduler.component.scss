@@ -1,0 +1,376 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.beez-scheduler {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background: var(--beez-scheduler-surface);
+  border: 1px solid var(--beez-scheduler-border);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+}
+
+// Inline success, info and warning messages
+.inline-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 8px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--beez-scheduler-border);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--beez-scheduler-surface);
+  color: var(--beez-scheduler-text);
+  font-size: 14px;
+}
+
+.inline-notice--success { border-left-color: var(--beez-scheduler-success); background: var(--beez-scheduler-success-soft); }
+.inline-notice--warning { border-left-color: var(--beez-scheduler-warning); background: var(--beez-scheduler-warning-soft); }
+.inline-notice--info { border-left-color: var(--beez-scheduler-info); }
+.inline-notice--success .inline-notice__icon { color: var(--beez-scheduler-success); }
+.inline-notice--warning .inline-notice__icon { color: var(--beez-scheduler-warning); }
+.inline-notice--info .inline-notice__icon { color: var(--beez-scheduler-info); }
+.inline-notice__icon { font-size: 1.125rem; margin-top: 0.0625rem; }
+.inline-notice__text { flex: 1; min-width: 0; }
+.inline-notice__message { font-weight: 600; }
+.inline-notice__detail { margin-top: 0.25rem; }
+.inline-notice__close {
+  display: inline-flex;
+  padding: 0.25rem;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--beez-scheduler-text-muted);
+  cursor: pointer;
+
+  &:hover { color: var(--beez-scheduler-text); }
+  &:focus-visible { outline: 2px solid var(--beez-scheduler-focus-ring); outline-offset: 2px; }
+}
+
+// Toolbar Styles
+.scheduler-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--beez-scheduler-border);
+  background: var(--beez-scheduler-surface-muted);
+}
+
+.toolbar-start {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// Calendar Header Navigation
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: var(--beez-scheduler-surface-muted);
+  border-bottom: 1px solid var(--beez-scheduler-border);
+  
+  .calendar-title {
+    flex: 1;
+    text-align: center;
+    
+    h3 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--beez-scheduler-text);
+    }
+  }
+  
+  // Previous and next: round icon buttons
+  .beez-btn--icon-only {
+    border-radius: 50%;
+    width: 2.5rem;
+    min-height: 2.5rem;
+  }
+}
+
+// Calendar Header Navigation
+
+.scheduler-title {
+  h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--beez-scheduler-text);
+  }
+}
+
+.toolbar-views {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+// Content Styles
+// Layout rule (Safari included): no box gets its height from flex: 1 (0% basis) or
+// height: 100% unless the box around it has a fixed height. Flexible boxes use an auto basis.
+.scheduler-content {
+  flex: 1 1 auto; // height 'auto': fill the host
+  overflow: hidden;
+  background: var(--beez-scheduler-surface);
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  // A height input is set: the box takes exactly that height (week, day, list)
+  // or at least that height (month), and never stretches or shrinks with its host.
+  &--sized {
+    flex: none;
+  }
+
+  // Week and day: never taller than a whole day (navigation 73px, day headers 80px,
+  // 48 half-hour slots of 60px), so a tall scheduler shows no empty space under 11 pm.
+  &--timeline {
+    max-height: calc(73px + 80px + 48 * 60px);
+  }
+}
+
+// Month: as tall as its weeks, and the rows share any extra height.
+.calendar-container {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+
+  app-calendar-view {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+// Week and day: fill the content box; the hours scroll inside.
+app-timeline-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  width: 100%;
+}
+
+// List View Styles
+.list-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  overflow: hidden;
+}
+
+.list-header {
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--beez-scheduler-border);
+  
+  h4 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--beez-scheduler-text);
+  }
+}
+
+.create-event-area {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  background: var(--beez-scheduler-primary-soft);
+  border: 2px dashed var(--beez-scheduler-primary);
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  color: var(--beez-scheduler-primary);
+  font-weight: 500;
+  transition: all 0.2s ease;
+  
+  &:hover {
+    background: var(--beez-scheduler-primary-soft);
+    border-color: var(--beez-scheduler-primary-hover);
+    color: var(--beez-scheduler-primary-hover);
+  }
+  
+  i {
+    margin-right: 0.5rem;
+    font-size: 1.1rem;
+  }
+  
+  span {
+    font-size: 0.9rem;
+  }
+}
+
+.event-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  scroll-behavior: smooth;
+}
+
+.event-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.event-list::-webkit-scrollbar-track {
+  background: var(--beez-scheduler-surface-muted);
+  border-radius: 3px;
+}
+
+.event-list::-webkit-scrollbar-thumb {
+  background: var(--beez-scheduler-border);
+  border-radius: 3px;
+}
+
+.event-list::-webkit-scrollbar-thumb:hover {
+  background: var(--beez-scheduler-text-muted);
+}
+
+.event-item {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: var(--beez-scheduler-surface-muted);
+  border: 1px solid var(--beez-scheduler-border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  
+  &:hover {
+    background: var(--beez-scheduler-border);
+    border-color: var(--beez-scheduler-border);
+  }
+  
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.event-time {
+  flex-shrink: 0;
+  min-width: 100px;
+  font-size: 0.875rem;
+  color: var(--beez-scheduler-text-muted);
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.event-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.event-title {
+  font-weight: 600;
+  color: var(--beez-scheduler-text);
+  margin-bottom: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-description {
+  font-size: 0.875rem;
+  color: var(--beez-scheduler-text-muted);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no-events {
+  text-align: center;
+  color: var(--beez-scheduler-text-muted);
+  font-style: italic;
+  padding: 2rem;
+}
+
+// Responsive Design
+@media (max-width: 768px) {
+  .scheduler-toolbar {
+    padding: 0.5rem;
+    
+  }
+
+  .calendar-header {
+    padding: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    
+    .calendar-title {
+      order: -1;
+      width: 100%;
+      margin-bottom: 0.5rem;
+      
+      h3 {
+        font-size: 1.1rem;
+      }
+    }
+    
+    .beez-btn--icon-only {
+      width: 2.25rem;
+      min-height: 2.25rem;
+    }
+  }
+
+  .toolbar-views {
+    gap: 0.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .calendar-header {
+    padding: 0.5rem;
+    
+    .calendar-title h3 {
+      font-size: 1rem;
+    }
+    
+    .beez-btn--icon-only {
+      width: 2rem;
+      min-height: 2rem;
+    }
+  }
+
+  .toolbar-views {
+    justify-content: center;
+  }
+}
+
+@media print {
+  .scheduler-toolbar {
+    display: none;
+  }
+  
+  .beez-scheduler {
+    border: none;
+    box-shadow: none;
+  }
+  
+  .event-item {
+    break-inside: avoid;
+    margin-bottom: 0.5rem;
+  }
+}

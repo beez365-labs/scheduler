@@ -1,0 +1,36 @@
+# Source files
+src/
+*.ts
+!*.d.ts
+
+# Build files
+*.tsbuildinfo
+.ng-packagr
+
+# Development files
+*.spec.ts
+*.test.ts
+karma.conf.js
+protractor.conf.js
+tsconfig.spec.json
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Dependencies
+node_modules/
+
+# Documentation source (keep built docs)
+docs/src/

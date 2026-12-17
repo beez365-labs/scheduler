@@ -1,0 +1,92 @@
+# Runs when a version tag such as v0.3.0 is pushed. Checks that the tag, every package and the
+# changelog agree, builds and tests, then publishes @beez365/scheduler-core and
+# @beez365/scheduler-angular to npm with trusted publishing (no npm token: GitHub's OIDC identity
+# is the credential, and npm adds provenance), and creates the GitHub release.
+# The first publish of each package is done by hand; see docs/development/RELEASING.md.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # trusted publishing to npm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs a recent npm.
+      - name: Update npm
+        run: npm install --global npm@latest
+
+      - name: Check the tag matches every package and the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for p in packages/core packages/angular; do
+            actual=$(node -p "require('./$p/package.json').version")
+            if [ "$actual" != "$version" ]; then echo "::error::$p is $actual, the tag is $GITHUB_REF_NAME"; exit 1; fi
+          done
+          dep=$(node -p "require('./packages/angular/package.json').dependencies['@beez365/scheduler-core']")
+          if [ "$dep" != "$version" ]; then echo "::error::scheduler-angular depends on scheduler-core $dep, the tag is $GITHUB_REF_NAME"; exit 1; fi
+          if ! grep -q "CORE_VERSION = '$version'" packages/core/src/index.ts; then echo "::error::CORE_VERSION in packages/core/src/index.ts is not $version"; exit 1; fi
+          if ! grep -q "^## \[$version\]" CHANGELOG.md; then echo "::error::CHANGELOG.md has no '## [$version]' section"; exit 1; fi
+
+      - name: Install
+        run: npm ci
+
+      - name: Build and test the core
+        run: |
+          npm run build:core
+          npm run test:core
+          npm run test:core:timezones
+
+      - name: Build and test the Angular library
+        run: |
+          npm run check:theme
+          npx ng build scheduler-angular
+          npx ng test scheduler-angular --watch=false --browsers=ChromeHeadless
+
+      # A version already on npm is skipped, so the first release (published by hand) and a
+      # re-run after a failed release step both work. The core goes first: Angular depends on it.
+      - name: Publish @beez365/scheduler-core, then @beez365/scheduler-angular
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          publish() {
+            name=$(node -p "require('./$1/package.json').name")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm; skipping."
+            else
+              (cd "$1" && npm publish --access public)
+            fi
+          }
+          publish packages/core
+          publish dist/scheduler-angular
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="## [$version]" 'index($0, v) == 1 {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > notes.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "The release $GITHUB_REF_NAME already exists; skipping."
+          else
+            gh release create "$GITHUB_REF_NAME" --title "Scheduler $version" --notes-file notes.md
+          fi

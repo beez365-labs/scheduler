@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest something the scheduler should do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [roadmap](../blob/main/docs/planning/PROJECT_ROADMAP.md) first: your idea may already be in the backlog.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the need, not only the solution. Who uses it, and what gets in their way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like the scheduler to do?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried instead?

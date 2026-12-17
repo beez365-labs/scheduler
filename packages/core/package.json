@@ -1,0 +1,59 @@
+{
+  "name": "@beez365/scheduler-core",
+  "version": "0.2.0-beta",
+  "description": "Framework-free scheduling logic shared by @beez365/scheduler-angular and @beez365/scheduler-react",
+  "keywords": [
+    "scheduler",
+    "calendar",
+    "events",
+    "accessibility",
+    "typescript"
+  ],
+  "author": "BEEZ365 Pty Ltd (https://beez365.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/beez365-labs/scheduler.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/beez365-labs/scheduler/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/beez365-labs/scheduler/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    },
+    "./theme.css": "./dist/theme.css",
+    "./mappings/primeng.css": "./dist/mappings/primeng.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node write-theme-css.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:timezones": "node test-timezones.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

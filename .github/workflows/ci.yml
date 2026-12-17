@@ -1,0 +1,77 @@
+# Build and test every package on every pull request and every push to main.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the core
+        run: npm run build:core
+
+      - name: Test the core
+        run: npm run test:core
+
+      - name: Test the core in other time zones (daylight saving)
+        run: npm run test:core:timezones
+
+      - name: Check the package contents
+        working-directory: packages/core
+        run: npm pack --dry-run
+
+  angular:
+    name: angular
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the core
+        run: npm run build:core
+
+      - name: Check for hard-coded colours (decision 17)
+        run: npm run check:theme
+
+      - name: Build the library
+        run: npx ng build scheduler-angular
+
+      - name: Test the library
+        run: npx ng test scheduler-angular --watch=false --browsers=ChromeHeadless
+
+      - name: Build the Angular demo
+        run: npm run build:angular-demo
+
+      - name: Check the package contents
+        working-directory: dist/scheduler-angular
+        run: npm pack --dry-run

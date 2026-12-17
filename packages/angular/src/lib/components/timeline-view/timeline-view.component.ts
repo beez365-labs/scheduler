@@ -1,0 +1,646 @@
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, ChangeDetectorRef, AfterViewInit, AfterViewChecked, ViewChild, ElementRef } from '@angular/core';
+
+import { SchedulerEvent } from '../../models/event.model';
+import {
+  WeekStart, dateKey, eventBox, formatHourLabel, formatSlotTime, formatTime24, formatWeekdayShort,
+  isBusinessSlot, isCurrentSlot, isDayShown, isSameDay, itemsInSlot, itemsOnDay, layoutOverlaps, itemsStartingInSlot, nextTimelineFocus,
+  parseTime, slotIndexAt, slotLabel, startOfDay, timeSlots, timelineDays, timelineFocusAfterChange,
+  timelineGridLabel
+} from '@beez365/scheduler-core';
+import { installSchedulerTheme } from '../../theme/scheduler-theme';
+
+@Component({
+  selector: 'app-timeline-view',
+  standalone: true,
+  imports: [],
+  template: `
+    <div class="timeline-view">
+      <div class="timeline-header">
+        <div class="time-column"></div>
+        <div class="days-header">
+          @for (day of days; track trackByDay($index, day)) {
+            <div class="day-header">
+              <div class="day-name">{{ getDayName(day.date) }}</div>
+              <div class="day-number">{{ day.date.getDate() }}</div>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="timeline-body" #timelineBody>
+        <div class="time-slots"
+          role="grid"
+          [attr.aria-label]="getGridAriaLabel()"
+          (keydown)="onGridKeyDown($event)"
+          #slotsGrid>
+          @for (slot of timeSlots; track trackBySlot($index, slot); let slotIndex = $index) {
+            <div class="time-slot" role="row">
+              <div class="time-label" role="rowheader" [attr.aria-label]="getSlotTimeLabel(slot.time)">{{ slot.label }}</div>
+              <div class="slot-row" role="presentation">
+                @for (day of days; track trackByDay($index, day)) {
+                  <div
+                    class="day-slot"
+                    role="gridcell"
+                    [attr.tabindex]="isFocusTarget(day.date, slotIndex) ? 0 : -1"
+                    [attr.data-slot]="slotKey(day.date, slotIndex)"
+                    [attr.aria-label]="getSlotAriaLabel(day.date, slot.time)"
+                    (focus)="onSlotFocus(day.date, slotIndex)"
+                    [class.business-hour]="isBusinessHour(day.date, slot.time)"
+                    [class.current-time]="isCurrentTime(day.date, slot.time)"
+                    (dblclick)="onSlotDoubleClick(day.date, slot.time)">
+                    @for (event of getEventsStartingInSlot(day.date, slot.time); track trackByEvent($index, event)) {
+                      <div
+                        class="event-block"
+                        [style.background-color]="event.backgroundColor || 'var(--beez-scheduler-event-background)'"
+                        [style.color]="event.textColor || 'var(--beez-scheduler-event-text)'"
+                        [style.height.px]="calculateEventHeight(event)"
+                        [style.top.px]="calculateEventTop(event, slot.time)"
+                        [style.left]="eventLeft(event, day.date)"
+                        [style.width]="eventWidth(event, day.date)"
+                        (click)="onEventClick(event, $event)"
+                        (dblclick)="onEventDoubleClick(event, $event)">
+                        <div class="event-title">{{ event.title }}</div>
+                        <div class="event-time">
+                          {{ formatTime(event.start) }} - {{ formatTime(event.end) }}
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+    `,
+  styles: [`
+    .timeline-view {
+      width: 100%;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      min-height: 0; /* Critical for flex child to constrain height */
+    }
+
+    .timeline-header {
+      display: flex;
+      border-bottom: 1px solid var(--beez-scheduler-border);
+      background: var(--beez-scheduler-surface-muted);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+      height: 80px;
+    }
+
+    .time-column {
+      width: 80px;
+      flex-shrink: 0;
+    }
+
+    .days-header {
+      display: flex;
+      flex: 1;
+    }
+
+    .day-header {
+      flex: 1;
+      padding: 0.75rem;
+      text-align: center;
+      border-right: 1px solid var(--beez-scheduler-border);
+    }
+
+    .day-header:last-child {
+      border-right: none;
+    }
+
+    .day-name {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--beez-scheduler-text);
+    }
+
+    .day-number {
+      font-size: 18px;
+      font-weight: 500;
+      margin-top: 4px;
+      color: var(--beez-scheduler-text-muted);
+    }
+
+    .timeline-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      min-height: 0; /* Critical for flex child to enable scrolling */
+      max-height: calc(100vh - 200px); /* Fallback constraint */
+    }
+    
+    .timeline-body::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .timeline-body::-webkit-scrollbar-track {
+      background: var(--beez-scheduler-surface-muted);
+      border-radius: 3px;
+    }
+    
+    .timeline-body::-webkit-scrollbar-thumb {
+      background: var(--beez-scheduler-border);
+      border-radius: 3px;
+    }
+    
+    .timeline-body::-webkit-scrollbar-thumb:hover {
+      background: var(--beez-scheduler-text-muted);
+    }
+
+    .time-slots {
+      /* Content will naturally expand and be scrolled by parent */
+      min-height: calc(48 * 60px); /* 48 slots * 60px = 2880px total height */
+    }
+
+    .time-slot {
+      display: flex;
+      min-height: 60px;
+      border-bottom: 1px solid var(--beez-scheduler-surface-muted); /* Light border for 30-minute marks */
+    }
+
+    .time-slot:nth-child(even) {
+      border-bottom: 1px solid var(--beez-scheduler-border); /* Darker border for hour marks (:00) */
+    }
+
+    .time-label {
+      width: 80px;
+      padding: 8px;
+      font-size: 12px;
+      color: var(--beez-scheduler-text-muted);
+      text-align: right;
+      border-right: 1px solid var(--beez-scheduler-border);
+      flex-shrink: 0;
+      font-weight: 500;
+      min-height: 20px; /* Ensure consistent height even when empty */
+    }
+
+    .time-label:empty {
+      /* Style for 30-minute slots without labels */
+      background: transparent;
+    }
+
+    .slot-row {
+      display: flex;
+      flex: 1;
+    }
+
+    .day-slot {
+      flex: 1;
+      border-right: 1px solid var(--beez-scheduler-surface-muted);
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .day-slot:hover {
+      background-color: var(--beez-scheduler-surface-muted);
+    }
+
+    .day-slot:last-child {
+      border-right: none;
+    }
+
+    .day-slot.business-hour {
+      background-color: var(--beez-scheduler-surface-muted);
+    }
+
+    .day-slot.current-time {
+      background-color: var(--beez-scheduler-primary-soft);
+    }
+
+    .day-slot:focus {
+      outline: none;
+    }
+
+    .day-slot:focus-visible {
+      outline: 3px solid var(--beez-scheduler-primary);
+      outline-offset: -3px;
+      z-index: 2;
+    }
+
+    /* left and width come from the overlap layout, so events at the same time sit side by side */
+    .event-block {
+      position: absolute;
+      box-sizing: border-box;
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      z-index: 1;
+      border: 1px solid color-mix(in srgb, var(--beez-scheduler-shadow-color) 10%, transparent);
+      overflow: hidden;
+    }
+
+    .event-block:hover {
+      opacity: 0.8;
+    }
+
+    .event-title {
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 1.2;
+      margin-bottom: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .event-time {
+      font-size: 10px;
+      opacity: 0.9;
+      line-height: 1.2;
+    }
+
+    @media (max-width: 768px) {
+      .time-column {
+        width: 60px;
+      }
+      
+      .time-label {
+        width: 60px;
+        font-size: 10px;
+      }
+      
+      .day-header {
+        padding: 0.5rem;
+      }
+      
+      .day-name {
+        font-size: 12px;
+      }
+      
+      .day-number {
+        font-size: 16px;
+      }
+    }
+  `],
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, AfterViewChecked {
+  /** Adds the theme variables to the page once (decisions 17 and 19). */
+  private readonly themeInstalled = installSchedulerTheme();
+
+  @Input() currentDate: Date = new Date();
+  @Input() events: SchedulerEvent[] = [];
+  @Input() viewType: 'week' | 'day' = 'week';
+  /** The day a week starts on: 0 is Sunday, 1 is Monday. */
+  @Input() firstDayOfWeek: WeekStart = 0;
+  @Input() slotDuration: number = 30; // minutes
+  /** Highlighted hours; `days` are the days of the week that have them (Monday to Friday by default). */
+  @Input() businessHours: { start: string; end: string; days?: readonly number[] } = { start: '09:00', end: '17:00' };
+
+  @Output() slotClick = new EventEmitter<{ date: Date; time: string }>();
+  @Output() slotDoubleClick = new EventEmitter<{ date: Date; time: string }>();
+  @Output() eventClick = new EventEmitter<SchedulerEvent>();
+  @Output() eventDoubleClick = new EventEmitter<SchedulerEvent>();
+  /**
+   * Emitted when keyboard navigation moves focus to a day outside the days shown.
+   * The parent should show that day or week by updating `currentDate`.
+   */
+  @Output() navigateToDate = new EventEmitter<Date>();
+
+  @ViewChild('timelineBody', { static: false }) timelineBody!: ElementRef<HTMLDivElement>;
+  @ViewChild('slotsGrid', { static: false }) slotsGrid?: ElementRef<HTMLElement>;
+
+  /** The one slot in the Tab order (roving tabindex): a day, compared by value, and a slot index. */
+  focusedDate: Date = startOfDay(new Date());
+  focusedSlotIndex = 0;
+  private focusInitialised = false;
+  /** True when browser focus should move to the focused slot once it is rendered. */
+  private pendingFocus = false;
+
+  days: { date: Date }[] = [];
+  timeSlots: { time: string; label: string }[] = [];
+
+  // Performance optimization: Cache for event calculations
+  private eventSlotCache = new Map<string, SchedulerEvent[]>();
+  private lastUpdateTime = 0;
+
+  constructor(private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.generateDays();
+    this.generateTimeSlots();
+    this.keepFocusInView();
+  }
+
+  ngAfterViewChecked(): void {
+    // Move browser focus only after Angular has rendered the target slot.
+    if (!this.pendingFocus || !this.isDayShown(this.focusedDate)) {
+      return;
+    }
+    const slot = this.slotsGrid?.nativeElement.querySelector<HTMLElement>(
+      `[data-slot="${this.slotKey(this.focusedDate, this.focusedSlotIndex)}"]`
+    );
+    if (slot) {
+      this.pendingFocus = false;
+      if (document.activeElement !== slot) {
+        // The body uses smooth scrolling; reveal the slot instantly so focus and view stay in step.
+        slot.focus({ preventScroll: true });
+      }
+      this.revealSlot(slot);
+    }
+  }
+
+  /** Scrolls the timeline just enough to show the slot, without animation. */
+  private revealSlot(slot: HTMLElement): void {
+    const body = this.timelineBody?.nativeElement;
+    if (!body) {
+      return;
+    }
+    const slotRect = slot.getBoundingClientRect();
+    const bodyRect = body.getBoundingClientRect();
+    if (slotRect.top < bodyRect.top) {
+      body.scrollTo({ top: body.scrollTop - (bodyRect.top - slotRect.top), behavior: 'instant' });
+    } else if (slotRect.bottom > bodyRect.bottom) {
+      body.scrollTo({ top: body.scrollTop + (slotRect.bottom - bodyRect.bottom), behavior: 'instant' });
+    }
+  }
+
+  ngAfterViewInit(): void {
+    // Scroll to current hour after the view is rendered
+    this.scrollToCurrentHour();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // Optimize: Only regenerate when necessary
+    if (changes['currentDate'] || changes['viewType'] || changes['slotDuration'] || changes['firstDayOfWeek']) {
+      this.generateDays();
+      this.generateTimeSlots();
+      this.keepFocusInView();
+      
+      // Scroll to current hour when view type changes (e.g., switching to week view)
+      if (changes['viewType'] && this.timelineBody) {
+        // Use setTimeout to ensure DOM is updated
+        setTimeout(() => this.scrollToCurrentHour(), 100);
+      }
+    }
+    
+    // Clear cache when events change
+    if (changes['events'] || changes['currentDate'] || changes['viewType'] || changes['firstDayOfWeek']) {
+      this.overlapCache.clear();
+    }
+    if (changes['events']) {
+      this.eventSlotCache.clear();
+    }
+  }
+
+  // Keyboard navigation
+
+  /**
+   * Keyboard handling for the time grid: Up/Down move by slot, Left/Right by day,
+   * Home/End to the first or last day shown, Ctrl+Home/End to the first or last slot,
+   * Page Up/Down to the previous or next week (or day), and Enter adds an event.
+   */
+  onGridKeyDown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (!target?.classList.contains('day-slot')) {
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.onSlotDoubleClick(new Date(this.focusedDate), this.timeSlots[this.focusedSlotIndex].time);
+      return;
+    }
+
+    const move = nextTimelineFocus(
+      { date: this.focusedDate, slotIndex: this.focusedSlotIndex },
+      event,
+      { view: this.viewType, days: this.days.map(d => d.date), slotCount: this.timeSlots.length }
+    );
+    if (!move) {
+      return;
+    }
+    event.preventDefault();
+    this.moveFocusTo(move.date, move.slotIndex, move.periodChanged);
+  }
+
+  private moveFocusTo(date: Date, slotIndex: number, periodChanged: boolean): void {
+    this.focusedDate = startOfDay(date);
+    this.focusedSlotIndex = slotIndex;
+    this.pendingFocus = true;
+
+    if (periodChanged) {
+      if (this.navigateToDate.observed) {
+        // The parent owns currentDate; it will pass the new week or day back in.
+        this.navigateToDate.emit(new Date(this.focusedDate));
+      } else {
+        this.currentDate = new Date(this.focusedDate);
+        this.generateDays();
+      }
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Keep the Tab stop on a day that is shown. The first time, start at the current
+   * time if today is shown, otherwise at the start of business hours.
+   */
+  private keepFocusInView(): void {
+    if (!this.days.length || !this.timeSlots.length) {
+      return;
+    }
+    if (!this.focusInitialised) {
+      this.focusInitialised = true;
+      const now = new Date();
+      if (this.isDayShown(now)) {
+        this.focusedDate = startOfDay(now);
+        this.focusedSlotIndex = this.slotIndexFor(now.getHours(), now.getMinutes());
+      } else {
+        const { hours, minutes } = parseTime(this.businessHours.start);
+        this.focusedDate = startOfDay(this.days[0].date);
+        this.focusedSlotIndex = this.slotIndexFor(hours, minutes);
+      }
+      return;
+    }
+    // Keep the same weekday and time when the toolbar changes week.
+    const focus = timelineFocusAfterChange(
+      { date: this.focusedDate, slotIndex: this.focusedSlotIndex },
+      this.days.map(d => d.date),
+      this.timeSlots.length
+    );
+    this.focusedDate = focus.date;
+    this.focusedSlotIndex = focus.slotIndex;
+  }
+
+  isFocusTarget(date: Date, slotIndex: number): boolean {
+    return slotIndex === this.focusedSlotIndex && isSameDay(date, this.focusedDate);
+  }
+
+  /** Keeps the Tab stop on the slot the user clicked or tabbed to. */
+  onSlotFocus(date: Date, slotIndex: number): void {
+    if (!this.isFocusTarget(date, slotIndex)) {
+      this.focusedDate = startOfDay(date);
+      this.focusedSlotIndex = slotIndex;
+      this.cdr.markForCheck();
+    }
+  }
+
+  slotKey(date: Date, slotIndex: number): string {
+    return `${dateKey(date)}-${slotIndex}`;
+  }
+
+  getGridAriaLabel(): string {
+    return timelineGridLabel(this.viewType);
+  }
+
+  getSlotTimeLabel(time: string): string {
+    return formatSlotTime(this.minutesOf(time));
+  }
+
+  getSlotAriaLabel(date: Date, time: string): string {
+    return slotLabel(date, this.minutesOf(time), this.getEventsStartingInSlot(date, time).map(e => e.title));
+  }
+
+  /** Minutes since midnight for an `HH:mm` slot time. */
+  private minutesOf(time: string): number {
+    const { hours, minutes } = parseTime(time);
+    return hours * 60 + minutes;
+  }
+
+  private slotIndexFor(hours: number, minutes: number): number {
+    return Math.min(slotIndexAt(hours, minutes, this.slotDuration), this.timeSlots.length - 1);
+  }
+
+  private isDayShown(date: Date): boolean {
+    return isDayShown(this.days.map(d => d.date), date);
+  }
+
+  private generateDays(): void {
+    this.days = timelineDays(this.currentDate, this.viewType, this.firstDayOfWeek).map(date => ({ date }));
+  }
+
+  private generateTimeSlots(): void {
+    this.timeSlots = timeSlots(this.slotDuration).map(slot => ({
+      time: slot.time,
+      label: formatHourLabel(slot.minutes)
+    }));
+  }
+
+  /** Each day's side-by-side placement of overlapping events (from the core), by event. */
+  private readonly overlapCache = new Map<string, Map<SchedulerEvent, { column: number; columns: number }>>();
+
+  private placement(event: SchedulerEvent, date: Date): { column: number; columns: number } {
+    const key = dateKey(date);
+    let day = this.overlapCache.get(key);
+    if (!day) {
+      day = new Map(layoutOverlaps(itemsOnDay(this.events, date)).map(p => [p.item, { column: p.column, columns: p.columns }]));
+      this.overlapCache.set(key, day);
+    }
+    return day.get(event) ?? { column: 0, columns: 1 };
+  }
+
+  /** Where an event starts across its day column: events at the same time sit side by side. */
+  eventLeft(event: SchedulerEvent, date: Date): string {
+    const { column, columns } = this.placement(event, date);
+    return `calc(${(column / columns) * 100}% + 2px)`;
+  }
+
+  eventWidth(event: SchedulerEvent, date: Date): string {
+    const { columns } = this.placement(event, date);
+    return `calc(${100 / columns}% - 4px)`;
+  }
+
+  getEventsForSlot(date: Date, time: string): SchedulerEvent[] {
+    return itemsInSlot(this.events, date, this.minutesOf(time), this.slotDuration);
+  }
+
+  getEventsStartingInSlot(date: Date, time: string): SchedulerEvent[] {
+    return itemsStartingInSlot(this.events, date, this.minutesOf(time), this.slotDuration);
+  }
+
+  calculateEventHeight(event: SchedulerEvent): number {
+    return eventBox(event, 0, this.slotDuration).height;
+  }
+
+  calculateEventTop(event: SchedulerEvent, slotTime: string): number {
+    return eventBox(event, this.minutesOf(slotTime), this.slotDuration).top;
+  }
+
+  isBusinessHour(date: Date, time: string): boolean {
+    return isBusinessSlot(date, this.minutesOf(time), this.businessHours);
+  }
+
+  isCurrentTime(date: Date, time: string): boolean {
+    return isCurrentSlot(date, this.minutesOf(time), this.slotDuration);
+  }
+
+  getDayName(date: Date): string {
+    return formatWeekdayShort(date);
+  }
+
+  onSlotClick(date: Date, time: string): void {
+    this.slotClick.emit({ date, time });
+  }
+
+  onSlotDoubleClick(date: Date, time: string): void {
+    this.slotDoubleClick.emit({ date, time });
+  }
+
+  onEventClick(event: SchedulerEvent, mouseEvent: Event): void {
+    mouseEvent.stopPropagation();
+    this.eventClick.emit(event);
+  }
+
+  onEventDoubleClick(event: SchedulerEvent, mouseEvent: Event): void {
+    mouseEvent.stopPropagation();
+    this.eventDoubleClick.emit(event);
+  }
+
+  formatTime(date: Date): string {
+    return formatTime24(date);
+  }
+
+  private scrollToCurrentHour(): void {
+    if (!this.timelineBody?.nativeElement) {
+      return;
+    }
+
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    
+    // Calculate which slot index corresponds to the current time
+    // Each hour has 2 slots (30-minute intervals), so:
+    // Hour 0 = slots 0,1; Hour 1 = slots 2,3; etc.
+    const slotsPerHour = 60 / this.slotDuration; // Should be 2 for 30-minute intervals
+    const currentSlotIndex = (currentHour * slotsPerHour) + Math.floor(currentMinute / this.slotDuration);
+    
+    // Each slot is 60px high
+    const slotHeight = 60;
+    const scrollPosition = currentSlotIndex * slotHeight;
+    
+    // Offset to center the current hour in the view (show some hours above)
+    const viewportHeight = this.timelineBody.nativeElement.clientHeight;
+    const offsetPosition = Math.max(0, scrollPosition - (viewportHeight / 3));
+    
+    // Smooth scroll to the calculated position
+    this.timelineBody.nativeElement.scrollTo({
+      top: offsetPosition,
+      behavior: 'smooth'
+    });
+  }
+
+  // Performance: TrackBy functions for better DOM reuse
+  trackByDay(index: number, day: { date: Date }): string {
+    return day.date.toISOString();
+  }
+
+  trackBySlot(index: number, slot: { time: string; label: string }): string {
+    return slot.time;
+  }
+
+  trackByEvent(index: number, event: SchedulerEvent): string {
+    return event.id || `${event.title}-${event.start.getTime()}`;
+  }
+}

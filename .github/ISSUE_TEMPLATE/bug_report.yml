@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in the scheduler doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. For a security problem, please don't open an issue: see SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of steps or code that shows the problem.
+      placeholder: |
+        1. Open the month view
+        2. Press Page Down
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: view
+    attributes:
+      label: Which view?
+      multiple: true
+      options: [Month, Week, Day, List, Event dialog, Not specific to a view]
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Scheduler, Angular and PrimeNG versions.
+      placeholder: "@beez365/scheduler-angular 0.2.0, Angular 22.0.1, PrimeNG 22.0.0"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Safari 26 on iPad
+  - type: textarea
+    id: accessibility
+    attributes:
+      label: Assistive technology (if relevant)
+      description: For example a screen reader and its version, or keyboard-only use.

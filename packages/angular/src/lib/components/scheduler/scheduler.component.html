@@ -1,0 +1,185 @@
+<div class="beez-scheduler">
+  <!-- Error Display -->
+  @if (currentError && isInlineDisplayMode) {
+    <beez-scheduler-error-display
+      [error]="currentError"
+      [dismissible]="true"
+      [showActions]="true"
+      [showRetry]="true"
+      [showDetails]="false"
+      (dismiss)="clearError()"
+      (retry)="retryLastOperation()">
+    </beez-scheduler-error-display>
+  }
+
+  <!-- Inline success, info and warning messages (errors use the box above) -->
+  @if (currentNotice && isInlineDisplayMode) {
+    <div class="inline-notice" [class]="'inline-notice inline-notice--' + currentNotice.type">
+      <beez-icon class="inline-notice__icon"
+        [name]="currentNotice.type === 'success' ? 'check-circle' : currentNotice.type === 'warning' ? 'warning' : 'info'" />
+      <div class="inline-notice__text">
+        <div class="inline-notice__message">{{ currentNotice.message }}</div>
+        @if (currentNotice.detail) {
+          <div class="inline-notice__detail">{{ currentNotice.detail }}</div>
+        }
+      </div>
+      <button type="button" class="inline-notice__close" (click)="dismissNotice()" aria-label="Dismiss message">
+        <beez-icon name="close" />
+      </button>
+    </div>
+  }
+
+  <!-- Scheduler Toolbar -->
+  <div class="scheduler-toolbar">
+    <div class="toolbar-start">
+      <button beezButton variant="outlined" class="today-button" (click)="goToToday()" [beezTooltip]="'Go to current date'">
+        <beez-icon name="calendar" />
+        Today
+      </button>
+    </div>
+
+    <div class="toolbar-views" role="group" aria-label="View">
+      @for (view of views; track view.id) {
+        <button beezButton size="small"
+          [variant]="currentView === view.id ? 'primary' : 'outlined'"
+          [attr.aria-pressed]="currentView === view.id"
+          (click)="onViewChange(view.id)"
+          [beezTooltip]="'Switch to ' + view.label.toLowerCase() + ' view'">
+          {{ view.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Scheduler Content -->
+  <!-- Sized by the height input: week, day and list are exactly that height and scroll inside;
+       month grows to show every week, with the height as its minimum. -->
+  <div class="scheduler-content"
+    [class.scheduler-content--sized]="contentHeight"
+    [class.scheduler-content--timeline]="currentView === 'week' || currentView === 'day'"
+    [style.height]="currentView === 'month' ? null : contentHeight"
+    [style.min-height]="currentView === 'month' ? contentHeight : null">
+    <!-- Calendar Navigation Header -->
+    <div class="calendar-header">
+      <button beezButton variant="outlined" [iconOnly]="true" (click)="goToPrev()"
+        [attr.aria-label]="'Previous: ' + getPrevButtonLabel()"
+        [beezTooltip]="'Navigate to ' + getPrevButtonLabel()">
+        <beez-icon name="chevron-left" />
+      </button>
+
+      <div class="calendar-title">
+        <h3>{{ getCurrentViewTitle() }}</h3>
+      </div>
+
+      <button beezButton variant="outlined" [iconOnly]="true" (click)="goToNext()"
+        [attr.aria-label]="'Next: ' + getNextButtonLabel()"
+        [beezTooltip]="'Navigate to ' + getNextButtonLabel()">
+        <beez-icon name="chevron-right" />
+      </button>
+    </div>
+
+    <!-- Month View: the container exists only in month, so it never takes space from the other views -->
+    @if (currentView === 'month') {
+      <div class="calendar-container">
+        <app-calendar-view
+          [currentDate]="currentDate"
+          [events]="schedulerEvents"
+          [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
+          (dayDoubleClick)="onDayDoubleClickCreate($event)"
+          (navigateToDate)="onViewNavigate($event)"
+          (eventClick)="onEventClick($event)"
+          (eventDoubleClick)="onEventDoubleClick($event)">
+        </app-calendar-view>
+      </div>
+    }
+
+    <!-- Week View -->
+    @if (currentView === 'week') {
+      <app-timeline-view
+        [currentDate]="currentDate"
+        [events]="schedulerEvents"
+        viewType="week"
+        [slotDuration]="30"
+        [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
+        [businessHours]="{ start: schedulerConfig.businessHours.startTime, end: schedulerConfig.businessHours.endTime, days: schedulerConfig.businessHours.daysOfWeek }"
+        (slotDoubleClick)="onTimeSlotDoubleClick($event)"
+        (navigateToDate)="onViewNavigate($event)"
+        (eventClick)="onEventClick($event)"
+        (eventDoubleClick)="onEventDoubleClick($event)">
+      </app-timeline-view>
+    }
+
+    <!-- Day View -->
+    @if (currentView === 'day') {
+      <app-timeline-view
+        [currentDate]="currentDate"
+        [events]="schedulerEvents"
+        viewType="day"
+        [slotDuration]="30"
+        [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
+        [businessHours]="{ start: schedulerConfig.businessHours.startTime, end: schedulerConfig.businessHours.endTime, days: schedulerConfig.businessHours.daysOfWeek }"
+        (slotDoubleClick)="onTimeSlotDoubleClick($event)"
+        (navigateToDate)="onViewNavigate($event)"
+        (eventClick)="onEventClick($event)"
+        (eventDoubleClick)="onEventDoubleClick($event)">
+      </app-timeline-view>
+    }
+
+    <!-- List View -->
+    @if (currentView === 'list') {
+      <div class="list-view">
+        <div class="list-header">
+          <h4>Events for {{ getCurrentViewTitle() }}</h4>
+          <div class="create-event-area"
+            (dblclick)="onListViewCreateEvent()"
+            title="Double-click to create new event">
+            <beez-icon name="plus" />
+            <span>Double-click to create new event</span>
+          </div>
+        </div>
+        <div class="event-list">
+          @for (event of getWeekEvents(); track event) {
+            <div
+              class="event-item"
+              (dblclick)="onEventDoubleClick(event)">
+              <div class="event-time">
+                <span>{{ formatTime(event.start) }}</span>
+                @if (!event.allDay) {
+                  <span> - {{ formatTime(event.end) }}</span>
+                }
+              </div>
+              <div class="event-details">
+                <div class="event-title">{{ event.title }}</div>
+                @if (event.description) {
+                  <div class="event-description">
+                    {{ event.description }}
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @if (getWeekEvents().length === 0) {
+            <div class="no-events">
+              No events this week
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Event Dialog -->
+  <app-event-dialog
+    [visible]="showEventDialog"
+    [isEditMode]="isEditMode"
+    [event]="selectedEvent"
+    [defaultEventDuration]="schedulerConfig.defaultEventDuration"
+    (save)="onEventSave($event)"
+    (delete)="onEventDeleteConfirm($event)"
+    (close)="closeEventDialog()">
+  </app-event-dialog>
+
+</div>
+
+<!-- Toasts: visual only; the announcer reads them to screen readers -->
+<beez-scheduler-toasts />

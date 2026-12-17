@@ -1,0 +1,150 @@
+/**
+ * Text for screen readers and labels: every framework uses these, so a screen
+ * reader hears the same words in Angular and in React. Dates and times are
+ * formatted for the locale given (English, US, by default); the words around
+ * them are English.
+ */
+import { DateRange } from './month-grid.js';
+import { TimelineView } from './timeline.js';
+import { ValidationIssue } from './validation.js';
+
+const DEFAULT_LOCALE = 'en-US';
+
+/** "1 event", "3 events". */
+export function countLabel(count: number, noun = 'event'): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/** "No events", "1 event", "3 events". */
+export function eventCountLabel(count: number): string {
+  return count === 0 ? 'No events' : countLabel(count);
+}
+
+/** "Tuesday, December 15, 2026". */
+export function formatLongDate(date: Date, locale = DEFAULT_LOCALE): string {
+  return date.toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+/** "December 2026". */
+export function formatMonthYear(date: Date, locale = DEFAULT_LOCALE): string {
+  return date.toLocaleDateString(locale, { year: 'numeric', month: 'long' });
+}
+
+/** "14:30", 24-hour. */
+export function formatTime24(date: Date, locale = DEFAULT_LOCALE): string {
+  return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+/** "2:30 PM" for a time given as minutes since midnight. */
+export function formatSlotTime(minutes: number, locale = DEFAULT_LOCALE): string {
+  return new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+}
+
+/** "2 PM" on the hour, and an empty string between hours: the timeline's row labels. */
+export function formatHourLabel(minutes: number, locale = DEFAULT_LOCALE): string {
+  if (minutes % 60 !== 0) {
+    return '';
+  }
+  return new Date(2000, 0, 1, minutes / 60).toLocaleTimeString(locale, { hour: 'numeric' });
+}
+
+/** "Tue". */
+export function formatWeekdayShort(date: Date, locale = DEFAULT_LOCALE): string {
+  return date.toLocaleDateString(locale, { weekday: 'short' });
+}
+
+/** A month view day: "Tuesday, December 15, 2026, Today, Selected, 2 events". */
+export function dayLabel(
+  date: Date,
+  state: { isToday?: boolean; isSelected?: boolean; eventCount?: number } = {},
+  locale = DEFAULT_LOCALE
+): string {
+  let label = formatLongDate(date, locale);
+  if (state.isToday) {
+    label += ', Today';
+  }
+  if (state.isSelected) {
+    label += ', Selected';
+  }
+  if (state.eventCount) {
+    label += `, ${countLabel(state.eventCount)}`;
+  }
+  return label;
+}
+
+/** An event in the month view: "Event: Team meeting from 09:00 to 10:00". */
+export function eventLabel(event: DateRange & { title: string }, locale = DEFAULT_LOCALE): string {
+  return `Event: ${event.title} from ${formatTime24(new Date(event.start), locale)} to ${formatTime24(new Date(event.end), locale)}`;
+}
+
+/** A timeline slot: "Tuesday, December 15, 2026, 2:30 PM, 1 event starts: Team meeting". */
+export function slotLabel(day: Date, slotStartMinutes: number, startingTitles: readonly string[] = [], locale = DEFAULT_LOCALE): string {
+  const label = `${formatLongDate(day, locale)}, ${formatSlotTime(slotStartMinutes, locale)}`;
+  if (startingTitles.length === 0) {
+    return label;
+  }
+  const starts = startingTitles.length === 1 ? '1 event starts' : `${startingTitles.length} events start`;
+  return `${label}, ${starts}: ${startingTitles.join(', ')}`;
+}
+
+/** The month grid's label, with how to use it. */
+export function monthGridLabel(date: Date, locale = DEFAULT_LOCALE): string {
+  return `${formatMonthYear(date, locale)}. Use arrow keys to move between days, Enter to add an event, Space to select, Page Up and Page Down to change month.`;
+}
+
+/** The week or day timeline's label, with how to use it. */
+export function timelineGridLabel(view: TimelineView): string {
+  const scope = view === 'day' ? 'Day' : 'Week';
+  return `${scope} timeline. Use arrow keys to move between time slots and days, Enter to add an event, Page Up and Page Down to change ${scope.toLowerCase()}.`;
+}
+
+// Announcements
+
+/** "Showing January 2027". */
+export function showingAnnouncement(periodLabel: string): string {
+  return `Showing ${periodLabel}`;
+}
+
+/** "Selected Tuesday, December 15, 2026, 2 events". */
+export function selectionAnnouncement(dayDescription: string, eventCount: number): string {
+  return `Selected ${dayDescription}, ${eventCount === 0 ? 'no events' : countLabel(eventCount)}`;
+}
+
+/** 'Event "Team meeting" created on Tuesday, December 15, 2026'. */
+export function eventChangeAnnouncement(
+  change: 'created' | 'updated' | 'deleted',
+  title: string,
+  date?: Date,
+  locale = DEFAULT_LOCALE
+): string {
+  const message = `Event "${title}" ${change}`;
+  return change === 'created' && date ? `${message} on ${formatLongDate(date, locale)}` : message;
+}
+
+/** "Form has 2 validation errors. Title is required. End date must be after start date". */
+export function validationAnnouncement(issues: readonly ValidationIssue[]): string {
+  if (issues.length === 0) {
+    return '';
+  }
+  return `Form has ${issues.length} validation ${issues.length === 1 ? 'error' : 'errors'}. ${issues.map(issue => issue.message).join('. ')}`;
+}
+
+// Errors
+
+const ERROR_TITLES: Readonly<Record<string, string>> = {
+  network: 'Connection Error',
+  validation: 'Validation Error',
+  permission: 'Access Denied',
+  configuration: 'Configuration Error',
+  component: 'Component Error',
+  data: 'Data Error',
+};
+
+/**
+ * The title shown for an error, inline and in a toast: it names the kind of
+ * error. The severity does not change it, and errors are always shown in the
+ * error colour (decision 17).
+ */
+export function errorTitle(type: string | undefined): string {
+  return (type && ERROR_TITLES[type]) || 'System Error';
+}

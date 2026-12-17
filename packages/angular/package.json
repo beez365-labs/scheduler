@@ -1,0 +1,45 @@
+{
+  "name": "@beez365/scheduler-angular",
+  "version": "0.2.0-beta",
+  "description": "A lightweight, accessible scheduler component for Angular, built on PrimeNG",
+  "keywords": [
+    "angular",
+    "scheduler",
+    "calendar",
+    "events",
+    "components",
+    "accessibility",
+    "typescript",
+    "headless"
+  ],
+  "author": "BEEZ365 Pty Ltd (https://beez365.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/beez365-labs/scheduler.git",
+    "directory": "packages/angular"
+  },
+  "homepage": "https://github.com/beez365-labs/scheduler/tree/main/packages/angular#readme",
+  "bugs": {
+    "url": "https://github.com/beez365-labs/scheduler/issues"
+  },
+  "peerDependencies": {
+    "@angular/cdk": "^22.0.0",
+    "@angular/common": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@angular/forms": "^22.0.0",
+    "@angular/platform-browser": "^22.0.0"
+  },
+  "dependencies": {
+    "@beez365/scheduler-core": "0.2.0-beta",
+    "tslib": "^2.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  }
+}

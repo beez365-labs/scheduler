@@ -1,0 +1,79 @@
+# Testing checklist
+
+The maintainer's pass before a release (roadmap stage 3; React uses the same list in stage 5). Run it on `main` in the Angular demo (`npm run start:angular-demo`), in every browser in the table. Automated tests (`npm test`, `check:theme`) must already pass; this list covers what they can't: how it looks and feels.
+
+Note a problem as a GitHub issue with the browser, window size and colour mode, then tick the row when it's fixed.
+
+## Browsers
+
+`light-dark()` needs Chrome 123, Safari 17.5 or Firefox 120, or later.
+
+| Browser | Device | Tester | Date | Result |
+|---|---|---|---|---|
+| Chrome | Mac or Windows | | | |
+| Edge | Windows | | | |
+| Firefox | Mac or Windows | | | |
+| Safari | Mac | | | |
+| Safari | iPhone or iPad | | | |
+| Chrome | Android (if available) | | | |
+
+## In each browser
+
+### Layout and sizes
+- [ ] Every view fills the window under the toolbar, with no page scroll
+- [ ] Month shows every week. In a short window the area scrolls to the last week; in a tall one the rows stretch
+- [ ] Week and day: the hours scroll inside and the navigation stays visible
+- [ ] Resizing the window, or opening and closing the drawer, refits every view
+- [ ] Narrow window (about 400px): the toolbar wraps and nothing overlaps
+
+### Colour modes
+- [ ] Light, Dark and Device all work; Device follows the system setting
+- [ ] After a reload the chosen mode is remembered
+- [ ] Text is readable everywhere in both modes, including the dialog, tooltips and toasts
+
+### Month view
+- [ ] Today is highlighted; Previous, Next and Today move by a month
+- [ ] Double-click a day: the dialog opens for that day
+- [ ] Click an event: it opens for editing
+
+### Week and day views
+- [ ] The view opens near the current time
+- [ ] Double-click a slot: the dialog opens at that time, with the default duration (15, 30 or 60 min from the demo controls)
+- [ ] Events that overlap sit side by side
+- [ ] All-day events show at the top
+
+### List view
+- [ ] Events for the period are listed in time order; with none, "No events this week" shows
+- [ ] Double-click the dashed area: the dialog opens
+
+### Event dialog
+- [ ] Create, edit and delete each work, and the view updates straight away
+- [ ] Timed and All day switch correctly; start and end follow
+- [ ] Leaving the title empty, or ending before the start, shows the error in red and blocks Save
+- [ ] Background and text colours apply to the event
+- [ ] One scrollbar at most, in the dialog body; header and buttons stay visible
+- [ ] Escape closes it, and focus goes back to where it was
+
+### Messages
+- [ ] Inline mode: success, info, warning and error appear inline and can be closed
+- [ ] Toast mode: the same four appear as toasts and close by themselves
+- [ ] Errors are always red, in both colour modes
+
+### Keyboard (Chrome and Safari at least)
+- [ ] One Tab stop per view; the focus outline is always visible
+- [ ] Month: arrows, Home/End and Page Up/Down move the focus; Enter adds an event; Space selects a day
+- [ ] Week and day: arrows move between slots; Enter adds an event
+- [ ] Every toolbar button and dialog control works without a mouse
+
+### Screen reader (VoiceOver on Mac, at least once)
+- [ ] Days and slots are read with their date and time, and with any events in them
+- [ ] Changing the view or period is announced
+- [ ] Messages are announced once
+
+### Sample data
+- [ ] "Add Sample Events" adds events across the views; "Clear All Events" removes them
+- [ ] "Go to Today" works from any view and period
+
+## Result
+
+The pass is done when every browser row has a result, every box is ticked or has an open issue the maintainers accept for the release, and the date is noted in the roadmap.
