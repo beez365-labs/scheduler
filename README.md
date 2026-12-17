@@ -106,7 +106,7 @@ Scripts are named action, then package: `build:core`, `build:angular`, `build:an
 
 ### Use it in an app
 
-The package is not on npm yet. Until it is, build it with `npm run pack:angular` and install the `.tgz` file from `dist/scheduler-angular`.
+Try it first in the [live demo](https://www.beez365.com/tools/scheduler/demo/).
 
 ```bash
 npm install @beez365/scheduler-angular @angular/cdk
