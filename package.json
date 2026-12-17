@@ -22,6 +22,7 @@
     "check:theme": "node scripts/check-theme-colours.mjs",
     "pack:angular": "npm run build:core && npm run build:angular && cd dist/scheduler-angular && npm pack",
     "build:angular-demo": "ng build angular-demo",
+    "bundle:demo": "ng build angular-demo --base-href ./ && node scripts/demo-bundle.mjs",
     "start:angular-demo": "npm run build:core && npm run build:angular && ng serve angular-demo",
     "start:angular-demo:fast": "ng serve angular-demo",
     "validate:packages": "cd dist/scheduler-angular && npm pack --dry-run && cd ../../packages/core && npm pack --dry-run",

@@ -1,7 +1,7 @@
 # Runs when a version tag such as v0.3.0 is pushed. Checks that the tag, every package and the
 # changelog agree, builds and tests, then publishes @beez365/scheduler-core and
 # @beez365/scheduler-angular to npm with trusted publishing (no npm token: GitHub's OIDC identity
-# is the credential, and npm adds provenance), and creates the GitHub release.
+# is the credential, and npm adds provenance), and creates the GitHub release with the demo bundle.
 # The first publish of each package is done by hand; see docs/development/RELEASING.md.
 name: release
 
@@ -79,14 +79,20 @@ jobs:
           publish packages/core
           publish dist/scheduler-angular
 
-      - name: Create the GitHub release
+      # The demo bundle the website serves at /tools/scheduler/demo/ (decision 22).
+      - name: Build the demo bundle
+        run: npm run bundle:demo
+
+      - name: Create the GitHub release with the demo bundle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
+          bundle="scheduler-demo-$version.zip"
           awk -v v="## [$version]" 'index($0, v) == 1 {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > notes.md
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "The release $GITHUB_REF_NAME already exists; skipping."
+            gh release upload "$GITHUB_REF_NAME" "$bundle" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" --title "Scheduler $version" --notes-file notes.md
+            gh release create "$GITHUB_REF_NAME" "$bundle" --title "Scheduler $version" --notes-file notes.md
           fi
+          sha256sum "$bundle"

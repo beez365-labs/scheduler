@@ -7,7 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+- The release attaches `scheduler-demo-<version>.zip`, the demo built to work under any path, with a `version.json`; beez365.com serves it at `/tools/scheduler/demo/` (`npm run bundle:demo`)
 
 ## [0.3.0] - 2026-12-17
 
