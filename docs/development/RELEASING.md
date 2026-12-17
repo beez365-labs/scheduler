@@ -23,8 +23,8 @@ For maintainers. `@beez365/scheduler-core` and `@beez365/scheduler-angular` alwa
    git tag v0.3.0
    git push origin v0.3.0
    ```
-5. The **release** workflow (`.github/workflows/release.yml`) checks that the tag, both versions, the core dependency, `CORE_VERSION` and the changelog agree. It builds and tests, then publishes the core and then Angular to npm with trusted publishing (provenance included). Finally it creates the GitHub release, with the changelog section as its notes.
-6. Pin the new version on beez365.com so the demo and project page follow it (decision 22).
+5. The **release** workflow (`.github/workflows/release.yml`) checks that the tag, both versions, the core dependency, `CORE_VERSION` and the changelog agree. It builds and tests, then publishes the core and then Angular to npm with trusted publishing (provenance included). Finally it creates the GitHub release, with the changelog section as its notes and the demo bundle `scheduler-demo-<version>.zip` attached (`npm run bundle:demo` builds it locally).
+6. Pin the new version on beez365.com: in the website's `src/data/tool-releases.json`, the tag and the demo bundle's SHA-256 (printed at the end of the workflow's last step). The demo and project page then follow it (decision 22).
 
 ## The first release only
 
