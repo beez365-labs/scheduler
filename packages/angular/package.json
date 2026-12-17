@@ -1,6 +1,6 @@
 {
   "name": "@beez365/scheduler-angular",
-  "version": "0.2.0-beta",
+  "version": "0.3.0",
   "description": "A lightweight, accessible scheduler component for Angular, built on PrimeNG",
   "keywords": [
     "angular",
@@ -31,7 +31,7 @@
     "@angular/platform-browser": "^22.0.0"
   },
   "dependencies": {
-    "@beez365/scheduler-core": "0.2.0-beta",
+    "@beez365/scheduler-core": "0.3.0",
     "tslib": "^2.3.0"
   },
   "engines": {

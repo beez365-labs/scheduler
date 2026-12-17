@@ -1,5 +1,7 @@
 # Scheduler for Angular
 
+> **Alpha (0.3.0).** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
+
 A lightweight, feature-rich scheduler component for Angular applications with advanced styling capabilities and complete design control.
 
 ## Features
