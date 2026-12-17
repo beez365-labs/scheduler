@@ -12,9 +12,9 @@ Stages move on a **gate**, not a date: a stage is finished when its gate is met,
 |---|---|---|
 | 0. Foundation | The scheduler works in a demo: four views, events, dialogs | ✅ Done, July 2025 |
 | 1. Modernise | Current Angular and PrimeNG, final name, keyboard access | ✅ Done, December 2026 |
-| 2. Ready to go public | The repository is public and nothing in it embarrasses or exposes anyone | Next |
-| 3. Shared core | The logic lives in `@beez365/scheduler-core`; Angular behaves exactly as before | |
-| 4. First release | Core and Angular are on npm and the demo is live on beez365.com | |
+| 2. Ready to go public | The repository is public and nothing in it embarrasses or exposes anyone | ✅ Done, December 2026 |
+| 3. Shared core | The logic lives in `@beez365/scheduler-core`; Angular behaves exactly as before | ✅ Done, December 2026 |
+| 4. First release | Core and Angular are on npm and the demo is live on beez365.com | On npm; the demo goes live with the article |
 | 5. React | `@beez365/scheduler-react` is on npm and behaves like the Angular version | |
 | 6. Version 1.0 | The public API is stable, includes drag and drop, and meets WCAG 2.2 AA | |
 
@@ -38,7 +38,7 @@ Stages move on a **gate**, not a date: a stage is finished when its gate is met,
 - Removed 17 root-level documents that duplicated files in `docs/`
 - **Keyboard navigation** for the month, week and day views, with one Tab stop per view, real focus movement and 22 new tests
 
-## Stage 2: Ready to go public (next)
+## Stage 2: Ready to go public ✅
 
 Gate: the repository can be made public.
 
@@ -48,9 +48,9 @@ Gate: the repository can be made public.
 - [x] **Public-facing files:** `SECURITY.md`, issue templates, branching guide
 - [x] **Docs reviewed for internal content;** 2025 planning documents removed before the public repository started ([decision 26](../decisions/DECISIONS.md#26-the-public-repository-starts-fresh-without-the-earlier-history))
 - [x] **Branch clean-up.** Merged branches deleted.
-- [x] **Moved to the `beez365-labs` organisation,** with its full history, so the project's story stays public.
+- [x] **Moved to the `beez365-labs` organisation,** then published as a fresh repository ([decision 26](../decisions/DECISIONS.md#26-the-public-repository-starts-fresh-without-the-earlier-history)).
 - [x] **Where the documentation lives.** In the repository and on beez365.com ([decision 10](../decisions/DECISIONS.md#10-documentation-layout)).
-- [x] **Package architecture approved** )
+- [x] **Package architecture approved**
 
 ## Stage 3: Shared core
 
@@ -62,23 +62,23 @@ Gate: the logic lives in the core, all Angular tests pass, and the hands-on test
 - [x] **B3a. No UI kit:** replace the PrimeNG components with our own on Angular Aria and the CDK; own toasts; inline SVG icons ([decision 18](../decisions/DECISIONS.md#18-build-without-a-ui-kit-angular-aria-and-the-cdk))
 - [x] **B3b. BEEZ theme:** light and dark, follow device, contrast checked, errors always in the error colour; `primeng.css` mapping for Optimus UI and PrimeNG 21 apps ([decisions 19 and 20](../decisions/DECISIONS.md#19-our-own-theme-light-and-dark-based-on-mit-aura))
 - [x] **Shared behaviour scenarios** in the core, run by the Angular tests ([decision 16](../decisions/DECISIONS.md#16-shared-behaviour-scenarios))
-- [ ] A testing checklist ([TESTING_CHECKLIST.md](../testing/TESTING_CHECKLIST.md)), and the testing pass is done
+- [x] A testing checklist ([TESTING_CHECKLIST.md](../testing/TESTING_CHECKLIST.md)), and the testing pass is done (17 December 2026)
 
 ## Stage 4: First release
 
 Gate: a developer can install core and Angular from npm and try the demo on beez365.com. React follows in stage 5 ([decision 15](../decisions/DECISIONS.md#15-release-core-and-angular-first)).
 
-- [x] No dependency under the PrimeUI licence anywhere in the published packages ([decision 21](../decisions/DECISIONS.md#21-build-only-from-mit-licensed-code)). Checked 17 December 2026 on the packed 0.2.0-beta packages: no Prime dependency; the only third-party material is the Aura colours (MIT), with their notice
-- [ ] A `LICENSE` file in both packages (missing from the packed packages)
+- [x] No dependency under the PrimeUI licence anywhere in the published packages ([decision 21](../decisions/DECISIONS.md#21-build-only-from-mit-licensed-code)). Checked 17 December 2026 on the packed packages: no Prime dependency; the only third-party material is the Aura colours (MIT), with their notice
+- [x] A `LICENSE` file in both packages
 - [x] Demo subtitle ([decision 25](../decisions/DECISIONS.md#25-the-demo-describes-the-product-not-the-tools-used-to-build-it))
-- [ ] GitHub description: "A lightweight, accessible scheduler for Angular and React"
+- [x] GitHub description: "A lightweight, accessible scheduler for Angular and React"
 - [x] `THIRD_PARTY_NOTICES.md` lists everything copied from MIT projects (the Aura colours; the icons are our own)
-- [ ] Make the repository public
+- [x] Make the repository public
 - [x] Create the `beez365` organisation on npm (needed for the `@beez365` scope)
-- [ ] A release workflow: one version for all packages, changelog, publish to npm from a tag
-- [ ] The demo on beez365.com, with a project page ([decision 22](../decisions/DECISIONS.md#22-the-demo-and-project-page-live-on-beez365com))
+- [x] A release workflow: one version for all packages, changelog, publish to npm from a tag, with the demo bundle
+- [ ] The demo on beez365.com, with a project page (built; published with the article) ([decision 22](../decisions/DECISIONS.md#22-the-demo-and-project-page-live-on-beez365com))
 - [ ] A launch article on beez365.com ([decision 24](../decisions/DECISIONS.md#24-a-launch-article-on-beez365com))
-- [ ] Release **`@beez365/scheduler-core` and `@beez365/scheduler-angular` 0.3.0** as an **alpha** ([decision 23](../decisions/DECISIONS.md#23-the-first-release-030-is-an-alpha))
+- [x] Release **`@beez365/scheduler-core` and `@beez365/scheduler-angular` 0.3.0** as an **alpha**, 17 December 2026 ([decision 23](../decisions/DECISIONS.md#23-the-first-release-030-is-an-alpha))
 
 ## Stage 5: React
 
