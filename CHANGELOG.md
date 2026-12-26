@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The Angular package's npm page: an install command, an example, the API and what is not supported yet, in place of the Angular CLI's standard text. It no longer mentions drag and drop, which isn't built, or PrimeNG, which isn't needed
+- The Angular package's npm page says that an early version used PrimeNG, and that the scheduler no longer uses or needs it
 
 ## [0.3.0] - 2026-12-17
 
