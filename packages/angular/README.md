@@ -2,6 +2,8 @@
 
 A free, MIT-licensed scheduler component for Angular 22: month, week, day and list views, create, edit and delete dialogs, and light and dark themes. It brings its own controls, so it needs no UI kit.
 
+An early version used PrimeNG. We decided not to rely on it, so the scheduler no longer uses or needs it.
+
 > **Alpha.** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
 [Live demo](https://www.beez365.com/tools/scheduler/demo/) · [Source](https://github.com/beez365-labs/scheduler) · [Roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md)
