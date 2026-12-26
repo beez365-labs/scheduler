@@ -1,7 +1,7 @@
 {
   "name": "@beez365/scheduler-angular",
   "version": "0.3.0",
-  "description": "A lightweight, accessible scheduler component for Angular, built on PrimeNG",
+  "description": "Scheduler component for Angular 22: month, week, day and list views, keyboard navigation, light and dark themes, no UI kit needed",
   "keywords": [
     "angular",
     "scheduler",

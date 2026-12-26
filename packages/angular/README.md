@@ -1,67 +1,134 @@
 # Scheduler for Angular
 
-> **Alpha (0.3.0).** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
+A free, MIT-licensed scheduler component for Angular 22: month, week, day and list views, create, edit and delete dialogs, and light and dark themes. It brings its own controls, so it needs no UI kit.
 
-A lightweight, feature-rich scheduler component for Angular applications with advanced styling capabilities and complete design control.
+> **Alpha.** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
-## Features
+[Live demo](https://www.beez365.com/tools/scheduler/demo/) · [Source](https://github.com/beez365-labs/scheduler) · [Roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md)
 
-- 📅 **Multiple View Types**: Month, Week, Day, and List views
-- 🎯 **Event Management**: Create, edit, delete, and drag-and-drop events
-- 🎨 **Complete Styling Control**: Advanced theming and custom component design
-- 📱 **Responsive**: Works seamlessly on desktop and mobile devices
-- 🚀 **Lightweight**: Minimal dependencies and optimized bundle size
-- 🔧 **TypeScript**: Full TypeScript support with type definitions
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Install
 
 ```bash
-ng generate --help
+npm install @beez365/scheduler-angular @angular/cdk
 ```
 
-## Building
+It needs Angular 22 (`core`, `common`, `forms` and `platform-browser`) and `@angular/cdk` 22. `@beez365/scheduler-core`, the framework-free logic, is installed with it.
 
-To build the library, run:
+## Example
 
-```bash
-ng build scheduler-angular
+```typescript
+import { Component } from '@angular/core';
+import { SchedulerComponent, SchedulerConfig, SchedulerEvent } from '@beez365/scheduler-angular';
+
+@Component({
+  selector: 'app-calendar',
+  imports: [SchedulerComponent],
+  template: `
+    <beez-scheduler
+      [events]="events"
+      [config]="config"
+      height="600px"
+      (eventCreate)="onCreate($event)"
+      (eventUpdate)="onUpdate($event)"
+      (eventDelete)="onDelete($event)">
+    </beez-scheduler>
+  `,
+})
+export class CalendarComponent {
+  config: Partial<SchedulerConfig> = { firstDayOfWeek: 1, defaultEventDuration: 60 };
+
+  events: SchedulerEvent[] = [
+    {
+      id: '1',
+      title: 'Site inspection',
+      start: new Date(2027, 1, 3, 10, 0),
+      end: new Date(2027, 1, 3, 11, 30),
+    },
+  ];
+
+  onCreate(event: SchedulerEvent) {
+    this.events = [...this.events, event];
+  }
+
+  onUpdate(event: SchedulerEvent) {
+    this.events = this.events.map(e => (e.id === event.id ? event : e));
+  }
+
+  onDelete(id: string) {
+    this.events = this.events.filter(e => e.id !== id);
+  }
+}
 ```
 
-This command will compile your project, and the build artifacts will be placed in the `dist/` directory.
+The scheduler doesn't save anything. It tells your app what changed, and your app decides what to store.
 
-### Publishing the Library
+## What it does
 
-Once the project is built, you can publish your library by following these steps:
+- **Four views:** month, week, day and a list of the week, with previous, next and today.
+- **Create and edit:** double-click a day or a time to add an event, and double-click an event to change or delete it. Events that overlap sit side by side.
+- **Keyboard:** in the month, week and day views, one Tab stop, arrow keys, Home and End, Page Up and Page Down, and Enter to add an event.
+- **Screen readers:** days, times and events have spoken labels, and changes are announced.
+- **Light and dark:** follows the page's CSS `color-scheme`. The theme's text and background colours are tested for WCAG AA contrast.
 
-1. Navigate to the `dist` directory:
-   ```bash
-   cd dist/scheduler-angular
-   ```
+## What it doesn't do yet
 
-2. Run the `npm publish` command to publish your library to the npm registry:
-   ```bash
-   npm publish
-   ```
+- Drag and drop, or resizing an event with the mouse
+- Opening an existing event with the keyboard, and keyboard use of the list view
+- Repeating events. `SchedulerEvent` has `recurring` and `recurrencePattern`, but the views don't use them
+- Rows for people, rooms or equipment
+- Time zones other than the browser's, or languages other than English
 
-## Running unit tests
+Drag and drop and keyboard access to events are on the [roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md).
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+## API
 
-```bash
-ng test
+| Input | Type | Default | |
+| --- | --- | --- | --- |
+| `events` | `SchedulerEvent[]` | `[]` | Pass a new array to change what is shown |
+| `config` | `Partial<SchedulerConfig>` | `{}` | See the options below |
+| `height` | `string \| number` | `'auto'` | Exact height of the week, day and list views, which scroll inside it. The month view uses it as a minimum |
+| `editable` | `boolean` | `true` | `false` stops people creating, changing and deleting events |
+
+| Output | Sends | When |
+| --- | --- | --- |
+| `eventClick` | `SchedulerEvent` | An event is clicked in the month, week or day view, or double-clicked in any view |
+| `eventCreate` | `SchedulerEvent` | A new event is saved. Its `id` is already set |
+| `eventUpdate` | `SchedulerEvent` | A changed event is saved |
+| `eventDelete` | `string` | An event is deleted. Sends its `id` |
+| `viewChange` | `'month' \| 'week' \| 'day' \| 'list'` | The view changes |
+| `dateChange` | `Date` | The date shown changes |
+
+| Option in `config` | Default | |
+| --- | --- | --- |
+| `defaultEventDuration` | `30` | Length of a new event, in minutes |
+| `firstDayOfWeek` | `0` | 0 is Sunday, 1 is Monday |
+| `businessHours` | Monday to Friday, `09:00` to `17:00` | Highlighted in the week and day views: `{ daysOfWeek, startTime, endTime }` |
+
+An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor` and your own `data`.
+
+## Theme
+
+Set `color-scheme` once for your app, and change a colour by setting its variable:
+
+```css
+:root {
+  color-scheme: light dark;            /* follow the device; or light, or dark */
+  --beez-scheduler-primary: #0f766e;
+}
 ```
 
-## Running end-to-end tests
+**Using PrimeNG 21 or Optimus UI?** They are not required, but the scheduler can follow their theme. Add the mapping after your own styles in `angular.json`:
 
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
+```json
+"styles": ["src/styles.scss", "node_modules/@beez365/scheduler-core/dist/mappings/primeng.css"]
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Contributing
 
-## Additional Resources
+To build and test the library, see the [repository README](https://github.com/beez365-labs/scheduler#angular) and [CONTRIBUTING.md](https://github.com/beez365-labs/scheduler/blob/main/CONTRIBUTING.md).
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Licence
+
+MIT, copyright BEEZ365 Pty Ltd. Provided as is, without warranty of any kind. Use it at your own risk.
+
+Made by [BEEZ365](https://www.beez365.com/tools/scheduler/?utm_source=npm&utm_medium=referral&utm_campaign=scheduler).

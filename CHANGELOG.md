@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - The release attaches `scheduler-demo-<version>.zip`, the demo built to work under any path, with a `version.json`; beez365.com serves it at `/tools/scheduler/demo/` (`npm run bundle:demo`)
 
+### Fixed
+- The Angular package's npm page: an install command, an example, the API and what is not supported yet, in place of the Angular CLI's standard text. It no longer mentions drag and drop, which isn't built, or PrimeNG, which isn't needed
+
 ## [0.3.0] - 2026-12-17
 
 First public release, an **alpha**: `@beez365/scheduler-core` and `@beez365/scheduler-angular`. Month, week, day and list views; create, edit and delete events; keyboard navigation; the BEEZ theme in light and dark; no UI kit needed. The API may still change before 1.0.
