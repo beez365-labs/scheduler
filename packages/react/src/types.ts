@@ -34,3 +34,10 @@ export interface SchedulerOptions {
   /** The day a week starts on: 0 is Sunday (the default), 1 is Monday, and so on. */
   firstDayOfWeek?: WeekStart;
 }
+
+/** The day or time that is in the Tab order of a view. Only inside the package. */
+export interface Chosen {
+  day: Date;
+  /** Minutes since midnight, in the week and day views. */
+  minutes?: number;
+}

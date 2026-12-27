@@ -6,9 +6,9 @@ import {
   slotSelectionAnnouncement, startOfDay, timelineDays, timelineFocusAfterChange, timelineGridLabel, timeSlots,
   type TimelineFocus, type TimelineView as TimelineViewName, type WeekStart,
 } from '@beez365/scheduler-core';
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { onGridEventKeyDown } from './event-keys.js';
-import type { BusinessHours, SchedulerEvent } from './types.js';
+import type { BusinessHours, Chosen, SchedulerEvent } from './types.js';
 
 const SLOT_MINUTES = 30;
 const SLOT_HEIGHT = 60;
@@ -25,6 +25,10 @@ export interface TimelineViewProps {
   onNavigate: (date: Date) => void;
   /** A time was chosen: one click, or Space. */
   onSlotSelect: (day: Date, slotStartMinutes: number) => void;
+  /** Add an event at a time: Enter, or a double-click. */
+  onSlotAdd: (day: Date, slotStartMinutes: number) => void;
+  /** The view keeps the time in the Tab order here, for the "Add event" button. */
+  chosen: RefObject<Chosen | null>;
   /** An event was opened: one click, or Enter or Space. */
   onEventOpen: (event: SchedulerEvent) => void;
   announce: (message: string) => void;
@@ -56,7 +60,7 @@ function reveal(slot: HTMLElement, body: HTMLElement): void {
  * events that start in it. What the keys do comes from the core, as in Angular.
  */
 export function TimelineView({
-  view, date, events, weekStart, businessHours, onNavigate, onSlotSelect, onEventOpen, announce,
+  view, date, events, weekStart, businessHours, onNavigate, onSlotSelect, onSlotAdd, chosen, onEventOpen, announce,
 }: TimelineViewProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   /** True when browser focus should move to the focused slot once it is on the page. */
@@ -74,6 +78,10 @@ export function TimelineView({
   }
   // An app that controls the date can refuse another week. The Tab stop then stays in this one.
   const tabStop = timelineFocusAfterChange(focus, days, SLOTS.length);
+
+  useLayoutEffect(() => {
+    chosen.current = { day: tabStop.date, minutes: SLOTS[tabStop.slotIndex].minutes };
+  });
 
   /** For each day, its events with their place side by side, by the slot they start in. */
   const eventsBySlot = useMemo(() => days.map(day => {
@@ -132,6 +140,9 @@ export function TimelineView({
       if (move.periodChanged) {
         onNavigate(move.date);
       }
+    } else if (key.key === 'Enter' && !key.repeat) {
+      key.preventDefault();
+      onSlotAdd(day, SLOTS[slotIndex].minutes);
     } else if (key.key === ' ') {
       key.preventDefault();
       selectSlot(day, SLOTS[slotIndex].minutes);
@@ -173,6 +184,7 @@ export function TimelineView({
                     // React's onFocus also hears its events, so the Tab stop follows them too.
                     onFocus={() => setFocus({ date: day, slotIndex })}
                     onClick={mouse => onSlotClick(day, slot.minutes, mouse)}
+                    onDoubleClick={() => onSlotAdd(day, slot.minutes)}
                     onKeyDown={press => onSlotKeyDown(day, slotIndex, press)}>
                     {starting.map(({ item: event, column, columns }) => (
                       <div key={event.id} className="beez-scheduler__timeline-event" role="button" tabIndex={tabIndex}
@@ -188,6 +200,7 @@ export function TimelineView({
                           mouse.stopPropagation();
                           onEventOpen(event);
                         }}
+                        onDoubleClick={mouse => mouse.stopPropagation()}
                         onKeyDown={press => onGridEventKeyDown(press, () => onEventOpen(event))}>
                         <div className="beez-scheduler__timeline-event-title">{event.title}</div>
                         <div className="beez-scheduler__timeline-event-time">{formatTime24(event.start)} - {formatTime24(event.end)}</div>

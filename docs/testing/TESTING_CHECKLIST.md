@@ -44,7 +44,7 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 
 ### List view
 - [ ] Events for the period are listed in time order; with none, "No events this week" shows
-- [ ] Double-click the dashed area, or use "Add event": the dialog opens
+- [ ] "Add event": the dialog opens, for a day in the week shown
 
 ### Event dialog
 - [ ] Create, edit and delete each work, and the view updates straight away

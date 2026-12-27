@@ -136,6 +136,12 @@ export function eventChangeAnnouncement(
   return change === 'created' && date ? `${message} on ${formatLongDate(date, locale)}` : message;
 }
 
+/** The message after an event was saved or deleted: "Event Created Successfully", 'Event "Team meeting" has been created'. */
+export function eventChangeMessage(change: 'created' | 'updated' | 'deleted', title: string): { summary: string; detail: string } {
+  const summary = { created: 'Event Created Successfully', updated: 'Event Updated Successfully', deleted: 'Event Deleted Successfully' };
+  return { summary: summary[change], detail: `Event "${title}" has been ${change === 'deleted' ? 'removed' : change}` };
+}
+
 /** "Form has 2 validation errors. Title is required. End date must be after start date". */
 export function validationAnnouncement(issues: readonly ValidationIssue[]): string {
   if (issues.length === 0) {

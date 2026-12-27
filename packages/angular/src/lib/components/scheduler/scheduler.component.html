@@ -137,12 +137,6 @@
       <div class="list-view">
         <div class="list-header">
           <h4>Events for {{ getCurrentViewTitle() }}</h4>
-          <div class="create-event-area"
-            (dblclick)="onListViewCreateEvent()"
-            title="Double-click to create new event">
-            <beez-icon name="plus" />
-            <span>Double-click to create new event</span>
-          </div>
         </div>
         <div class="event-list" role="group" [attr.aria-label]="getListLabel()">
           @for (event of getWeekEvents(); track event.id || $index) {

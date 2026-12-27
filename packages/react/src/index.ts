@@ -6,5 +6,6 @@
  */
 export { Scheduler } from './scheduler.js';
 export type { SchedulerProps } from './scheduler.js';
+export type { MessageMode, SchedulerMessage } from './message.js';
 export type { BusinessHours, SchedulerEvent, SchedulerOptions } from './types.js';
 export type { DateSelection, SchedulerView } from '@beez365/scheduler-core';

@@ -5,9 +5,9 @@ import {
   itemsOnDay, monthFocusAfterChange, monthGridLabel, nextMonthFocus, selectionAnnouncement, startOfDay, weekdayNames,
   type WeekStart,
 } from '@beez365/scheduler-core';
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { onGridEventKeyDown } from './event-keys.js';
-import type { SchedulerEvent } from './types.js';
+import type { Chosen, SchedulerEvent } from './types.js';
 
 export interface MonthViewProps {
   /** Any date in the month shown. */
@@ -18,6 +18,10 @@ export interface MonthViewProps {
   onNavigate: (date: Date) => void;
   /** A day was chosen: one click, or Space. */
   onDaySelect: (date: Date) => void;
+  /** Add an event on a day: Enter, or a double-click. */
+  onDayAdd: (date: Date) => void;
+  /** The view keeps the day in the Tab order here, for the "Add event" button. */
+  chosen: RefObject<Chosen | null>;
   /** An event was opened: one click, or Enter or Space. */
   onEventOpen: (event: SchedulerEvent) => void;
   announce: (message: string) => void;
@@ -27,7 +31,7 @@ export interface MonthViewProps {
  * The month view: a WAI-ARIA date grid. One day is in the Tab order, with its
  * events. What the keys do comes from the core, so it is the same in Angular.
  */
-export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, onEventOpen, announce }: MonthViewProps) {
+export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, onDayAdd, chosen, onEventOpen, announce }: MonthViewProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   /** True when browser focus should move to the focused day once it is on the page. */
   const pendingFocus = useRef(false);
@@ -53,6 +57,10 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
   // An app that controls the date can refuse another month. The Tab stop then stays in this one.
   const isShown = weeks.some(week => week.some(day => isSameDay(day.date, focused)));
   const tabStop = isShown ? focused : monthFocusAfterChange(focused, date);
+
+  useLayoutEffect(() => {
+    chosen.current = { day: tabStop };
+  });
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
@@ -93,6 +101,9 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
       if (move.periodChanged) {
         onNavigate(move.date);
       }
+    } else if (key.key === 'Enter' && !key.repeat) {
+      key.preventDefault();
+      onDayAdd(day);
     } else if (key.key === ' ') {
       key.preventDefault();
       selectDay(day, eventCount);
@@ -130,6 +141,7 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
                   // React's onFocus also hears its events, so the Tab stop follows them too.
                   onFocus={() => setFocused(startOfDay(day.date))}
                   onClick={mouse => onDayClick(day.date, day.events.length, mouse)}
+                  onDoubleClick={() => onDayAdd(day.date)}
                   onKeyDown={press => onDayKeyDown(day.date, day.events.length, press)}>
                   <div className="beez-scheduler__day-number">{day.date.getDate()}</div>
                   <div className="beez-scheduler__day-events" role="group" aria-label={eventCountLabel(day.events.length)}>
@@ -141,6 +153,7 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
                           mouse.stopPropagation();
                           onEventOpen(event);
                         }}
+                        onDoubleClick={mouse => mouse.stopPropagation()}
                         onKeyDown={press => onGridEventKeyDown(press, () => onEventOpen(event))}>
                         <span className="beez-scheduler__month-event-title">{event.title}</span>
                         {!event.allDay && <span className="beez-scheduler__month-event-time">{formatTime24(event.start)}</span>}
