@@ -10,6 +10,8 @@ export interface NavigationKey {
   shiftKey?: boolean;
   ctrlKey?: boolean;
   metaKey?: boolean;
+  /** True while the key is held down. */
+  repeat?: boolean;
 }
 
 // Month view
@@ -178,4 +180,49 @@ export function timelineFocusAfterChange(focus: TimelineFocus, days: readonly Da
   }
   const sameWeekday = days.find(day => day.getDay() === focus.date.getDay());
   return { date: startOfDay(sameWeekday ?? days[0]), slotIndex };
+}
+
+// Events
+
+/** What a key does on a focused event: open it, or go back to its day or time slot. */
+export type EventKeyAction = 'open' | 'back';
+
+/**
+ * What a key press on a focused event does: Enter and Space open it, Escape goes
+ * back to the day or time slot it is in. Returns `null` for any other key, and for
+ * a held key, so holding Enter doesn't open the event again after the dialog closes.
+ */
+export function eventKeyAction(key: NavigationKey): EventKeyAction | null {
+  if (key.repeat) {
+    return null;
+  }
+  switch (key.key) {
+    case 'Enter':
+    case ' ':
+      return 'open';
+    case 'Escape':
+      return 'back';
+    default:
+      return null;
+  }
+}
+
+/**
+ * Where focus goes in the list view: Up and Down move by an event and stop at the
+ * ends, Home and End go to the first and last. Returns `null` for any other key.
+ */
+export function nextListFocus(index: number, count: number, key: NavigationKey): number | null {
+  const last = Math.max(0, count - 1);
+  switch (key.key) {
+    case 'ArrowUp':
+      return Math.max(0, index - 1);
+    case 'ArrowDown':
+      return Math.min(last, index + 1);
+    case 'Home':
+      return 0;
+    case 'End':
+      return last;
+    default:
+      return null;
+  }
 }

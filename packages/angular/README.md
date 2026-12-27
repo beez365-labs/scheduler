@@ -67,20 +67,20 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 ## What it does
 
 - **Four views:** month, week, day and a list of the week, with previous, next and today.
-- **Create and edit:** double-click a day or a time to add an event, and double-click an event to change or delete it. Events that overlap sit side by side.
-- **Keyboard:** in the month, week and day views, one Tab stop, arrow keys, Home and End, Page Up and Page Down, and Enter to add an event.
+- **Create and edit:** double-click a day or a time to add an event, and click an event to change or delete it. Events that overlap sit side by side.
+- **Keyboard:** in the month, week and day views, arrow keys, Home and End, Page Up and Page Down move between days and times, and Enter adds an event. Tab goes to the events of that day or time, Enter opens one and Escape goes back. In the list, Up and Down move between events and Enter opens one.
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **Light and dark:** follows the page's CSS `color-scheme`. The theme's text and background colours are tested for WCAG AA contrast.
 
 ## What it doesn't do yet
 
 - Drag and drop, or resizing an event with the mouse
-- Opening an existing event with the keyboard, and keyboard use of the list view
+- Adding an event with the keyboard in the list view
 - Repeating events. `SchedulerEvent` has `recurring` and `recurrencePattern`, but the views don't use them
 - Rows for people, rooms or equipment
 - Time zones other than the browser's, or languages other than English
 
-Drag and drop and keyboard access to events are on the [roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md).
+Drag and drop is on the [roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md).
 
 ## API
 
@@ -93,7 +93,7 @@ Drag and drop and keyboard access to events are on the [roadmap](https://github.
 
 | Output | Sends | When |
 | --- | --- | --- |
-| `eventClick` | `SchedulerEvent` | An event is clicked in the month, week or day view, or double-clicked in any view |
+| `eventClick` | `SchedulerEvent` | An event is opened: with one click, or with Enter or Space |
 | `eventCreate` | `SchedulerEvent` | A new event is saved. Its `id` is already set |
 | `eventUpdate` | `SchedulerEvent` | A changed event is saved |
 | `eventDelete` | `string` | An event is deleted. Sends its `id` |

@@ -264,6 +264,11 @@ app-timeline-view {
   &:last-child {
     margin-bottom: 0;
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--beez-scheduler-focus-ring);
+    outline-offset: -2px;
+  }
 }
 
 .event-time {

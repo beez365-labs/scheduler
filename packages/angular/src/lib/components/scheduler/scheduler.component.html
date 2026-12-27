@@ -87,8 +87,7 @@
           [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
           (dayDoubleClick)="onDayDoubleClickCreate($event)"
           (navigateToDate)="onViewNavigate($event)"
-          (eventClick)="onEventClick($event)"
-          (eventDoubleClick)="onEventDoubleClick($event)">
+          (eventClick)="onEventClick($event)">
         </app-calendar-view>
       </div>
     }
@@ -104,8 +103,7 @@
         [businessHours]="{ start: schedulerConfig.businessHours.startTime, end: schedulerConfig.businessHours.endTime, days: schedulerConfig.businessHours.daysOfWeek }"
         (slotDoubleClick)="onTimeSlotDoubleClick($event)"
         (navigateToDate)="onViewNavigate($event)"
-        (eventClick)="onEventClick($event)"
-        (eventDoubleClick)="onEventDoubleClick($event)">
+        (eventClick)="onEventClick($event)">
       </app-timeline-view>
     }
 
@@ -120,8 +118,7 @@
         [businessHours]="{ start: schedulerConfig.businessHours.startTime, end: schedulerConfig.businessHours.endTime, days: schedulerConfig.businessHours.daysOfWeek }"
         (slotDoubleClick)="onTimeSlotDoubleClick($event)"
         (navigateToDate)="onViewNavigate($event)"
-        (eventClick)="onEventClick($event)"
-        (eventDoubleClick)="onEventDoubleClick($event)">
+        (eventClick)="onEventClick($event)">
       </app-timeline-view>
     }
 
@@ -137,11 +134,17 @@
             <span>Double-click to create new event</span>
           </div>
         </div>
-        <div class="event-list">
-          @for (event of getWeekEvents(); track event) {
+        <div class="event-list" role="group" [attr.aria-label]="getListLabel()">
+          @for (event of getWeekEvents(); track event.id || $index) {
             <div
               class="event-item"
-              (dblclick)="onEventDoubleClick(event)">
+              role="button"
+              [attr.aria-label]="getListEventLabel(event)"
+              [attr.tabindex]="isListFocusTarget(event) ? 0 : -1"
+              [attr.data-event-id]="event.id"
+              (focus)="focusedListEventId = event.id"
+              (click)="onEventClick(event)"
+              (keydown)="onListKeyDown(event, $event)">
               <div class="event-time">
                 <span>{{ formatTime(event.start) }}</span>
                 @if (!event.allDay) {

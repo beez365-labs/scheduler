@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, ViewChild, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, ViewChild, inject } from '@angular/core';
 
 import { Subject, takeUntil } from 'rxjs';
 
@@ -21,7 +21,7 @@ import { EventDialogComponent } from '../event-dialog/event-dialog.component';
 import { ErrorDisplayComponent } from '../error-display/error-display.component';
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
-import { periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, stepPeriod } from '@beez365/scheduler-core';
+import { eventKeyAction, eventListLabel, listEventLabel, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, stepPeriod } from '@beez365/scheduler-core';
 
 @Component({
   selector: 'beez-scheduler',
@@ -59,6 +59,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   @Input() editable: boolean = true;
   @Input() selectable: boolean = true;
 
+  /** An event was opened: one click, or Enter or Space. */
   @Output() eventClick = new EventEmitter<SchedulerEvent>();
   @Output() dateSelect = new EventEmitter<{ start: Date; end: Date }>();
   @Output() eventCreate = new EventEmitter<SchedulerEvent>();
@@ -79,6 +80,12 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   // Dialog state
   showEventDialog = false;
   isEditMode = false;
+
+  /** The event in the Tab order of the list view, when it is still listed (otherwise the first). */
+  focusedListEventId: string | null = null;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private focusEventId: string | undefined;
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Error handling state
   currentError: SchedulerError | null = null;
@@ -163,6 +170,9 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnDestroy(): void {
+    if (this.focusTimer) {
+      clearTimeout(this.focusTimer);
+    }
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -349,12 +359,8 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   // Event handling methods
+  /** One click, or Enter or Space, tells the app and opens the event (if the scheduler is editable). */
   onEventClick(event: SchedulerEvent): void {
-    this.eventClick.emit(event);
-    this.eventService.selectEvent(event);
-  }
-
-  onEventDoubleClick(event: SchedulerEvent): void {
     this.eventClick.emit(event);
     this.eventService.selectEvent(event);
     if (this.schedulerConfig.editable) {
@@ -400,6 +406,37 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
 
 
 
+  // List view keyboard
+
+  getListLabel(): string {
+    return eventListLabel(this.getCurrentViewTitle());
+  }
+
+  getListEventLabel(event: SchedulerEvent): string {
+    return listEventLabel(event);
+  }
+
+  isListFocusTarget(event: SchedulerEvent): boolean {
+    const events = this.getWeekEvents();
+    return event === (events.find(e => e.id === this.focusedListEventId) ?? events[0]);
+  }
+
+  /** Up, Down, Home and End move between events; Enter and Space open one. */
+  onListKeyDown(event: SchedulerEvent, keyEvent: KeyboardEvent): void {
+    if (eventKeyAction(keyEvent) === 'open') {
+      keyEvent.preventDefault();
+      this.onEventClick(event);
+      return;
+    }
+    const events = this.getWeekEvents();
+    const next = nextListFocus(events.indexOf(event), events.length, keyEvent);
+    if (next !== null) {
+      keyEvent.preventDefault();
+      const list = (keyEvent.currentTarget as HTMLElement).parentElement;
+      list?.querySelectorAll<HTMLElement>('[data-event-id]')[next]?.focus();
+    }
+  }
+
   // Dialog methods
   openEventDialog(editMode: boolean, dateInfo?: { start: Date; end: Date } | null, event?: SchedulerEvent): void {
     this.isEditMode = editMode;
@@ -419,12 +456,45 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     }
     
     this.showEventDialog = true;
+    this.cdr.markForCheck();
   }
 
   closeEventDialog(): void {
+    const eventId = this.isEditMode ? this.selectedEvent?.id : undefined;
     this.showEventDialog = false;
     this.selectedEvent = null;
     this.isEditMode = false;
+    this.keepFocus(eventId);
+  }
+
+  /**
+   * The dialog gives focus back to what opened it. When that is gone, because the event was
+   * deleted or moved, focus goes to the event in its new place, or else to the view's Tab stop
+   * (the day or time it was in), so keyboard users don't start again at the top of the page.
+   */
+  private keepFocus(eventId?: string): void {
+    // Saving closes the dialog twice: here, and when the dialog itself says it is closed.
+    this.focusEventId = eventId ?? this.focusEventId;
+    if (this.focusTimer) {
+      clearTimeout(this.focusTimer);
+    }
+    this.cdr.markForCheck();
+    // After the view and the dialog have been updated.
+    this.focusTimer = setTimeout(() => {
+      this.focusTimer = null;
+      const host = this.host.nativeElement;
+      const active = host.ownerDocument.activeElement;
+      const id = this.focusEventId;
+      this.focusEventId = undefined;
+      // A button in the closed dialog can still be the active element for a moment: that is lost too.
+      if (active && active !== host.ownerDocument.body && active.checkVisibility()) {
+        return;
+      }
+      const content = host.querySelector('.scheduler-content');
+      const event = Array.from(content?.querySelectorAll<HTMLElement>('[data-event-id]') ?? [])
+        .find(element => element.dataset['eventId'] === id);
+      (event ?? content?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"], [data-event-id][tabindex="0"]'))?.focus();
+    });
   }
 
   onEventSave(event: SchedulerEvent): void {

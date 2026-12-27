@@ -34,7 +34,7 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 ### Month view
 - [ ] Today is highlighted; Previous, Next and Today move by a month
 - [ ] Double-click a day: the dialog opens for that day
-- [ ] Click an event: it opens for editing
+- [ ] Click an event: it opens for editing (the same in week, day and list; on a phone or tablet, tap it)
 
 ### Week and day views
 - [ ] The view opens near the current time
@@ -52,7 +52,7 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 - [ ] Leaving the title empty, or ending before the start, shows the error in red and blocks Save
 - [ ] Background and text colours apply to the event
 - [ ] One scrollbar at most, in the dialog body; header and buttons stay visible
-- [ ] Escape closes it, and focus goes back to where it was
+- [ ] Escape closes it, and focus goes back to where it was; after deleting an event, focus is on its day or time
 
 ### Messages
 - [ ] Inline mode: success, info, warning and error appear inline and can be closed
@@ -60,7 +60,9 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 - [ ] Errors are always red, in both colour modes
 
 ### Keyboard (Chrome and Safari at least)
-- [ ] One Tab stop per view; the focus outline is always visible
+- [ ] Tab reaches one day or time in each view, then its events; the focus outline is always visible, on events too
+- [ ] On an event, in every view: Enter and Space open it; in month, week and day, Escape goes back to its day or time
+- [ ] List: Up, Down, Home and End move between events
 - [ ] Month: arrows, Home/End and Page Up/Down move the focus; Enter adds an event; Space selects a day
 - [ ] Week and day: arrows move between slots; Enter adds an event
 - [ ] Every toolbar button and dialog control works without a mouse

@@ -36,6 +36,7 @@ Decisions that shape the project, newest last. Each records what was decided, wh
 | 30 | Dec 2026 | One click opens an event | Accepted |
 | 31 | Dec 2026 | `dateSelect` tells the app what was chosen, and opens nothing | Accepted |
 | 32 | Dec 2026 | The React dialog waits for the app when saving | Accepted |
+| 33 | Dec 2026 | Tab goes from a day or time to its events | Accepted |
 
 ## 1. Build on PrimeNG, as standalone Angular components
 
@@ -234,3 +235,9 @@ Decision 17's rules stay: components use only `--beez-scheduler-*` variables (ch
 **Decision.** The React app can answer a create, update or delete later, for example after its server has answered. The dialog stays open until then, and shows the error if there is one. An app that answers nothing sees no difference.
 **Why.** If saving fails, nothing the user typed is lost.
 **Cost.** A difference from Angular, whose outputs can't be answered.
+
+## 33. Tab goes from a day or time to its events
+
+**Decision.** In the month, week and day views, the focused day or time and its own events are in the Tab order. Enter or Space opens an event, and Escape goes back to its day or time. In the list view, one event is in the Tab order and Up, Down, Home and End move between events. The rules and their scenarios are in the core.
+**Why.** An event could only be opened with the mouse. This keeps Enter on a day for adding an event, and nobody has to go through every event of a month with Tab.
+**Cost.** An event that lasts several hours is reached from the time it starts, not from every hour it covers.
