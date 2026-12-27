@@ -46,9 +46,57 @@ onEventCreate={async event => {
 
 **Your own form.** Set `editable={false}` and use `onEventClick` and `onDateSelect`.
 
-The scheduler adds its theme's colours to the page itself. With a strict Content Security Policy, pass your `nonce`.
+## What it does
 
-What comes next is in the [roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md).
+- **Four views:** month, week, day and a list of the week.
+- **Add, change and delete events** in a dialog, with the mouse, a finger or the keyboard.
+- **Screen readers:** days, times and events have spoken labels, and changes are announced.
+- **No other packages:** only React and the scheduler's own core.
+
+The [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING_THE_SCHEDULER.md) has every key and what is not there yet.
+
+## API
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `events` | `SchedulerEvent[]` | `[]` | Pass a new array to change what is shown |
+| `view`, `defaultView` | `'month' \| 'week' \| 'day' \| 'list'` | `'month'` | With `view`, your app is in charge: change it in `onViewChange`. With `defaultView`, the scheduler starts there and keeps it |
+| `currentDate`, `defaultDate` | `Date` | Today | The same for the date, with `onDateChange` |
+| `options` | `SchedulerOptions` | `{}` | See below |
+| `height` | `string \| number` | `'auto'` | Exact height of week, day and list, which scroll inside it. The month uses it as a minimum |
+| `editable` | `boolean` | `true` | `false` stops people adding, changing and deleting events |
+| `selectable` | `boolean` | `true` | `false` stops `onDateSelect` |
+| `messages` | `'inline' \| 'toast' \| 'none'` | `'inline'` | Where "Event Created Successfully" is shown |
+| `nonce` | `string` | | For a strict Content Security Policy: the scheduler adds its theme's colours to the page itself |
+
+| Callback | Gets | When |
+| --- | --- | --- |
+| `onEventCreate` | `SchedulerEvent` | A new event is saved. Its `id` is already set. Without this callback, people can't add events |
+| `onEventUpdate` | `SchedulerEvent` | A changed event is saved |
+| `onEventDelete` | `string` | An event is deleted. Gets its `id` |
+| `onEventClick` | `SchedulerEvent` | An event is opened: with one click, or with Enter or Space |
+| `onDateSelect` | `{ start: Date; end: Date }` | A day or a time is chosen, with one click or Space. It opens nothing |
+| `onViewChange`, `onDateChange` | The view, the date | The user changes it |
+| `onMessage` | `{ type, summary, detail }` | After an event is saved or deleted: to show the message in your own way |
+
+| Option | Default | |
+| --- | --- | --- |
+| `defaultEventDuration` | `30` | Length of a new event, in minutes |
+| `firstDayOfWeek` | `0` | 0 is Sunday, 1 is Monday |
+| `businessHours` | Monday to Friday, `09:00` to `17:00` | `{ daysOfWeek, startTime, endTime }` |
+
+An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor` and your own `data`.
+
+## Colours
+
+It is light or dark with the page's CSS `color-scheme`, and every colour is a variable, such as `--beez-scheduler-primary`.
+
+**Using Mantle UI?** The scheduler doesn't need it, but it can follow its theme. Load one more file, after the theme:
+
+```tsx
+import '@mantle-ui/react/resources/themes/lara-light-blue/theme.css';
+import '@beez365/scheduler-core/mappings/mantle.css';
+```
 
 ## Licence
 

@@ -3,6 +3,7 @@
 # Compiled output
 /dist
 packages/*/dist
+demos/react/dist
 /tmp
 /out-tsc
 /bazel-out

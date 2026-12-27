@@ -186,21 +186,23 @@ The library's own guide is in [packages/angular/README.md](packages/angular/READ
 
 ## React
 
-`packages/react` is being built: stage 5 of the [roadmap](docs/planning/PROJECT_ROADMAP.md). It has the four views and the dialog to add, change and delete events; the Mantle UI colours and the demo come next. It will need no UI kit either, and offer the same API as Angular, with `on…` callbacks in place of outputs: `onEventCreate` for `(eventCreate)`, and so on.
+`packages/react` has the same four views, the same dialog and the same keys as the Angular version, and needs no UI kit either. It is not on npm yet: it comes with the next release. How to use it is in [packages/react/README.md](packages/react/README.md).
 
 | Command | What it does |
 |---|---|
 | `npm run build:react` | Build the library into `packages/react/dist` (build the core first) |
 | `npm run typecheck:react` | Check the types, tests included |
 | `npm run test:react` | Run the tests in Chrome. Set `CHROME_BIN` if Chrome is in an unusual place |
+| `npm run start:react-demo` | Build the core and the library, then run the demo at http://localhost:5173. Add `-- --host` to open it from a phone in the same network |
+| `npm run build:react-demo` | Build the demo into `demos/react/dist` |
 
-The React demo comes later.
+The demo shows the scheduler on its own, light and dark, and next to Mantle UI in four of its themes. It is also an example of an app: how to keep the events, save them on a slow or failing server, and show the messages.
 
 ## All packages at once
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Build the core, the Angular and React libraries and the Angular demo |
+| `npm run build` | Build the core, the libraries and the demos |
 | `npm start` | Run the Angular demo (the same as `start:angular-demo`) |
 | `npm test` | Run the core, Angular and React tests |
 

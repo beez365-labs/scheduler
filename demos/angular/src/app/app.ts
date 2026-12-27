@@ -542,6 +542,15 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         textColor: '#ffffff'
       },
       {
+        id: `${baseId}-conference`,
+        title: 'Contoso conference',
+        allDay: true,
+        start: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0),
+        end: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2, 23, 59),
+        backgroundColor: '#1d4ed8',
+        textColor: '#ffffff'
+      },
+      {
         id: `${baseId}-3`,
         title: 'All Day Conference',
         start: new Date(nextWeek.getFullYear(), nextWeek.getMonth(), nextWeek.getDate(), 0, 0),

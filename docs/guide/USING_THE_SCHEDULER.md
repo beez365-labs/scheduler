@@ -1,0 +1,74 @@
+# Using the scheduler
+
+What people can do with it, and how to give it your colours. It is the same for [Angular](../../packages/angular/README.md) and [React](../../packages/react/README.md); how to add it to your app is on those pages.
+
+## The four views
+
+| View | What it shows |
+| --- | --- |
+| Month | Every day of the month, with its events |
+| Week and day | The hours, from midnight to midnight. They open near the current time. Business hours are highlighted, and events at the same time are side by side |
+| List | The events of a week, by time |
+
+**Long events.** In week and day, whole-day events and events of 24 hours or more are bars in a row above the hours, over all their days. After three rows it scrolls. A shorter event that goes past midnight shows a part on both days.
+
+## With the mouse or a finger
+
+| To do this | Do that |
+| --- | --- |
+| Open an event | Click or tap it |
+| Add an event | "Add event" in the toolbar, or double-click a day or time |
+| Choose a day or time | Click or tap it. Your app is told, and "Add event" uses it |
+
+## With the keyboard
+
+| Where | Key | What it does |
+| --- | --- | --- |
+| Month | Arrow keys | Move by a day or a week |
+| | Home, End | First or last day of the week |
+| | Page Up, Page Down | Previous or next month; with Shift, year |
+| Week and day | Arrow keys | Move by half an hour or a day |
+| | Home, End | First or last day shown; with Ctrl, first or last time |
+| | Page Up, Page Down | Previous or next week or day |
+| A day or time | Enter | Add an event |
+| | Space | Choose it |
+| | Tab | Go to its events |
+| An event | Enter or Space | Open it |
+| | Escape | Go back to its day or time |
+| Long events | Arrow keys, Home, End | Move between them. Tab reaches them before the hours |
+| List | Up, Down, Home, End | Move between events |
+| A dialog | Escape | Close it without saving |
+
+One day or time is in the Tab order, with its own events, so nobody has to go through a whole month with Tab. Focus goes back to the event when its dialog closes, or to its day or time when the event was deleted.
+
+## Colours
+
+The scheduler has its own theme, light and dark. It follows the page's CSS `color-scheme`:
+
+```css
+:root { color-scheme: light dark; }   /* follow the device; or light, or dark */
+```
+
+**Your own colours.** Set a variable, and only the scheduler changes:
+
+```css
+:root {
+  --beez-scheduler-primary: #0f766e;
+  --beez-scheduler-event-background: #1d4ed8;
+}
+```
+
+All variables are in [`theme.ts`](../../packages/core/src/theme.ts). One event gets its own colour with `backgroundColor` and `textColor`.
+
+**Next to a UI kit.** The scheduler needs none, but it can follow the theme of one. Load one small file after the kit's theme:
+
+| Your app uses | File |
+| --- | --- |
+| Mantle UI 10 (React) | `@beez365/scheduler-core/mappings/mantle.css` |
+| PrimeNG 21 or Optimus UI (Angular) | `@beez365/scheduler-core/mappings/primeng.css` |
+
+**Contrast.** The text and background colours of the scheduler's own theme are tested for WCAG AA. With a kit's theme, the contrast is that of the theme: some Mantle UI themes have light main colours that are hard to read as text. Check the theme you choose.
+
+## What it doesn't do yet
+
+Drag and drop, repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).

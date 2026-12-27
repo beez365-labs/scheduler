@@ -33,7 +33,8 @@
       "default": "./dist/testing/index.js"
     },
     "./theme.css": "./dist/theme.css",
-    "./mappings/primeng.css": "./dist/mappings/primeng.css"
+    "./mappings/primeng.css": "./dist/mappings/primeng.css",
+    "./mappings/mantle.css": "./dist/mappings/mantle.css"
   },
   "files": [
     "dist",

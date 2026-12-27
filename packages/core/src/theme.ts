@@ -111,5 +111,38 @@ export function primengMappingCss(): string {
   return `/* @beez365/scheduler: follow a PrimeNG 21 or Optimus UI theme (decision 20). Include after the app's theme. */\n:where(:root) {\n${lines.join('\n')}\n}\n`;
 }
 
+/**
+ * The variables the Mantle UI mapping points at the app's Mantle UI theme (decision 35).
+ *
+ * Some Mantle UI themes have see-through colours for text and hover, and some dark ones don't
+ * say that they are dark. So the muted surface is mixed from the card and the text, and the
+ * message colours are mixed with the text: darker in a light theme, lighter in a dark one.
+ */
+export const MANTLE_MAPPING: Readonly<Record<string, string>> = {
+  'surface': 'var(--surface-card)',
+  'surface-muted': 'color-mix(in srgb, var(--text-color) 5%, var(--surface-card))',
+  'border': 'var(--surface-border)',
+  'text': 'var(--text-color)',
+  'text-muted': 'var(--text-color-secondary)',
+  'backdrop': 'rgba(0, 0, 0, 0.5)',
+  'primary': 'var(--primary-color)',
+  'primary-hover': 'color-mix(in srgb, var(--primary-color) 85%, var(--text-color))',
+  'primary-contrast': 'var(--primary-color-text)',
+  'error': 'color-mix(in srgb, var(--red-500) 55%, var(--text-color))',
+  'error-contrast': 'var(--surface-card)',
+  'warning': 'var(--orange-500)',
+  'success': 'color-mix(in srgb, var(--green-500) 75%, var(--text-color))',
+  'info': 'var(--blue-500)',
+};
+
+/**
+ * `mantle.css`: for apps with a Mantle UI 10 theme. The scheduler follows it, light or dark.
+ * It uses `:root`, so it wins over the BEEZ theme wherever that is in the page.
+ */
+export function mantleMappingCss(): string {
+  const lines = Object.entries(MANTLE_MAPPING).map(([name, value]) => `  --beez-scheduler-${name}: ${value};`);
+  return `/* @beez365/scheduler: follow a Mantle UI 10 theme (decision 35). Needs a Mantle UI theme in the page. */\n:root {\n${lines.join('\n')}\n}\n`;
+}
+
 /** The id of the `<style>` element the framework packages add once to the page. */
 export const THEME_STYLE_ID = 'beez-scheduler-theme';
