@@ -49,6 +49,13 @@
         </button>
       }
     </div>
+
+    @if (schedulerConfig.editable) {
+      <button beezButton variant="outlined" class="add-event-button" (click)="onAddEvent()" [beezTooltip]="'Add an event'">
+        <beez-icon name="plus" />
+        Add event
+      </button>
+    }
   </div>
 
   <!-- Scheduler Content -->
@@ -85,6 +92,7 @@
           [currentDate]="currentDate"
           [events]="schedulerEvents"
           [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
+          (daySelect)="onDaySelect($event)"
           (dayDoubleClick)="onDayDoubleClickCreate($event)"
           (navigateToDate)="onViewNavigate($event)"
           (eventClick)="onEventClick($event)">
@@ -101,6 +109,7 @@
         [slotDuration]="30"
         [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
         [businessHours]="{ start: schedulerConfig.businessHours.startTime, end: schedulerConfig.businessHours.endTime, days: schedulerConfig.businessHours.daysOfWeek }"
+        (slotClick)="onTimeSlotClick($event)"
         (slotDoubleClick)="onTimeSlotDoubleClick($event)"
         (navigateToDate)="onViewNavigate($event)"
         (eventClick)="onEventClick($event)">
@@ -116,6 +125,7 @@
         [slotDuration]="30"
         [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
         [businessHours]="{ start: schedulerConfig.businessHours.startTime, end: schedulerConfig.businessHours.endTime, days: schedulerConfig.businessHours.daysOfWeek }"
+        (slotClick)="onTimeSlotClick($event)"
         (slotDoubleClick)="onTimeSlotDoubleClick($event)"
         (navigateToDate)="onViewNavigate($event)"
         (eventClick)="onEventClick($event)">

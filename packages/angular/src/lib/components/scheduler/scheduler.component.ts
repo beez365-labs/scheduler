@@ -6,10 +6,11 @@ import { FormsModule } from '@angular/forms';
 
 // Models and services
 import { SchedulerEvent } from '../../models/event.model';
-import { SchedulerConfig, ViewType, DEFAULT_SCHEDULER_CONFIG } from '../../models/scheduler-config.model';
+import { SchedulerConfig, SchedulerOptions, ViewType, DEFAULT_SCHEDULER_CONFIG } from '../../models/scheduler-config.model';
 import { SchedulerError, ErrorType } from '../../models/error.model';
 import { EventService } from '../../services/event.service';
 import { SchedulerService } from '../../services/scheduler.service';
+import { AnnouncementService } from '../../services/announcement.service';
 import { ErrorHandlerService } from '../../services/error-handler.service';
 import { NotificationService } from '../../services/notification.service';
 import { NotificationType, SchedulerNotification } from '../../models/notification.model';
@@ -21,7 +22,7 @@ import { EventDialogComponent } from '../event-dialog/event-dialog.component';
 import { ErrorDisplayComponent } from '../error-display/error-display.component';
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
-import { eventKeyAction, eventListLabel, listEventLabel, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, stepPeriod } from '@beez365/scheduler-core';
+import { daySelection, eventKeyAction, eventListLabel, listEventLabel, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection, slotSelectionAnnouncement, stepPeriod } from '@beez365/scheduler-core';
 
 @Component({
   selector: 'beez-scheduler',
@@ -53,14 +54,24 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     { id: 'list', label: 'List' },
   ];
 
-  @Input() config: Partial<SchedulerConfig> = {};
   @Input() events: SchedulerEvent[] = [];
+  /** The view to show. A new value changes the view; people can still change it (`viewChange`). */
+  @Input('view') viewInput?: ViewType;
+  /** The date to show. A new value moves the scheduler; people can still move on (`dateChange`). */
+  @Input('currentDate') currentDateInput?: Date;
+  /** Length of a new event, first day of the week and business hours. */
+  @Input() options: Partial<SchedulerOptions> = {};
+  /** @deprecated Use `options`, and the `height`, `editable` and `selectable` inputs. Works until 1.0. */
+  @Input() config: Partial<SchedulerConfig> = {};
   @Input() height: string | number = 'auto';
+  /** People can add, change and delete events. */
   @Input() editable: boolean = true;
+  /** Choosing a day or a time sends `dateSelect`. */
   @Input() selectable: boolean = true;
 
   /** An event was opened: one click, or Enter or Space. */
   @Output() eventClick = new EventEmitter<SchedulerEvent>();
+  /** A day or a time was chosen: one click, or Space. Opens nothing. */
   @Output() dateSelect = new EventEmitter<{ start: Date; end: Date }>();
   @Output() eventCreate = new EventEmitter<SchedulerEvent>();
   @Output() eventUpdate = new EventEmitter<SchedulerEvent>();
@@ -69,6 +80,8 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   @Output() dateChange = new EventEmitter<Date>();
 
   @ViewChild('eventDialog') eventDialog!: EventDialogComponent;
+  @ViewChild(CalendarViewComponent) private calendarView?: CalendarViewComponent;
+  @ViewChild(TimelineViewComponent) private timelineView?: TimelineViewComponent;
 
   // Component state
   currentView: ViewType = 'month';
@@ -104,6 +117,9 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   /** The success, info or warning message shown inline, when messages are shown inline. */
   currentNotice: SchedulerNotification | null = null;
   private readonly notificationService = inject(NotificationService);
+  private readonly announcementService = inject(AnnouncementService);
+  /** True while a value from the app is applied, so the app is not told about its own change. */
+  private applyingInput = false;
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   dismissNotice(): void {
@@ -143,13 +159,13 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       needsUpdate = true;
     }
 
-    // Handle config input changes
-    if (changes['config'] && changes['config'].currentValue) {
-      this.initializeScheduler();
+    if (changes['config'] || changes['options'] || changes['height'] || changes['editable'] || changes['selectable']) {
+      this.applyConfig();
       needsUpdate = true;
-    } else if (changes['height'] && !changes['height'].firstChange) {
-      // A new height after start-up, for example from an app that fits the scheduler to the window.
-      this.schedulerService.updateConfig({ height: this.height });
+    }
+
+    if (changes['viewInput'] || changes['currentDateInput']) {
+      this.applyViewAndDate();
       needsUpdate = true;
     }
 
@@ -178,14 +194,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private initializeScheduler(): void {
-    // Merge input config with default config
-    this.schedulerService.updateConfig({
-      ...DEFAULT_SCHEDULER_CONFIG,
-      ...this.config,
-      editable: this.editable,
-      selectable: this.selectable,
-      height: this.height
-    });
+    this.applyConfig();
 
     // Set initial events
     this.schedulerEvents = [...this.events];
@@ -201,7 +210,36 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** Options over the older `config`; `false` from either switches editing or selecting off. */
+  private applyConfig(): void {
+    const config = this.config ?? {};
+    this.schedulerService.updateConfig({
+      ...DEFAULT_SCHEDULER_CONFIG,
+      ...config,
+      ...this.options,
+      editable: this.editable && config.editable !== false,
+      selectable: this.selectable && config.selectable !== false,
+      height: this.height === 'auto' ? config.height ?? 'auto' : this.height
+    });
+  }
+
+  /** Shows the view and the date the app gave, if they are not shown already. */
+  private applyViewAndDate(): void {
+    this.applyingInput = true;
+    if (this.viewInput && this.viewInput !== this.schedulerService.getCurrentView()) {
+      this.schedulerService.setView(this.viewInput);
+    }
+    const date = this.currentDateInput;
+    if (date && date.getTime() !== this.schedulerService.getCurrentDate().getTime()) {
+      this.schedulerService.goToDate(date);
+    }
+    this.applyingInput = false;
+  }
+
   private subscribeToServices(): void {
+    // The first values are sent while subscribing: no news for an app that gave them.
+    let starting = true;
+
     // Subscribe to config changes
     this.schedulerService.config$
       .pipe(takeUntil(this.destroy$))
@@ -215,7 +253,9 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       .pipe(takeUntil(this.destroy$))
       .subscribe((view: ViewType) => {
         this.currentView = view;
-        this.viewChange.emit(view);
+        if (!this.applyingInput && !(starting && this.viewInput)) {
+          this.viewChange.emit(view);
+        }
         this.cdr.markForCheck();
       });
 
@@ -224,9 +264,13 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       .pipe(takeUntil(this.destroy$))
       .subscribe((date: Date) => {
         this.currentDate = date;
-        this.dateChange.emit(date);
+        if (!this.applyingInput && !(starting && this.currentDateInput)) {
+          this.dateChange.emit(date);
+        }
         this.cdr.markForCheck();
       });
+
+    starting = false;
 
     // Subscribe to events
     this.eventService.events$
@@ -324,22 +368,36 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     this.schedulerService.setView(view);
   }
 
+  /** Tells the app what was chosen. Opens nothing: an app can use it to show its own form. */
   onDateSelect(dateInfo: { start: Date; end: Date }): void {
-    this.dateSelect.emit(dateInfo);
     if (this.schedulerConfig.selectable) {
-      this.openEventDialog(false, dateInfo);
+      this.dateSelect.emit(dateInfo);
     }
   }
 
+  onDaySelect(date: Date): void {
+    this.onDateSelect(daySelection(date));
+  }
+
   onTimeSlotClick(slotInfo: { date: Date; time: string }): void {
+    if (!this.schedulerConfig.selectable) {
+      return;
+    }
     const [hours, minutes] = slotInfo.time.split(':').map(Number);
-    const startDate = new Date(slotInfo.date);
-    startDate.setHours(hours, minutes, 0, 0);
-    
-    const endDate = new Date(startDate);
-    endDate.setMinutes(endDate.getMinutes() + this.schedulerConfig.defaultEventDuration);
-    
-    this.onDateSelect({ start: startDate, end: endDate });
+    const slotStart = hours * 60 + minutes;
+    this.announcementService.announce(slotSelectionAnnouncement(slotInfo.date, slotStart));
+    this.onDateSelect(slotSelection(slotInfo.date, slotStart, this.schedulerConfig.defaultEventDuration));
+  }
+
+  /** The "Add event" button: a new event on the day or time that is chosen in the view. */
+  onAddEvent(): void {
+    if (this.currentView === 'month' && this.calendarView) {
+      this.onDayDoubleClickCreate({ date: this.calendarView.focusedDate, events: [] });
+    } else if (this.timelineView) {
+      this.onTimeSlotDoubleClick({ date: this.timelineView.focusedDate, time: this.timelineView.focusedTime });
+    } else {
+      this.onListViewCreateEvent();
+    }
   }
 
   onTimeSlotDoubleClick(slotInfo: { date: Date; time: string }): void {
@@ -563,7 +621,9 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
 
   getWeekEvents(): SchedulerEvent[] {
     const { start, end } = periodRange(this.currentDate, 'list', this.weekStart);
-    return this.schedulerEvents.filter(event => new Date(event.start) < end && new Date(event.end) >= start);
+    return this.schedulerEvents
+      .filter(event => new Date(event.start) < end && new Date(event.end) >= start)
+      .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
   }
 
 

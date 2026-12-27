@@ -163,9 +163,9 @@ export class CalendarComponent {
 }
 ```
 
-**Inputs:** `events`, `config`, `height`, `editable`, `selectable`.
+**Inputs:** `events`, `view`, `currentDate`, `options`, `height`, `editable`, `selectable`. `config` is the old name of `options`, and works until 1.0.
 **Outputs:** `eventClick`, `eventCreate`, `eventUpdate`, `eventDelete`, `dateSelect`, `viewChange`, `dateChange`.
-**Options** (`config`): `editable`, `selectable`, `height`, `defaultEventDuration` (minutes), `businessHours`, `firstDayOfWeek` (0 is Sunday, 1 is Monday).
+**Options** (`options`): `defaultEventDuration` (minutes), `businessHours`, `firstDayOfWeek` (0 is Sunday, 1 is Monday).
 **Views:** `'month'`, `'week'`, `'day'`, `'list'`.
 
 **Theming:** the scheduler has its own theme, the BEEZ theme, in light and dark ([decision 19](docs/decisions/DECISIONS.md)). It follows the page's standard CSS `color-scheme`, so set it once for your app:

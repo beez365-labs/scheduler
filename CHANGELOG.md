@@ -10,13 +10,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `packages/react`, the empty start of `@beez365/scheduler-react`: build, tests in Chrome and a CI job. It is marked private, so it can't be published yet
 - An existing event can be opened with the keyboard: Tab goes from a day or time to its events, Enter or Space opens one, and Escape goes back. In the list view, Up, Down, Home and End move between events
+- Angular: the inputs `view`, `currentDate` and `options`, the names that React will use too ([decision 29](docs/decisions/DECISIONS.md#29-the-same-names-in-both-versions-angular-gets-the-missing-ones))
+- An "Add event" button in the toolbar, when the scheduler is editable. It uses the day or time that is chosen
+- `dateSelect` works: a click on a day or a time, or Space, sends what was chosen and opens nothing ([decision 31](docs/decisions/DECISIONS.md#31-dateselect-tells-the-app-what-was-chosen-and-opens-nothing)). `selectable` switches it off
+- Core: `daySelection`, `slotSelection` and `slotSelectionAnnouncement`
 - Core: `eventKeyAction`, `nextListFocus`, `listEventLabel` and `eventListLabel`, with shared behaviour scenarios for them
 
 ### Changed
 - One click opens an event, in every view. It took a double-click before ([decision 30](docs/decisions/DECISIONS.md#30-one-click-opens-an-event)). `eventClick` is sent once each time, also from the list view and the keyboard
 - The grids' spoken help explains the new keys
+- A new `config` or `options` value no longer sets the events back to the `events` input
+
+### Deprecated
+- Angular: `config`. Use `options`, and the `height`, `editable` and `selectable` inputs. It works until 1.0
 
 ### Fixed
+- `editable`, `selectable` and `height` inside `config` work, and `editable` and `selectable` can change after the start
+- Month: the weekday names stay above their days in a narrow window, and all columns are equally wide
+- List: events are in time order
+- Demo: on a phone, the side menu starts closed and no longer covers its own button
+- Screen readers: the weekday names are part of the month's grid, and the half hours in week and day have a row label
 - Focus is no longer lost when an event is deleted or moved to another day: it goes to the event's new place, or to the day or time it was in
 
 ## [0.3.1] - 2026-12-27

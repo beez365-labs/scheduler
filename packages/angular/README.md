@@ -20,7 +20,7 @@ It needs Angular 22 (`core`, `common`, `forms` and `platform-browser`) and `@ang
 
 ```typescript
 import { Component } from '@angular/core';
-import { SchedulerComponent, SchedulerConfig, SchedulerEvent } from '@beez365/scheduler-angular';
+import { SchedulerComponent, SchedulerEvent, SchedulerOptions } from '@beez365/scheduler-angular';
 
 @Component({
   selector: 'app-calendar',
@@ -28,7 +28,7 @@ import { SchedulerComponent, SchedulerConfig, SchedulerEvent } from '@beez365/sc
   template: `
     <beez-scheduler
       [events]="events"
-      [config]="config"
+      [options]="options"
       height="600px"
       (eventCreate)="onCreate($event)"
       (eventUpdate)="onUpdate($event)"
@@ -37,7 +37,7 @@ import { SchedulerComponent, SchedulerConfig, SchedulerEvent } from '@beez365/sc
   `,
 })
 export class CalendarComponent {
-  config: Partial<SchedulerConfig> = { firstDayOfWeek: 1, defaultEventDuration: 60 };
+  options: Partial<SchedulerOptions> = { firstDayOfWeek: 1, defaultEventDuration: 60 };
 
   events: SchedulerEvent[] = [
     {
@@ -67,7 +67,7 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 ## What it does
 
 - **Four views:** month, week, day and a list of the week, with previous, next and today.
-- **Create and edit:** double-click a day or a time to add an event, and click an event to change or delete it. Events that overlap sit side by side.
+- **Create and edit:** use the "Add event" button, or double-click a day or a time, to add an event, and click an event to change or delete it. Events that overlap sit side by side.
 - **Keyboard:** in the month, week and day views, arrow keys, Home and End, Page Up and Page Down move between days and times, and Enter adds an event. Tab goes to the events of that day or time, Enter opens one and Escape goes back. In the list, Up and Down move between events and Enter opens one.
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **Light and dark:** follows the page's CSS `color-scheme`. The theme's text and background colours are tested for WCAG AA contrast.
@@ -75,7 +75,7 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 ## What it doesn't do yet
 
 - Drag and drop, or resizing an event with the mouse
-- Adding an event with the keyboard in the list view
+- Two schedulers on one page that show different things: they share the date, view and events
 - Repeating events. `SchedulerEvent` has `recurring` and `recurrencePattern`, but the views don't use them
 - Rows for people, rooms or equipment
 - Time zones other than the browser's, or languages other than English
@@ -87,9 +87,14 @@ Drag and drop is on the [roadmap](https://github.com/beez365-labs/scheduler/blob
 | Input | Type | Default | |
 | --- | --- | --- | --- |
 | `events` | `SchedulerEvent[]` | `[]` | Pass a new array to change what is shown |
-| `config` | `Partial<SchedulerConfig>` | `{}` | See the options below |
+| `view` | `'month' \| 'week' \| 'day' \| 'list'` | `'month'` | The view to show. People can still change it |
+| `currentDate` | `Date` | Today | The date to show. People can still move on |
+| `options` | `Partial<SchedulerOptions>` | `{}` | See the options below |
 | `height` | `string \| number` | `'auto'` | Exact height of the week, day and list views, which scroll inside it. The month view uses it as a minimum |
-| `editable` | `boolean` | `true` | `false` stops people creating, changing and deleting events |
+| `editable` | `boolean` | `true` | `false` stops people creating, changing and deleting events. `eventClick` and `dateSelect` still work, so you can show your own form |
+| `selectable` | `boolean` | `true` | `false` stops `dateSelect` |
+
+`config` is the old name of `options`. It works until 1.0.
 
 | Output | Sends | When |
 | --- | --- | --- |
@@ -97,10 +102,11 @@ Drag and drop is on the [roadmap](https://github.com/beez365-labs/scheduler/blob
 | `eventCreate` | `SchedulerEvent` | A new event is saved. Its `id` is already set |
 | `eventUpdate` | `SchedulerEvent` | A changed event is saved |
 | `eventDelete` | `string` | An event is deleted. Sends its `id` |
+| `dateSelect` | `{ start: Date; end: Date }` | A day or a time is chosen, with one click or Space. A day is from midnight to midnight; a time has the length of a new event. It opens nothing |
 | `viewChange` | `'month' \| 'week' \| 'day' \| 'list'` | The view changes |
 | `dateChange` | `Date` | The date shown changes |
 
-| Option in `config` | Default | |
+| Option in `options` | Default | |
 | --- | --- | --- |
 | `defaultEventDuration` | `30` | Length of a new event, in minutes |
 | `firstDayOfWeek` | `0` | 0 is Sunday, 1 is Monday |

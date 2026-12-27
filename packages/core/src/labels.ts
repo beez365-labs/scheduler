@@ -105,7 +105,7 @@ export function monthGridLabel(date: Date, locale = DEFAULT_LOCALE): string {
 /** The week or day timeline's label, with how to use it. */
 export function timelineGridLabel(view: TimelineView): string {
   const scope = view === 'day' ? 'Day' : 'Week';
-  return `${scope} timeline. Use arrow keys to move between time slots and days, Enter to add an event, Tab to go to the events that start at a time and Enter to open one, Page Up and Page Down to change ${scope.toLowerCase()}.`;
+  return `${scope} timeline. Use arrow keys to move between time slots and days, Enter to add an event, Tab to go to the events that start at a time and Enter to open one, Space to select, Page Up and Page Down to change ${scope.toLowerCase()}.`;
 }
 
 // Announcements
@@ -118,6 +118,11 @@ export function showingAnnouncement(periodLabel: string): string {
 /** "Selected Tuesday, December 15, 2026, 2 events". */
 export function selectionAnnouncement(dayDescription: string, eventCount: number): string {
   return `Selected ${dayDescription}, ${eventCount === 0 ? 'no events' : countLabel(eventCount)}`;
+}
+
+/** "Selected Tuesday, December 15, 2026, 2:30 PM". */
+export function slotSelectionAnnouncement(day: Date, slotStartMinutes: number, locale = DEFAULT_LOCALE): string {
+  return `Selected ${slotLabel(day, slotStartMinutes, [], locale)}`;
 }
 
 /** 'Event "Team meeting" created on Tuesday, December 15, 2026'. */

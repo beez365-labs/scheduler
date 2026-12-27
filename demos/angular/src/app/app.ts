@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRe
 
 
 // Import our scheduler component
-import { SchedulerComponent, SchedulerEvent, SchedulerConfig, ErrorHandlerService, ErrorType, NotificationService, SuccessType, BeezIconComponent } from '@beez365/scheduler-angular';
+import { SchedulerComponent, SchedulerEvent, SchedulerOptions, ErrorHandlerService, ErrorType, NotificationService, SuccessType, BeezIconComponent } from '@beez365/scheduler-angular';
 
 @Component({
   selector: 'app-root',
@@ -41,9 +41,9 @@ import { SchedulerComponent, SchedulerEvent, SchedulerConfig, ErrorHandlerServic
             <div class="duration-controls">
               <label>Default Event Duration:</label>
               <div class="button-group">
-                <button class="demo-button" [class.active]="schedulerConfig.defaultEventDuration === 15" (click)="setDefaultDuration(15)">15 min</button>
-                <button class="demo-button" [class.active]="schedulerConfig.defaultEventDuration === 30" (click)="setDefaultDuration(30)">30 min</button>
-                <button class="demo-button" [class.active]="schedulerConfig.defaultEventDuration === 60" (click)="setDefaultDuration(60)">60 min</button>
+                <button class="demo-button" [class.active]="schedulerOptions.defaultEventDuration === 15" (click)="setDefaultDuration(15)">15 min</button>
+                <button class="demo-button" [class.active]="schedulerOptions.defaultEventDuration === 30" (click)="setDefaultDuration(30)">30 min</button>
+                <button class="demo-button" [class.active]="schedulerOptions.defaultEventDuration === 60" (click)="setDefaultDuration(60)">60 min</button>
               </div>
             </div>
             <div class="action-controls">
@@ -82,7 +82,7 @@ import { SchedulerComponent, SchedulerEvent, SchedulerConfig, ErrorHandlerServic
           <div class="scheduler-container">
             <beez-scheduler
               #scheduler
-              [config]="schedulerConfig"
+              [options]="schedulerOptions"
               [events]="events"
               [height]="schedulerHeight"
               [editable]="true"
@@ -376,6 +376,12 @@ import { SchedulerComponent, SchedulerEvent, SchedulerConfig, ErrorHandlerServic
     }
 
     @media (max-width: 768px) {
+      /* Above the drawer, so the button that closes it can be reached */
+      .demo-header {
+        position: relative;
+        z-index: 1002;
+      }
+
       .demo-drawer {
         width: 260px;
         position: fixed;
@@ -405,7 +411,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private resizeObserver?: ResizeObserver;
   
   title = 'Scheduler for Angular Demo';
-  drawerOpen = true; // Open by default
+  drawerOpen = window.innerWidth > 768; // Open by default, except on a phone, where it covers the scheduler
   
   // Loading states for demo operations
   isAddingSampleEvents = false;
@@ -416,9 +422,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     private notificationService: NotificationService
   ) {}
 
-  schedulerConfig: Partial<SchedulerConfig> = {
-    editable: true,
-    selectable: true,
+  schedulerOptions: Partial<SchedulerOptions> = {
     defaultEventDuration: 30, // Centralized 30-minute default duration
     businessHours: {
       daysOfWeek: [1, 2, 3, 4, 5],
@@ -619,12 +623,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setDefaultDuration(minutes: number): void {
     console.log('Setting default duration to:', minutes);
-    this.schedulerConfig = {
-      ...this.schedulerConfig,
+    this.schedulerOptions = {
+      ...this.schedulerOptions,
       defaultEventDuration: minutes
     };
     if (this.scheduler) {
-      this.scheduler.updateConfiguration(this.schedulerConfig);
+      this.scheduler.updateConfiguration(this.schedulerOptions);
     }
     this.cdr.detectChanges();
   }
