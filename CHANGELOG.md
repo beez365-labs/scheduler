@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Angular: the inputs `view`, `currentDate` and `options`, the names that React will use too ([decision 29](docs/decisions/DECISIONS.md#29-the-same-names-in-both-versions-angular-gets-the-missing-ones))
 - An "Add event" button in the toolbar, when the scheduler is editable. It uses the day or time that is chosen
 - `dateSelect` works: a click on a day or a time, or Space, sends what was chosen and opens nothing ([decision 31](docs/decisions/DECISIONS.md#31-dateselect-tells-the-app-what-was-chosen-and-opens-nothing)). `selectable` switches it off
+- Week and day: whole-day events, and events of 24 hours or more, are bars in a row above the hours, over all their days ([decision 34](docs/decisions/DECISIONS.md#34-long-events-are-bars-above-the-hours)). Before, they were drawn on their first day only, from top to bottom
+- Core: `layoutLongEvents`, `daySegments`, `isLongEvent`, `eventDays`, `nextBarFocus` and the labels for long events
 - Core: `eventChangeMessage`, the words of the messages
 - Core: `itemsInPeriod`, the events of a period by time
 - Core: `daySelection`, `slotSelection` and `slotSelectionAnnouncement`
@@ -30,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Angular: `config`. Use `options`, and the `height`, `editable` and `selectable` inputs. It works until 1.0
 
 ### Fixed
+- Week and day: an event that goes past midnight shows on both days
+- Week: the day names stay above their days, in a narrow window and in an app without `box-sizing: border-box`
 - `editable`, `selectable` and `height` inside `config` work, and `editable` and `selectable` can change after the start
 - Month: the weekday names stay above their days in a narrow window, and all columns are equally wide
 - List: events are in time order

@@ -40,7 +40,9 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 - [ ] The view opens near the current time
 - [ ] Double-click a slot: the dialog opens at that time, with the default duration (15, 30 or 60 min from the demo controls)
 - [ ] Events that overlap sit side by side
-- [ ] All-day events show at the top
+- [ ] All-day events, and events of 24 hours or more, are bars in a row at the top, over all their days; after three rows it scrolls
+- [ ] A shorter event past midnight shows a part on both days
+- [ ] Tab reaches the bars before the hours; the arrows move between them, Enter opens one
 
 ### List view
 - [ ] Events for the period are listed in time order; with none, "No events this week" shows

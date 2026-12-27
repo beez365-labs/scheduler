@@ -37,6 +37,7 @@ Decisions that shape the project, newest last. Each records what was decided, wh
 | 31 | Dec 2026 | `dateSelect` tells the app what was chosen, and opens nothing | Accepted |
 | 32 | Dec 2026 | The React dialog waits for the app when saving | Accepted |
 | 33 | Dec 2026 | Tab goes from a day or time to its events | Accepted |
+| 34 | Dec 2026 | Long events are bars above the hours | Accepted |
 
 ## 1. Build on PrimeNG, as standalone Angular components
 
@@ -241,3 +242,9 @@ Decision 17's rules stay: components use only `--beez-scheduler-*` variables (ch
 **Decision.** In the month, week and day views, the focused day or time and its own events are in the Tab order. Enter or Space opens an event, and Escape goes back to its day or time. In the list view, one event is in the Tab order and Up, Down, Home and End move between events. The rules and their scenarios are in the core.
 **Why.** An event could only be opened with the mouse. This keeps Enter on a day for adding an event, and nobody has to go through every event of a month with Tab.
 **Cost.** An event that lasts several hours is reached from the time it starts, not from every hour it covers.
+
+## 34. Long events are bars above the hours
+
+**Decision.** In the week and day views, whole-day events and events of 24 hours or more are bars in a row above the hours, over all the days they cover. The row is only there when it is needed, and scrolls after three rows. Shorter events stay between the hours, with a part on each day when they go past midnight. The bars have their own place in the Tab order, before the hours.
+**Why.** An event over three days was drawn on its first day only, which is misleading. A block on every day was the other choice: it fills the days and makes the other events narrow.
+**Cost.** A whole-day event looks different from before in the Angular version. The keyboard has one more Tab stop when there are long events.

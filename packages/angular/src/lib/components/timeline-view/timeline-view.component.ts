@@ -3,7 +3,8 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnInit
 import { SchedulerEvent } from '../../models/event.model';
 import {
   WeekStart, dateKey, eventBox, eventKeyAction, eventLabel, formatHourLabel, formatSlotTime, formatTime24, formatWeekdayShort,
-  isBusinessSlot, isCurrentSlot, isDayShown, isSameDay, itemsInSlot, itemsOnDay, layoutOverlaps, itemsStartingInSlot, nextTimelineFocus,
+  DaySegment, LongEventBar, OverlapPlacement, daySegments, layoutLongEvents, longEventLabel, longEventTimes, longEventsLabel, nextBarFocus,
+  isBusinessSlot, isCurrentSlot, isDayShown, isSameDay, itemsInSlot, layoutOverlaps, itemsStartingInSlot, nextTimelineFocus,
   parseTime, slotIndexAt, slotLabel, startOfDay, timeSlots, timelineDays, timelineFocusAfterChange,
   timelineGridLabel
 } from '@beez365/scheduler-core';
@@ -26,6 +27,40 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
           }
         </div>
       </div>
+      @if (longEvents.length > 0) {
+        <div class="long-events">
+          <div class="long-events-label" aria-hidden="true">All day</div>
+          <div class="long-events-bars"
+            role="group"
+            [attr.aria-label]="getLongEventsLabel()"
+            [style.grid-template-columns]="'repeat(' + days.length + ', minmax(0, 1fr))'">
+            @for (bar of longEvents; track bar.item.id || $index; let index = $index) {
+              <div
+                class="long-event"
+                role="button"
+                [class.continues-before]="bar.continuesBefore"
+                [class.continues-after]="bar.continuesAfter"
+                [attr.aria-label]="getLongEventAriaLabel(bar.item)"
+                [attr.tabindex]="bar === longEventFocusTarget ? 0 : -1"
+                [attr.data-event-id]="bar.item.id"
+                [style.grid-column]="(bar.column + 1) + ' / span ' + bar.span"
+                [style.grid-row]="bar.row + 1"
+                [style.background-color]="bar.item.backgroundColor || 'var(--beez-scheduler-event-background)'"
+                [style.color]="bar.item.textColor || 'var(--beez-scheduler-event-text)'"
+                (focus)="focusedLongEventId = bar.item.id"
+                (click)="onEventClick(bar.item, $event)"
+                (dblclick)="onEventDoubleClick(bar.item, $event)"
+                (keydown)="onLongEventKeyDown(bar.item, index, $event)">
+                @if (longEventTimes(bar); as times) {
+                  @if (times.start) { <span class="long-event-time">{{ times.start }}</span> }
+                  {{ bar.item.title }}
+                  @if (times.end) { <span class="long-event-time">{{ times.end }}</span> }
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
       <div class="timeline-body" #timelineBody>
         <div class="time-slots"
           role="grid"
@@ -53,7 +88,8 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                     [class.current-time]="isCurrentTime(day.date, slot.time)"
                     (click)="onSlotClick(day.date, slot.time, $event)"
                     (dblclick)="onSlotDoubleClick(day.date, slot.time)">
-                    @for (event of getEventsStartingInSlot(day.date, slot.time); track trackByEvent($index, event)) {
+                    @for (segment of getSegmentsStartingInSlot(day.date, slot.time); track trackByEvent($index, segment.item)) {
+                      @let event = segment.item;
                       <div
                         class="event-block"
                         role="button"
@@ -62,10 +98,10 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                         [attr.data-event-id]="event.id"
                         [style.background-color]="event.backgroundColor || 'var(--beez-scheduler-event-background)'"
                         [style.color]="event.textColor || 'var(--beez-scheduler-event-text)'"
-                        [style.height.px]="calculateEventHeight(event)"
-                        [style.top.px]="calculateEventTop(event, slot.time)"
-                        [style.left]="eventLeft(event, day.date)"
-                        [style.width]="eventWidth(event, day.date)"
+                        [style.height.px]="calculateEventHeight(segment)"
+                        [style.top.px]="calculateEventTop(segment, slot.time)"
+                        [style.left]="eventLeft(segment, day.date)"
+                        [style.width]="eventWidth(segment, day.date)"
                         (click)="onEventClick(event, $event)"
                         (keydown)="onEventKeyDown(event, $event)"
                         (dblclick)="onEventDoubleClick(event, $event)">
@@ -117,7 +153,9 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
 
     .day-header {
       flex: 1;
-      padding: 0.75rem;
+      box-sizing: border-box;
+      min-width: 0; /* equal days, above their times, also in a narrow window */
+      padding: 0.75rem 0.25rem;
       text-align: center;
       border-right: 1px solid var(--beez-scheduler-border);
     }
@@ -137,6 +175,78 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
       font-weight: 500;
       margin-top: 4px;
       color: var(--beez-scheduler-text-muted);
+    }
+
+    /* Whole days and events of 24 hours or more. After three rows it scrolls, so the hours stay visible */
+    .long-events {
+      flex-shrink: 0;
+      display: flex;
+      max-height: 91px;
+      overflow: hidden auto;
+      border-bottom: 1px solid var(--beez-scheduler-border);
+      background: var(--beez-scheduler-surface);
+    }
+
+    .long-events-label {
+      flex: none;
+      box-sizing: border-box;
+      width: 80px;
+      padding: 10px 8px 0 0;
+      color: var(--beez-scheduler-text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      text-align: right;
+    }
+
+    .long-events-bars {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-auto-rows: 24px;
+      row-gap: 3px;
+      padding: 6px 0;
+    }
+
+    .long-event {
+      box-sizing: border-box;
+      min-width: 0;
+      margin: 0 2px;
+      padding: 4px 8px;
+      overflow: hidden;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .long-event:hover {
+      opacity: 0.8;
+    }
+
+    .long-event:focus-visible {
+      outline: 2px solid var(--beez-scheduler-focus-ring);
+      outline-offset: 1px;
+    }
+
+    /* Straight where it goes on in the week before or after */
+    .long-event.continues-before {
+      margin-left: 0;
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+    }
+
+    .long-event.continues-after {
+      margin-right: 0;
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    .long-event-time {
+      font-weight: 400;
     }
 
     .timeline-body {
@@ -182,6 +292,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
     }
 
     .time-label {
+      box-sizing: border-box; /* as wide as the space next to the day names, whatever the app's own styles are */
       width: 80px;
       padding: 8px;
       font-size: 12px;
@@ -210,6 +321,8 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
 
     .day-slot {
       flex: 1;
+      box-sizing: border-box;
+      min-width: 0;
       border-right: 1px solid var(--beez-scheduler-surface-muted);
       position: relative;
       cursor: pointer;
@@ -286,13 +399,18 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
         width: 60px;
       }
       
+      .long-events-label {
+        width: 60px;
+        font-size: 10px;
+      }
+
       .time-label {
         width: 60px;
         font-size: 10px;
       }
       
       .day-header {
-        padding: 0.5rem;
+        padding: 0.5rem 0.125rem;
       }
       
       .day-name {
@@ -340,6 +458,11 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   private focusInitialised = false;
   /** True when browser focus should move to the focused slot once it is rendered. */
   private pendingFocus = false;
+
+  /** Whole days and events of 24 hours or more, as bars above the hours. */
+  longEvents: LongEventBar<SchedulerEvent>[] = [];
+  /** The long event in the Tab order, when it is still shown (otherwise the first). */
+  focusedLongEventId: string | null = null;
 
   days: { date: Date }[] = [];
   timeSlots: { time: string; label: string }[] = [];
@@ -410,10 +533,44 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
     
     // Clear cache when events change
     if (changes['events'] || changes['currentDate'] || changes['viewType'] || changes['firstDayOfWeek']) {
-      this.overlapCache.clear();
+      this.placementCache.clear();
+      this.longEvents = layoutLongEvents(this.events, this.days.map(d => d.date));
     }
     if (changes['events']) {
       this.eventSlotCache.clear();
+    }
+  }
+
+  // Long events
+
+  get longEventFocusTarget(): LongEventBar<SchedulerEvent> | undefined {
+    return this.longEvents.find(bar => bar.item.id === this.focusedLongEventId) ?? this.longEvents[0];
+  }
+
+  getLongEventsLabel(): string {
+    return longEventsLabel(this.longEvents.length);
+  }
+
+  getLongEventAriaLabel(event: SchedulerEvent): string {
+    return longEventLabel(event);
+  }
+
+  longEventTimes(bar: LongEventBar<SchedulerEvent>): { start: string; end: string } {
+    return longEventTimes(bar.item, bar);
+  }
+
+  /** The arrows, Home and End move between long events; Enter and Space open one. */
+  onLongEventKeyDown(event: SchedulerEvent, index: number, keyEvent: KeyboardEvent): void {
+    if (eventKeyAction(keyEvent) === 'open') {
+      keyEvent.preventDefault();
+      this.eventClick.emit(event);
+      return;
+    }
+    const next = nextBarFocus(index, this.longEvents.length, keyEvent);
+    if (next !== null) {
+      keyEvent.preventDefault();
+      const bars = (keyEvent.currentTarget as HTMLElement).parentElement;
+      bars?.querySelectorAll<HTMLElement>('[data-event-id]')[next]?.focus();
     }
   }
 
@@ -534,7 +691,7 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   }
 
   getSlotAriaLabel(date: Date, time: string): string {
-    return slotLabel(date, this.minutesOf(time), this.getEventsStartingInSlot(date, time).map(e => e.title));
+    return slotLabel(date, this.minutesOf(time), this.getSegmentsStartingInSlot(date, time).map(segment => segment.item.title));
   }
 
   getEventAriaLabel(event: SchedulerEvent): string {
@@ -566,27 +723,27 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
     }));
   }
 
-  /** Each day's side-by-side placement of overlapping events (from the core), by event. */
-  private readonly overlapCache = new Map<string, Map<SchedulerEvent, { column: number; columns: number }>>();
+  /** Each day's events between the hours, with their side-by-side placement (from the core). */
+  private readonly placementCache = new Map<string, Map<DaySegment<SchedulerEvent>, OverlapPlacement<DaySegment<SchedulerEvent>>>>();
 
-  private placement(event: SchedulerEvent, date: Date): { column: number; columns: number } {
+  private placementsOf(date: Date): Map<DaySegment<SchedulerEvent>, OverlapPlacement<DaySegment<SchedulerEvent>>> {
     const key = dateKey(date);
-    let day = this.overlapCache.get(key);
+    let day = this.placementCache.get(key);
     if (!day) {
-      day = new Map(layoutOverlaps(itemsOnDay(this.events, date)).map(p => [p.item, { column: p.column, columns: p.columns }]));
-      this.overlapCache.set(key, day);
+      day = new Map(layoutOverlaps(daySegments(this.events, date)).map(placement => [placement.item, placement]));
+      this.placementCache.set(key, day);
     }
-    return day.get(event) ?? { column: 0, columns: 1 };
+    return day;
   }
 
   /** Where an event starts across its day column: events at the same time sit side by side. */
-  eventLeft(event: SchedulerEvent, date: Date): string {
-    const { column, columns } = this.placement(event, date);
+  eventLeft(segment: DaySegment<SchedulerEvent>, date: Date): string {
+    const { column, columns } = this.placementsOf(date).get(segment)!;
     return `calc(${(column / columns) * 100}% + 2px)`;
   }
 
-  eventWidth(event: SchedulerEvent, date: Date): string {
-    const { columns } = this.placement(event, date);
+  eventWidth(segment: DaySegment<SchedulerEvent>, date: Date): string {
+    const { columns } = this.placementsOf(date).get(segment)!;
     return `calc(${100 / columns}% - 4px)`;
   }
 
@@ -594,16 +751,17 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
     return itemsInSlot(this.events, date, this.minutesOf(time), this.slotDuration);
   }
 
-  getEventsStartingInSlot(date: Date, time: string): SchedulerEvent[] {
-    return itemsStartingInSlot(this.events, date, this.minutesOf(time), this.slotDuration);
+  /** The events drawn in a slot, each cut to the day: a night shift has a part on both days. */
+  getSegmentsStartingInSlot(date: Date, time: string): DaySegment<SchedulerEvent>[] {
+    return itemsStartingInSlot(Array.from(this.placementsOf(date).keys()), date, this.minutesOf(time), this.slotDuration);
   }
 
-  calculateEventHeight(event: SchedulerEvent): number {
-    return eventBox(event, 0, this.slotDuration).height;
+  calculateEventHeight(segment: DaySegment<SchedulerEvent>): number {
+    return eventBox(segment, 0, this.slotDuration).height;
   }
 
-  calculateEventTop(event: SchedulerEvent, slotTime: string): number {
-    return eventBox(event, this.minutesOf(slotTime), this.slotDuration).top;
+  calculateEventTop(segment: DaySegment<SchedulerEvent>, slotTime: string): number {
+    return eventBox(segment, this.minutesOf(slotTime), this.slotDuration).top;
   }
 
   isBusinessHour(date: Date, time: string): boolean {

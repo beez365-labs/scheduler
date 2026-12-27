@@ -1,0 +1,72 @@
+'use client';
+
+import { eventKeyAction, layoutLongEvents, longEventLabel, longEventsLabel, longEventTimes, nextBarFocus } from '@beez365/scheduler-core';
+import { useMemo, useState, type KeyboardEvent } from 'react';
+import type { SchedulerEvent } from './types.js';
+
+export interface LongEventsProps {
+  days: readonly Date[];
+  events: readonly SchedulerEvent[];
+  /** An event was opened: one click, or Enter or Space. */
+  onEventOpen: (event: SchedulerEvent) => void;
+}
+
+/**
+ * Whole days and events of 24 hours or more, as bars above the hours of the week and day
+ * views. One is in the Tab order; the arrows, Home and End move between them.
+ */
+export function LongEvents({ days, events, onEventOpen }: LongEventsProps) {
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const bars = useMemo(() => layoutLongEvents(events, days), [events, days]);
+  const tabStop = bars.find(bar => bar.item.id === focusedId) ?? bars[0];
+
+  function onKeyDown(event: SchedulerEvent, index: number, key: KeyboardEvent<HTMLElement>): void {
+    if (eventKeyAction(key) === 'open') {
+      key.preventDefault();
+      onEventOpen(event);
+      return;
+    }
+    const next = nextBarFocus(index, bars.length, key);
+    if (next !== null) {
+      key.preventDefault();
+      key.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[data-event-id]')[next]?.focus();
+    }
+  }
+
+  if (!bars.length) {
+    return null;
+  }
+  return (
+    <div className="beez-scheduler__long-events">
+      <div className="beez-scheduler__time-column beez-scheduler__long-events-label" aria-hidden="true">All day</div>
+      <div className="beez-scheduler__long-events-bars" role="group" aria-label={longEventsLabel(bars.length)}
+        style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+        {bars.map((bar, index) => {
+          const event = bar.item;
+          const times = longEventTimes(event, bar);
+          const className = ['beez-scheduler__long-event']
+            .concat(bar.continuesBefore ? 'beez-scheduler__long-event--from-before' : [])
+            .concat(bar.continuesAfter ? 'beez-scheduler__long-event--goes-on' : [])
+            .join(' ');
+          return (
+            <div key={event.id} className={className} role="button" tabIndex={bar === tabStop ? 0 : -1}
+              data-event-id={event.id} aria-label={longEventLabel(event)}
+              style={{
+                gridColumn: `${bar.column + 1} / span ${bar.span}`,
+                gridRow: bar.row + 1,
+                backgroundColor: event.backgroundColor,
+                color: event.textColor,
+              }}
+              onFocus={() => setFocusedId(event.id)}
+              onClick={() => onEventOpen(event)}
+              onKeyDown={press => onKeyDown(event, index, press)}>
+              {times.start && <span className="beez-scheduler__long-event-time">{times.start} </span>}
+              {event.title}
+              {times.end && <span className="beez-scheduler__long-event-time"> {times.end}</span>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

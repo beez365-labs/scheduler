@@ -152,6 +152,11 @@
   // 48 half-hour slots of 60px), so a tall scheduler shows no empty space under 11 pm.
   &--timeline {
     max-height: calc(73px + 80px + 48 * 60px);
+
+    // The row of long events, up to 91px.
+    &:has(.long-events) {
+      max-height: calc(73px + 80px + 91px + 48 * 60px);
+    }
   }
 }
 

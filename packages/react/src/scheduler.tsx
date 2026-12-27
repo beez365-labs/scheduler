@@ -184,7 +184,9 @@ export function Scheduler({
     }
     returnTo.current = null;
     const event = Array.from(root.querySelectorAll<HTMLElement>('[data-event-id]')).find(element => element.dataset['eventId'] === id);
-    (event ?? root.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"], [data-event-id][tabindex="0"]'))?.focus();
+    (event
+      ?? root.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+      ?? root.querySelector<HTMLElement>('[data-event-id][tabindex="0"]'))?.focus();
   }, [editing, events]);
 
   const previousLabel = periodStepLabel(date, view, -1, { weekStart });

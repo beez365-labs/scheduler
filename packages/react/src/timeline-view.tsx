@@ -1,13 +1,14 @@
 'use client';
 
 import {
-  dateKey, eventBox, eventLabel, formatHourLabel, formatSlotTime, formatTime24, formatWeekdayShort, isBusinessSlot, isCurrentSlot,
-  isDayShown, isSameDay, itemsOnDay, itemsStartingInSlot, layoutOverlaps, nextTimelineFocus, parseTime, slotIndexAt, slotLabel,
+  dateKey, daySegments, eventBox, eventLabel, formatHourLabel, formatSlotTime, formatTime24, formatWeekdayShort, isBusinessSlot, isCurrentSlot,
+  isDayShown, isSameDay, itemsStartingInSlot, layoutOverlaps, nextTimelineFocus, parseTime, slotIndexAt, slotLabel,
   slotSelectionAnnouncement, startOfDay, timelineDays, timelineFocusAfterChange, timelineGridLabel, timeSlots,
   type TimelineFocus, type TimelineView as TimelineViewName, type WeekStart,
 } from '@beez365/scheduler-core';
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { onGridEventKeyDown } from './event-keys.js';
+import { LongEvents } from './long-events.js';
 import type { BusinessHours, Chosen, SchedulerEvent } from './types.js';
 
 const SLOT_MINUTES = 30;
@@ -83,9 +84,9 @@ export function TimelineView({
     chosen.current = { day: tabStop.date, minutes: SLOTS[tabStop.slotIndex].minutes };
   });
 
-  /** For each day, its events with their place side by side, by the slot they start in. */
+  /** For each day, its events between the hours with their place side by side, by the slot they start in. */
   const eventsBySlot = useMemo(() => days.map(day => {
-    const placements = layoutOverlaps(itemsOnDay(events, day));
+    const placements = layoutOverlaps(daySegments(events, day));
     return SLOTS.map(slot => {
       const starting = itemsStartingInSlot(placements.map(p => p.item), day, slot.minutes, SLOT_MINUTES);
       return placements.filter(p => starting.includes(p.item));
@@ -160,6 +161,7 @@ export function TimelineView({
           </div>
         ))}
       </div>
+      <LongEvents days={days} events={events} onEventOpen={onEventOpen} />
       <div className="beez-scheduler__timeline-body" ref={bodyRef}>
         <div role="grid" aria-label={timelineGridLabel(view)}>
           {SLOTS.map((slot, slotIndex) => (
@@ -180,32 +182,35 @@ export function TimelineView({
                   .join(' ');
                 return (
                   <div key={dateKey(day)} className={className} role="gridcell" data-slot={`${dateKey(day)}-${slotIndex}`} tabIndex={tabIndex}
-                    aria-label={slotLabel(day, slot.minutes, starting.map(p => p.item.title))}
+                    aria-label={slotLabel(day, slot.minutes, starting.map(p => p.item.item.title))}
                     // React's onFocus also hears its events, so the Tab stop follows them too.
                     onFocus={() => setFocus({ date: day, slotIndex })}
                     onClick={mouse => onSlotClick(day, slot.minutes, mouse)}
                     onDoubleClick={() => onSlotAdd(day, slot.minutes)}
                     onKeyDown={press => onSlotKeyDown(day, slotIndex, press)}>
-                    {starting.map(({ item: event, column, columns }) => (
-                      <div key={event.id} className="beez-scheduler__timeline-event" role="button" tabIndex={tabIndex}
-                        data-event-id={event.id} aria-label={eventLabel(event)}
-                        style={{
-                          ...eventBox(event, slot.minutes, SLOT_MINUTES, { slotHeight: SLOT_HEIGHT }),
-                          left: `calc(${(column / columns) * 100}% + 2px)`,
-                          width: `calc(${100 / columns}% - 4px)`,
-                          backgroundColor: event.backgroundColor,
-                          color: event.textColor,
-                        }}
-                        onClick={mouse => {
-                          mouse.stopPropagation();
-                          onEventOpen(event);
-                        }}
-                        onDoubleClick={mouse => mouse.stopPropagation()}
-                        onKeyDown={press => onGridEventKeyDown(press, () => onEventOpen(event))}>
-                        <div className="beez-scheduler__timeline-event-title">{event.title}</div>
-                        <div className="beez-scheduler__timeline-event-time">{formatTime24(event.start)} - {formatTime24(event.end)}</div>
-                      </div>
-                    ))}
+                    {starting.map(({ item: segment, column, columns }) => {
+                      const event = segment.item;
+                      return (
+                        <div key={event.id} className="beez-scheduler__timeline-event" role="button" tabIndex={tabIndex}
+                          data-event-id={event.id} aria-label={eventLabel(event)}
+                          style={{
+                            ...eventBox(segment, slot.minutes, SLOT_MINUTES, { slotHeight: SLOT_HEIGHT }),
+                            left: `calc(${(column / columns) * 100}% + 2px)`,
+                            width: `calc(${100 / columns}% - 4px)`,
+                            backgroundColor: event.backgroundColor,
+                            color: event.textColor,
+                          }}
+                          onClick={mouse => {
+                            mouse.stopPropagation();
+                            onEventOpen(event);
+                          }}
+                          onDoubleClick={mouse => mouse.stopPropagation()}
+                          onKeyDown={press => onGridEventKeyDown(press, () => onEventOpen(event))}>
+                          <div className="beez-scheduler__timeline-event-title">{event.title}</div>
+                          <div className="beez-scheduler__timeline-event-time">{formatTime24(event.start)} - {formatTime24(event.end)}</div>
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })}

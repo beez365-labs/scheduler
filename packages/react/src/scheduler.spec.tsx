@@ -1,7 +1,7 @@
 import axe from 'axe-core';
 import { dateKey, parseDateKey } from '@beez365/scheduler-core';
 import {
-  eventKeyScenarios, listNavigationScenarios, monthNavigationScenarios, timelineNavigationScenarios,
+  barNavigationScenarios, eventKeyScenarios, listNavigationScenarios, monthNavigationScenarios, timelineNavigationScenarios,
 } from '@beez365/scheduler-core/testing';
 import { act, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -205,6 +205,74 @@ describe('Scheduler, month view', () => {
   });
 });
 
+describe('Shared scenarios: long events keyboard navigation', () => {
+  for (const s of barNavigationScenarios) {
+    test(s.name, async () => {
+      const events = Array.from({ length: s.count }, (_, i) => ({ ...visit, id: `event-${i}`, allDay: true }));
+      await render(<Scheduler defaultView="week" defaultDate={visit.start} events={events} />);
+      await focus(event(`event-${s.focused}`));
+      await press(s.key);
+      expect(active().dataset['eventId']).toBe(`event-${s.expected}`);
+      expect(Array.from(document.querySelectorAll('.beez-scheduler__long-events [tabindex="0"]'))).toEqual([active()]);
+    });
+  }
+});
+
+describe('Scheduler, long events', () => {
+  const at = (d: number, h = 0, m = 0) => new Date(2026, 1, d, h, m);
+  const conference: SchedulerEvent = { id: 'conference', title: 'Conference', allDay: true, start: at(17), end: at(19, 23, 59) };
+  const survey: SchedulerEvent = { id: 'survey', title: 'Survey', start: at(16, 14), end: at(18, 11) };
+  const night: SchedulerEvent = { id: 'night', title: 'Night shift', start: at(19, 22), end: at(20, 6) };
+  const box = (element: Element) => element.getBoundingClientRect();
+
+  test('are bars above the hours, over all their days', async () => {
+    await render(<Scheduler defaultView="week" defaultDate={visit.start} events={[visit, conference, survey]} />);
+    const days = Array.from(document.querySelectorAll('.beez-scheduler__timeline-day'), box);
+    const [bar, other] = [box(event('conference')), box(event('survey'))];
+    // 2 pixels inside the days it covers; borders make a day up to a pixel wider or narrower.
+    for (const gap of [bar.left - days[2].left, days[4].right - bar.right, other.left - days[1].left, days[3].right - other.right]) {
+      expect(Math.abs(gap - 2)).toBeLessThan(1.1);
+    }
+    expect(bar.top).toBeGreaterThanOrEqual(other.bottom);
+    expect(event('survey').textContent).toBe('14:00 Survey until Wed 11:00');
+    expect(event('conference').textContent).toBe('Conference');
+    expect(find('.beez-scheduler__timeline-body').querySelectorAll('[data-event-id]').length).toBe(1);
+  });
+
+  test('have no row when there are none, and one that scrolls when there are many', async () => {
+    const { rerender } = await render(<Scheduler view="day" currentDate={visit.start} events={[visit]} height={500} />);
+    expect(find('.beez-scheduler__long-events')).toBeNull();
+    const many = Array.from({ length: 6 }, (_, i) => ({ ...conference, id: `c${i}` }));
+    await rerender(<Scheduler view="day" currentDate={visit.start} events={many} height={500} />);
+    const row = find('.beez-scheduler__long-events');
+    expect(row.offsetHeight).toBe(91);
+    expect(row.scrollHeight).toBeGreaterThan(91);
+    expect(find('.beez-scheduler__timeline-body').offsetHeight).toBeGreaterThan(200);
+  });
+
+  test('show a shorter event past midnight on both days', async () => {
+    const onEventClick = vi.fn();
+    await render(<Scheduler defaultView="week" defaultDate={visit.start} events={[night]} onEventClick={onEventClick} />);
+    const parts = Array.from(document.querySelectorAll<HTMLElement>('[data-event-id="night"]'));
+    expect(parts.map(part => part.closest<HTMLElement>('[data-slot]')!.dataset['slot'])).toEqual(['2026-02-20-0', '2026-02-19-44']);
+    expect(parts.map(part => part.offsetHeight)).toEqual([12 * 60 - 4, 4 * 60 - 4]);
+    await userEvent.click(parts[0], { position: { x: 5, y: 5 } });
+    expect(onEventClick).toHaveBeenCalledExactlyOnceWith(night);
+  });
+
+  test('come before the hours with Tab, and open with Enter', async () => {
+    const onEventClick = vi.fn();
+    const { getByRole } = await render(<Scheduler defaultView="week" defaultDate={visit.start} events={[conference, survey]} onEventClick={onEventClick} />);
+    await focus(getByRole('button', { name: 'Next: Feb 22' }).element() as HTMLElement);
+    await userEvent.tab();
+    expect(active().dataset['eventId']).toBe('survey');
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    expect(onEventClick).toHaveBeenCalledExactlyOnceWith(conference);
+    await userEvent.tab();
+    expect(active().getAttribute('role')).toBe('gridcell');
+  });
+});
+
 describe('Scheduler, views', () => {
   test('changes the view with the buttons, and keeps the date', async () => {
     const onViewChange = vi.fn();
@@ -329,7 +397,8 @@ describe('Scheduler, look', () => {
   for (const [scheme, view] of ['light', 'dark'].flatMap(s => (['month', 'week', 'day', 'list'] as const).map(v => [s, v] as const))) {
     test(`has no accessibility problems that axe can find, ${view} in ${scheme}`, async () => {
       document.documentElement.style.colorScheme = scheme;
-      const { container } = await render(<Scheduler defaultView={view} defaultDate={visit.start} events={[visit, review]} height={600} />);
+      const { container } = await render(<Scheduler defaultView={view} defaultDate={visit.start} height={600}
+        events={[visit, review, { ...visit, id: 'long', title: 'Contoso conference', allDay: true }]} />);
       expect(getComputedStyle(find('.beez-scheduler')).backgroundColor).toBe(scheme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(24, 24, 27)');
       const { violations } = await axe.run(container);
       expect(violations.map(violation => violation.id)).toEqual([]);
