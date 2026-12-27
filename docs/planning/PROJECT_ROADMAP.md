@@ -84,8 +84,9 @@ Gate: a developer can install core and Angular from npm and try the demo on beez
 
 Gate: the React version passes the same shared scenarios and the same testing checklist as Angular.
 
-- [ ] **Design first:** choose the headless React library (for example React Aria or Radix) and check the variable names for `primereact.css`
-- [ ] **C.** `@beez365/scheduler-react` with its own controls on that library, the `primereact.css` mapping for PrimeReact 10 and Mantle UI apps, and a React demo
+- [x] **Design first:** no headless library ([decision 27](../decisions/DECISIONS.md#27-the-react-version-uses-no-headless-library-either)); the other choices are decisions 28 to 32
+- [x] An empty `@beez365/scheduler-react` with its build, tests and CI job
+- [ ] **C.** `@beez365/scheduler-react` with its own controls, the `primereact.css` mapping for PrimeReact 10 and Mantle UI apps, and a React demo
 - [ ] The shared behaviour scenarios run in the React tests too
 - [ ] **D.** Docs: concepts once, a getting-started guide for each framework
 - [ ] Release all three packages together, on the shared version

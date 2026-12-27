@@ -75,3 +75,38 @@ jobs:
       - name: Check the package contents
         working-directory: dist/scheduler-angular
         run: npm pack --dry-run
+
+  react:
+    name: react
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the core
+        run: npm run build:core
+
+      - name: Check for hard-coded colours (decision 17)
+        run: npm run check:theme
+
+      - name: Check the types
+        run: npm run typecheck:react
+
+      - name: Build the library
+        run: npm run build:react
+
+      # Uses the Chrome that is already on the runner, so no browser is downloaded.
+      - name: Test the library
+        run: npm run test:react
+
+      - name: Check the package contents
+        working-directory: packages/react
+        run: npm pack --dry-run
