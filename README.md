@@ -186,7 +186,7 @@ The library's own guide is in [packages/angular/README.md](packages/angular/READ
 
 ## React
 
-`packages/react` is being built: stage 5 of the [roadmap](docs/planning/PROJECT_ROADMAP.md). It has the month view so far. It will need no UI kit either, and offer the same API as Angular, with `on…` callbacks in place of outputs: `onEventCreate` for `(eventCreate)`, and so on.
+`packages/react` is being built: stage 5 of the [roadmap](docs/planning/PROJECT_ROADMAP.md). It has the four views so far; adding and changing events comes next. It will need no UI kit either, and offer the same API as Angular, with `on…` callbacks in place of outputs: `onEventCreate` for `(eventCreate)`, and so on.
 
 | Command | What it does |
 |---|---|

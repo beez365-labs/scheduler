@@ -86,9 +86,9 @@ Gate: the React version passes the same shared scenarios and the same testing ch
 
 - [x] **Design first:** no headless library ([decision 27](../decisions/DECISIONS.md#27-the-react-version-uses-no-headless-library-either)); the other choices are decisions 28 to 32
 - [x] An empty `@beez365/scheduler-react` with its build, tests and CI job
-- [x] React: the month view, with the shared scenarios
+- [x] React: the month, week, day and list views
 - [ ] **C.** `@beez365/scheduler-react` with its own controls, the `primereact.css` mapping for PrimeReact 10 and Mantle UI apps, and a React demo
-- [ ] The shared behaviour scenarios run in the React tests too
+- [x] The shared behaviour scenarios run in the React tests too
 - [ ] **D.** Docs: concepts once, a getting-started guide for each framework
 - [ ] Release all three packages together, on the shared version
 
