@@ -30,7 +30,7 @@ flowchart BT
 |---|---|---|---|
 | `@beez365/scheduler-core` | Logic only: no DOM, no framework | Nothing (browser `Date` and `Intl`) | TypeScript compiler, Vitest |
 | `@beez365/scheduler-angular` | Angular components, services and the dialogs | core, Angular, Angular Aria, CDK | ng-packagr, Karma (as today) |
-| `@beez365/scheduler-react` | React components and the dialogs | core, React | TypeScript compiler, Vitest in Chrome |
+| `@beez365/scheduler-react` | React components and the dialogs, and one `styles.css`. The theme's colours are added at run time, as in Angular | core, React | TypeScript compiler, Vitest in Chrome |
 
 Developers install one package, Angular or React; the core comes with it as a normal dependency.
 

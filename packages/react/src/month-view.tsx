@@ -1,0 +1,171 @@
+'use client';
+
+import {
+  buildMonthGrid, dateKey, dayLabel, eventCountLabel, eventKeyAction, eventLabel, formatTime24, isSameDay, isSameMonth,
+  itemsOnDay, monthFocusAfterChange, monthGridLabel, nextMonthFocus, selectionAnnouncement, startOfDay, weekdayNames,
+  type WeekStart,
+} from '@beez365/scheduler-core';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import type { SchedulerEvent } from './types.js';
+
+export interface MonthViewProps {
+  /** Any date in the month shown. */
+  date: Date;
+  events: readonly SchedulerEvent[];
+  weekStart: WeekStart;
+  /** The keyboard moved to a day in another month: show that month. */
+  onNavigate: (date: Date) => void;
+  /** A day was chosen: one click, or Space. */
+  onDaySelect: (date: Date) => void;
+  /** An event was opened: one click, or Enter or Space. */
+  onEventOpen: (event: SchedulerEvent) => void;
+  announce: (message: string) => void;
+}
+
+/**
+ * The month view: a WAI-ARIA date grid. One day is in the Tab order, with its
+ * events. What the keys do comes from the core, so it is the same in Angular.
+ */
+export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, onEventOpen, announce }: MonthViewProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  /** True when browser focus should move to the focused day once it is on the page. */
+  const pendingFocus = useRef(false);
+  const [selected, setSelected] = useState<Date | null>(null);
+  const [focused, setFocused] = useState(() => monthFocusAfterChange(new Date(), date));
+
+  // Another month is shown, for example from the toolbar: the Tab stop moves along.
+  const month = date.getFullYear() * 12 + date.getMonth();
+  const [monthShown, setMonthShown] = useState(month);
+  if (month !== monthShown) {
+    setMonthShown(month);
+    setFocused(monthFocusAfterChange(focused, date));
+  }
+
+  const today = dateKey(new Date());
+  const weeks = useMemo(
+    () => buildMonthGrid(new Date(Math.floor(month / 12), month % 12, 1), { weekStart }).map(week =>
+      week.map(day => ({ ...day, events: itemsOnDay(events, day.date) }))
+    ),
+    [month, weekStart, events, today]
+  );
+
+  // An app that controls the date can refuse another month. The Tab stop then stays in this one.
+  const isShown = weeks.some(week => week.some(day => isSameDay(day.date, focused)));
+  const tabStop = isShown ? focused : monthFocusAfterChange(focused, date);
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!pendingFocus.current || !grid || !isSameMonth(focused, date)) {
+      return;
+    }
+    pendingFocus.current = false;
+    // Only when focus is still here (or was on a day that is gone), never away from another place.
+    const active = grid.ownerDocument.activeElement;
+    if (!active || active === grid.ownerDocument.body || grid.contains(active)) {
+      grid.querySelector<HTMLElement>(`[data-date="${dateKey(focused)}"]`)?.focus();
+    }
+  }, [focused, date]);
+
+  function selectDay(day: Date, eventCount: number): void {
+    setSelected(day);
+    const label = dayLabel(day, { isToday: dateKey(day) === today });
+    announce(selectionAnnouncement(label, eventCount));
+    onDaySelect(day);
+  }
+
+  function onDayClick(day: Date, eventCount: number, mouse: MouseEvent): void {
+    // The second click of a double-click is not another choice.
+    if (mouse.detail <= 1) {
+      selectDay(day, eventCount);
+    }
+  }
+
+  function onDayKeyDown(day: Date, eventCount: number, key: KeyboardEvent<HTMLElement>): void {
+    if (key.target !== key.currentTarget) {
+      return; // From one of its events.
+    }
+    const move = nextMonthFocus(day, date, key, weekStart);
+    if (move) {
+      key.preventDefault();
+      pendingFocus.current = true;
+      setFocused(move.date);
+      if (move.periodChanged) {
+        onNavigate(move.date);
+      }
+    } else if (key.key === ' ') {
+      key.preventDefault();
+      selectDay(day, eventCount);
+    }
+  }
+
+  function onEventKeyDown(event: SchedulerEvent, key: KeyboardEvent<HTMLElement>): void {
+    const action = eventKeyAction(key);
+    if (!action) {
+      return;
+    }
+    key.preventDefault();
+    key.stopPropagation();
+    if (action === 'open') {
+      onEventOpen(event);
+    } else {
+      key.currentTarget.closest<HTMLElement>('[role="gridcell"]')?.focus();
+    }
+  }
+
+  return (
+    <div className="beez-scheduler__month" role="grid" ref={gridRef}
+      aria-label={monthGridLabel(date)} aria-rowcount={weeks.length + 1} aria-colcount={7}>
+      <div className="beez-scheduler__weekdays" role="rowgroup">
+        <div className="beez-scheduler__weekdays-row" role="row" aria-rowindex={1}>
+          {weekdayNames(weekStart).map(name => (
+            <div key={name} className="beez-scheduler__weekday" role="columnheader">{name}</div>
+          ))}
+        </div>
+      </div>
+      <div className="beez-scheduler__weeks" role="rowgroup">
+        {weeks.map((week, weekIndex) => (
+          <div key={dateKey(week[0].date)} className="beez-scheduler__week" role="row" aria-rowindex={weekIndex + 2}>
+            {week.map((day, dayIndex) => {
+              const key = dateKey(day.date);
+              const isToday = key === today;
+              const isSelected = !!selected && isSameDay(selected, day.date);
+              const tabIndex = isSameDay(day.date, tabStop) ? 0 : -1;
+              const className = ['beez-scheduler__day']
+                .concat(day.isCurrentMonth ? [] : 'beez-scheduler__day--other-month')
+                .concat(isToday ? 'beez-scheduler__day--today' : [])
+                .concat(isSelected ? 'beez-scheduler__day--selected' : [])
+                .join(' ');
+              return (
+                <div key={key} className={className} role="gridcell" data-date={key} tabIndex={tabIndex}
+                  aria-label={dayLabel(day.date, { isToday, isSelected, eventCount: day.events.length })}
+                  aria-selected={isSelected} aria-current={isToday ? 'date' : undefined}
+                  aria-rowindex={weekIndex + 2} aria-colindex={dayIndex + 1}
+                  // React's onFocus also hears its events, so the Tab stop follows them too.
+                  onFocus={() => setFocused(startOfDay(day.date))}
+                  onClick={mouse => onDayClick(day.date, day.events.length, mouse)}
+                  onKeyDown={press => onDayKeyDown(day.date, day.events.length, press)}>
+                  <div className="beez-scheduler__day-number">{day.date.getDate()}</div>
+                  <div className="beez-scheduler__day-events" role="group" aria-label={eventCountLabel(day.events.length)}>
+                    {day.events.map(event => (
+                      <div key={event.id} className="beez-scheduler__month-event" role="button" tabIndex={tabIndex}
+                        data-event-id={event.id} aria-label={eventLabel(event)}
+                        style={{ backgroundColor: event.backgroundColor, color: event.textColor }}
+                        onClick={mouse => {
+                          mouse.stopPropagation();
+                          onEventOpen(event);
+                        }}
+                        onKeyDown={press => onEventKeyDown(event, press)}>
+                        <span className="beez-scheduler__month-event-title">{event.title}</span>
+                        {!event.allDay && <span className="beez-scheduler__month-event-time">{formatTime24(event.start)}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

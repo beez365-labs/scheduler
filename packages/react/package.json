@@ -43,7 +43,7 @@
     "*.css"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node write-styles.mjs",
+    "build": "tsc -p tsconfig.build.json && node copy-styles.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
