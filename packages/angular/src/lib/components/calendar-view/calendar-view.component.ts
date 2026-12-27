@@ -2,7 +2,7 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnInit
 
 import { SchedulerEvent } from '../../models/event.model';
 import {
-  WeekStart, buildMonthGrid, dateKey, dayLabel, eventCountLabel, eventLabel, formatMonthYear, formatTime24,
+  WeekStart, buildMonthGrid, dateKey, dayLabel, eventCountLabel, eventKeyAction, eventLabel, formatMonthYear, formatTime24,
   isSameDay, isSameMonth, itemsOnDay, monthFocusAfterChange, monthGridLabel, nextMonthFocus,
   selectionAnnouncement, showingAnnouncement, startOfDay, weekdayNames
 } from '@beez365/scheduler-core';
@@ -57,7 +57,7 @@ export interface CalendarDay {
                 [attr.data-date]="dateKey(day.date)"
                 [attr.aria-rowindex]="weekIndex + 1"
                 [attr.aria-colindex]="dayIndex + 1"
-                (focus)="onCellFocus(day)"
+                (focusin)="onCellFocus(day)"
                 (click)="onDayClick(day)"
                 (dblclick)="onDayDoubleClick(day, $event)">
                 <div class="day-number">{{ day.date.getDate() }}</div>
@@ -68,10 +68,12 @@ export interface CalendarDay {
                       class="event-item"
                       [attr.aria-label]="getEventAriaLabel(event)"
                       role="button"
-                      tabindex="-1"
+                      [attr.tabindex]="isFocusTarget(day) ? 0 : -1"
+                      [attr.data-event-id]="event.id"
                       [style.background-color]="event.backgroundColor || 'var(--beez-scheduler-event-background)'"
                       [style.color]="event.textColor || 'var(--beez-scheduler-event-text)'"
                       (click)="onEventClick(event, $event)"
+                      (keydown)="onEventKeyDown(event, $event)"
                       (dblclick)="onEventDoubleClick(event, $event)">
                       <span class="event-title">{{ event.title }}</span>
                       @if (!event.allDay) {
@@ -218,6 +220,11 @@ export interface CalendarDay {
       opacity: 0.8;
     }
 
+    .event-item:focus-visible {
+      outline: 2px solid var(--beez-scheduler-focus-ring);
+      outline-offset: 1px;
+    }
+
     .event-title {
       font-weight: 500;
     }
@@ -249,6 +256,7 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
   @Input() events: SchedulerEvent[] = [];
   @Input() firstDayOfWeek: WeekStart = 0;
 
+  /** An event was clicked, or opened with Enter or Space. */
   @Output() eventClick = new EventEmitter<SchedulerEvent>();
   @Output() dayDoubleClick = new EventEmitter<{ date: Date; events: SchedulerEvent[] }>();
   @Output() eventDoubleClick = new EventEmitter<SchedulerEvent>();
@@ -264,7 +272,7 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
   dayNames: string[] = weekdayNames(0);
   calendarWeeks: CalendarDay[][] = [];
 
-  /** The one day cell that is in the Tab order (roving tabindex). Compared by value, never by reference. */
+  /** The one day that is in the Tab order, with its events (roving tabindex). Compared by value, never by reference. */
   focusedDate: Date = startOfDay(new Date());
   /** True when browser focus should move to `focusedDate` once that cell is rendered. */
   private pendingFocus = false;
@@ -402,7 +410,7 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
     return isSameDay(day.date, this.focusedDate);
   }
 
-  /** Keeps the Tab stop on the cell the user clicked or tabbed to. */
+  /** Keeps the Tab stop on the day the user clicked or tabbed to, or whose event has focus. */
   onCellFocus(day: CalendarDay): void {
     if (!isSameDay(day.date, this.focusedDate)) {
       this.focusedDate = startOfDay(day.date);
@@ -428,6 +436,21 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
   onEventClick(event: SchedulerEvent, mouseEvent: Event): void {
     mouseEvent.stopPropagation();
     this.eventClick.emit(event);
+  }
+
+  /** Keys on a focused event: Enter and Space open it, Escape goes back to its day. */
+  onEventKeyDown(event: SchedulerEvent, keyEvent: KeyboardEvent): void {
+    const action = eventKeyAction(keyEvent);
+    if (!action) {
+      return;
+    }
+    keyEvent.preventDefault();
+    keyEvent.stopPropagation();
+    if (action === 'open') {
+      this.eventClick.emit(event);
+    } else {
+      (keyEvent.currentTarget as HTMLElement).closest<HTMLElement>('[role="gridcell"]')?.focus();
+    }
   }
 
   onEventDoubleClick(event: SchedulerEvent, mouseEvent: Event): void {

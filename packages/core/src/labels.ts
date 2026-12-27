@@ -72,9 +72,19 @@ export function dayLabel(
   return label;
 }
 
-/** An event in the month view: "Event: Team meeting from 09:00 to 10:00". */
+/** An event in the month, week and day views: "Event: Team meeting from 09:00 to 10:00". */
 export function eventLabel(event: DateRange & { title: string }, locale = DEFAULT_LOCALE): string {
   return `Event: ${event.title} from ${formatTime24(new Date(event.start), locale)} to ${formatTime24(new Date(event.end), locale)}`;
+}
+
+/** An event in the list, with its day: "Event: Team meeting from 09:00 to 10:00, Tuesday, December 15, 2026". */
+export function listEventLabel(event: DateRange & { title: string }, locale = DEFAULT_LOCALE): string {
+  return `${eventLabel(event, locale)}, ${formatLongDate(new Date(event.start), locale)}`;
+}
+
+/** The list view's label, with how to use it. */
+export function eventListLabel(periodLabel: string): string {
+  return `Events, ${periodLabel}. Use Up and Down to move between events, Enter to open one.`;
 }
 
 /** A timeline slot: "Tuesday, December 15, 2026, 2:30 PM, 1 event starts: Team meeting". */
@@ -89,13 +99,13 @@ export function slotLabel(day: Date, slotStartMinutes: number, startingTitles: r
 
 /** The month grid's label, with how to use it. */
 export function monthGridLabel(date: Date, locale = DEFAULT_LOCALE): string {
-  return `${formatMonthYear(date, locale)}. Use arrow keys to move between days, Enter to add an event, Space to select, Page Up and Page Down to change month.`;
+  return `${formatMonthYear(date, locale)}. Use arrow keys to move between days, Enter to add an event, Tab to go to the events of a day and Enter to open one, Space to select, Page Up and Page Down to change month.`;
 }
 
 /** The week or day timeline's label, with how to use it. */
 export function timelineGridLabel(view: TimelineView): string {
   const scope = view === 'day' ? 'Day' : 'Week';
-  return `${scope} timeline. Use arrow keys to move between time slots and days, Enter to add an event, Page Up and Page Down to change ${scope.toLowerCase()}.`;
+  return `${scope} timeline. Use arrow keys to move between time slots and days, Enter to add an event, Tab to go to the events that start at a time and Enter to open one, Page Up and Page Down to change ${scope.toLowerCase()}.`;
 }
 
 // Announcements

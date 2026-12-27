@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDateKey } from './dates.js';
 import {
-  dayLabel, eventChangeAnnouncement, eventCountLabel, eventLabel, formatHourLabel, formatSlotTime,
+  dayLabel, eventChangeAnnouncement, eventCountLabel, eventLabel, eventListLabel, listEventLabel, formatHourLabel, formatSlotTime,
   formatTime24, monthGridLabel, selectionAnnouncement, showingAnnouncement, slotLabel, timelineGridLabel,
   validationAnnouncement,
 } from './labels.js';
@@ -37,6 +37,12 @@ describe('labels', () => {
     expect(slotLabel(day, 13 * 60)).toBe('Tuesday, December 15, 2026, 1:00 PM');
     expect(slotLabel(day, 9 * 60, ['Site visit'])).toBe('Tuesday, December 15, 2026, 9:00 AM, 1 event starts: Site visit');
     expect(slotLabel(day, 9 * 60, ['A', 'B'])).toBe('Tuesday, December 15, 2026, 9:00 AM, 2 events start: A, B');
+  });
+
+  it('describes the list and the events in it', () => {
+    expect(listEventLabel({ title: 'Site visit', start: new Date(2026, 11, 15, 9), end: new Date(2026, 11, 15, 10) }))
+      .toBe('Event: Site visit from 09:00 to 10:00, Tuesday, December 15, 2026');
+    expect(eventListLabel('Week of December 13, 2026')).toMatch(/^Events, Week of December 13, 2026\. Use Up and Down/);
   });
 
   it('explains how to use each grid', () => {

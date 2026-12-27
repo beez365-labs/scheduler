@@ -6,7 +6,7 @@
  * components, so the frameworks cannot drift apart.
  */
 import type { WeekStart } from '../dates.js';
-import type { NavigationKey } from '../navigation.js';
+import type { EventKeyAction, NavigationKey } from '../navigation.js';
 import type { TimelineView } from '../timeline.js';
 
 export interface MonthNavigationScenario {
@@ -31,6 +31,23 @@ export interface TimelineNavigationScenario {
   key: NavigationKey;
   expected: { date: string; slotIndex: number };
   periodChanged: boolean;
+}
+
+export interface EventKeyScenario {
+  name: string;
+  key: NavigationKey;
+  /** `open` the event, go `back` to its day or time slot, or nothing (`null`). */
+  expected: EventKeyAction | null;
+}
+
+export interface ListNavigationScenario {
+  name: string;
+  /** How many events the list has. */
+  count: number;
+  /** The index of the focused event. */
+  focused: number;
+  key: NavigationKey;
+  expected: number;
 }
 
 // February 2026 starts on a Sunday and has 28 days; 2024 is a leap year.
@@ -67,4 +84,22 @@ export const timelineNavigationScenarios: readonly TimelineNavigationScenario[] 
   { name: 'Ctrl + End goes to the last slot', view: 'week', shown: '2026-02-18', weekStart: 0, focused: { date: '2026-02-18', slotIndex: 20 }, key: { key: 'End', ctrlKey: true }, expected: { date: '2026-02-18', slotIndex: 47 }, periodChanged: false },
   { name: 'Page Down moves a week later', view: 'week', shown: '2026-02-18', weekStart: 0, focused: { date: '2026-02-18', slotIndex: 20 }, key: { key: 'PageDown' }, expected: { date: '2026-02-25', slotIndex: 20 }, periodChanged: true },
   { name: 'Page Up in the day view moves a day earlier', view: 'day', shown: '2026-02-18', weekStart: 0, focused: { date: '2026-02-18', slotIndex: 20 }, key: { key: 'PageUp' }, expected: { date: '2026-02-17', slotIndex: 20 }, periodChanged: true },
+];
+
+// The same in the month, week and day views, with an event focused.
+export const eventKeyScenarios: readonly EventKeyScenario[] = [
+  { name: 'Enter on an event opens it', key: { key: 'Enter' }, expected: 'open' },
+  { name: 'Space on an event opens it', key: { key: ' ' }, expected: 'open' },
+  { name: 'Escape on an event goes back to its day or time', key: { key: 'Escape' }, expected: 'back' },
+  { name: 'Holding Enter does not open the event again', key: { key: 'Enter', repeat: true }, expected: null },
+  { name: 'Other keys on an event do nothing', key: { key: 'ArrowRight' }, expected: null },
+];
+
+export const listNavigationScenarios: readonly ListNavigationScenario[] = [
+  { name: 'Down moves to the next event', count: 3, focused: 0, key: { key: 'ArrowDown' }, expected: 1 },
+  { name: 'Up moves to the previous event', count: 3, focused: 2, key: { key: 'ArrowUp' }, expected: 1 },
+  { name: 'Down stops at the last event', count: 3, focused: 2, key: { key: 'ArrowDown' }, expected: 2 },
+  { name: 'Up stops at the first event', count: 3, focused: 0, key: { key: 'ArrowUp' }, expected: 0 },
+  { name: 'End goes to the last event', count: 3, focused: 0, key: { key: 'End' }, expected: 2 },
+  { name: 'Home goes to the first event', count: 3, focused: 2, key: { key: 'Home' }, expected: 0 },
 ];

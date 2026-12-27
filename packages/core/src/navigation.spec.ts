@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dateKey, parseDateKey } from './dates.js';
-import { monthFocusAfterChange, nextMonthFocus, nextTimelineFocus, timelineFocusAfterChange } from './navigation.js';
+import { eventKeyAction, monthFocusAfterChange, nextListFocus, nextMonthFocus, nextTimelineFocus, timelineFocusAfterChange } from './navigation.js';
 import { timelineDays } from './timeline.js';
-import { monthNavigationScenarios, timelineNavigationScenarios } from './testing/index.js';
+import { eventKeyScenarios, listNavigationScenarios, monthNavigationScenarios, timelineNavigationScenarios } from './testing/index.js';
 
 const d = parseDateKey;
 
@@ -70,5 +70,24 @@ describe('timeline navigation', () => {
 
   it('keeps the slot within the day when there are fewer slots', () => {
     expect(timelineFocusAfterChange({ date: d('2026-02-18'), slotIndex: 90 }, days, 48).slotIndex).toBe(47);
+  });
+});
+
+describe('event keys: shared scenarios', () => {
+  for (const s of eventKeyScenarios) {
+    it(s.name, () => expect(eventKeyAction(s.key)).toBe(s.expected));
+  }
+});
+
+describe('list navigation: shared scenarios', () => {
+  for (const s of listNavigationScenarios) {
+    it(s.name, () => expect(nextListFocus(s.focused, s.count, s.key)).toBe(s.expected));
+  }
+});
+
+describe('list navigation', () => {
+  it('ignores keys it does not handle, and stays at 0 in an empty list', () => {
+    expect(nextListFocus(1, 3, { key: 'Enter' })).toBeNull();
+    expect(nextListFocus(0, 0, { key: 'ArrowDown' })).toBe(0);
   });
 });

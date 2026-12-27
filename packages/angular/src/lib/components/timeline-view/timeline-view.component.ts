@@ -2,7 +2,7 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnInit
 
 import { SchedulerEvent } from '../../models/event.model';
 import {
-  WeekStart, dateKey, eventBox, formatHourLabel, formatSlotTime, formatTime24, formatWeekdayShort,
+  WeekStart, dateKey, eventBox, eventKeyAction, eventLabel, formatHourLabel, formatSlotTime, formatTime24, formatWeekdayShort,
   isBusinessSlot, isCurrentSlot, isDayShown, isSameDay, itemsInSlot, itemsOnDay, layoutOverlaps, itemsStartingInSlot, nextTimelineFocus,
   parseTime, slotIndexAt, slotLabel, startOfDay, timeSlots, timelineDays, timelineFocusAfterChange,
   timelineGridLabel
@@ -43,13 +43,17 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                     [attr.tabindex]="isFocusTarget(day.date, slotIndex) ? 0 : -1"
                     [attr.data-slot]="slotKey(day.date, slotIndex)"
                     [attr.aria-label]="getSlotAriaLabel(day.date, slot.time)"
-                    (focus)="onSlotFocus(day.date, slotIndex)"
+                    (focusin)="onSlotFocus(day.date, slotIndex)"
                     [class.business-hour]="isBusinessHour(day.date, slot.time)"
                     [class.current-time]="isCurrentTime(day.date, slot.time)"
                     (dblclick)="onSlotDoubleClick(day.date, slot.time)">
                     @for (event of getEventsStartingInSlot(day.date, slot.time); track trackByEvent($index, event)) {
                       <div
                         class="event-block"
+                        role="button"
+                        [attr.aria-label]="getEventAriaLabel(event)"
+                        [attr.tabindex]="isFocusTarget(day.date, slotIndex) ? 0 : -1"
+                        [attr.data-event-id]="event.id"
                         [style.background-color]="event.backgroundColor || 'var(--beez-scheduler-event-background)'"
                         [style.color]="event.textColor || 'var(--beez-scheduler-event-text)'"
                         [style.height.px]="calculateEventHeight(event)"
@@ -57,6 +61,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                         [style.left]="eventLeft(event, day.date)"
                         [style.width]="eventWidth(event, day.date)"
                         (click)="onEventClick(event, $event)"
+                        (keydown)="onEventKeyDown(event, $event)"
                         (dblclick)="onEventDoubleClick(event, $event)">
                         <div class="event-title">{{ event.title }}</div>
                         <div class="event-time">
@@ -243,6 +248,12 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
       opacity: 0.8;
     }
 
+    .event-block:focus-visible {
+      outline: 2px solid var(--beez-scheduler-focus-ring);
+      outline-offset: 1px;
+      z-index: 2;
+    }
+
     .event-title {
       font-weight: 500;
       font-size: 12px;
@@ -299,6 +310,7 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
 
   @Output() slotClick = new EventEmitter<{ date: Date; time: string }>();
   @Output() slotDoubleClick = new EventEmitter<{ date: Date; time: string }>();
+  /** An event was clicked, or opened with Enter or Space. */
   @Output() eventClick = new EventEmitter<SchedulerEvent>();
   @Output() eventDoubleClick = new EventEmitter<SchedulerEvent>();
   /**
@@ -310,7 +322,7 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   @ViewChild('timelineBody', { static: false }) timelineBody!: ElementRef<HTMLDivElement>;
   @ViewChild('slotsGrid', { static: false }) slotsGrid?: ElementRef<HTMLElement>;
 
-  /** The one slot in the Tab order (roving tabindex): a day, compared by value, and a slot index. */
+  /** The one slot in the Tab order, with the events that start in it (roving tabindex): a day, compared by value, and a slot index. */
   focusedDate: Date = startOfDay(new Date());
   focusedSlotIndex = 0;
   private focusInitialised = false;
@@ -477,7 +489,7 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
     return slotIndex === this.focusedSlotIndex && isSameDay(date, this.focusedDate);
   }
 
-  /** Keeps the Tab stop on the slot the user clicked or tabbed to. */
+  /** Keeps the Tab stop on the slot the user clicked or tabbed to, or whose event has focus. */
   onSlotFocus(date: Date, slotIndex: number): void {
     if (!this.isFocusTarget(date, slotIndex)) {
       this.focusedDate = startOfDay(date);
@@ -500,6 +512,10 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
 
   getSlotAriaLabel(date: Date, time: string): string {
     return slotLabel(date, this.minutesOf(time), this.getEventsStartingInSlot(date, time).map(e => e.title));
+  }
+
+  getEventAriaLabel(event: SchedulerEvent): string {
+    return eventLabel(event);
   }
 
   /** Minutes since midnight for an `HH:mm` slot time. */
@@ -590,6 +606,21 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   onEventClick(event: SchedulerEvent, mouseEvent: Event): void {
     mouseEvent.stopPropagation();
     this.eventClick.emit(event);
+  }
+
+  /** Keys on a focused event: Enter and Space open it, Escape goes back to its time slot. */
+  onEventKeyDown(event: SchedulerEvent, keyEvent: KeyboardEvent): void {
+    const action = eventKeyAction(keyEvent);
+    if (!action) {
+      return;
+    }
+    keyEvent.preventDefault();
+    keyEvent.stopPropagation();
+    if (action === 'open') {
+      this.eventClick.emit(event);
+    } else {
+      (keyEvent.currentTarget as HTMLElement).closest<HTMLElement>('[role="gridcell"]')?.focus();
+    }
   }
 
   onEventDoubleClick(event: SchedulerEvent, mouseEvent: Event): void {
