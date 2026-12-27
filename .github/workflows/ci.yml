@@ -107,6 +107,9 @@ jobs:
       - name: Test the library
         run: npm run test:react
 
+      - name: Build the React demo
+        run: npm run build:react-demo
+
       - name: Check the package contents
         working-directory: packages/react
         run: npm pack --dry-run

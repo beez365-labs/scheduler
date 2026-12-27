@@ -38,6 +38,7 @@ Decisions that shape the project, newest last. Each records what was decided, wh
 | 32 | Dec 2026 | The React dialog waits for the app when saving | Accepted |
 | 33 | Dec 2026 | Tab goes from a day or time to its events | Accepted |
 | 34 | Dec 2026 | Long events are bars above the hours | Accepted |
+| 35 | Dec 2026 | `mantle.css` follows Mantle UI 10 | Accepted |
 
 ## 1. Build on PrimeNG, as standalone Angular components
 
@@ -248,3 +249,9 @@ Decision 17's rules stay: components use only `--beez-scheduler-*` variables (ch
 **Decision.** In the week and day views, whole-day events and events of 24 hours or more are bars in a row above the hours, over all the days they cover. The row is only there when it is needed, and scrolls after three rows. Shorter events stay between the hours, with a part on each day when they go past midnight. The bars have their own place in the Tab order, before the hours.
 **Why.** An event over three days was drawn on its first day only, which is misleading. A block on every day was the other choice: it fills the days and makes the other events narrow.
 **Cost.** A whole-day event looks different from before in the Angular version. The keyboard has one more Tab stop when there are long events.
+
+## 35. `mantle.css` follows Mantle UI 10
+
+**Decision.** The optional file that decision 20 called `primereact.css` is `mantle.css`: `@beez365/scheduler-core/mappings/mantle.css`, for Mantle UI 10. It uses `:root`, so it wins over the scheduler's own theme wherever that is in the page.
+**Why.** Mantle UI is what we test with. The names it uses are in all 58 themes of Mantle UI 10.15.2. Some of those colours are see-through, and some dark themes don't say that they are dark, so the file mixes colours instead of choosing a light or a dark value.
+**Cost.** The contrast is that of the theme. Normal text is above WCAG AA (4.5:1) in all 58. Grey text, and the main colour used as text or behind text, are below it in some themes, as they are in Mantle UI itself.

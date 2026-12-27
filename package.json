@@ -3,12 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "demos/react"
   ],
   "scripts": {
     "ng": "ng",
     "start": "npm run start:angular-demo",
-    "build": "npm run build:core && npm run build:angular && npm run build:react && npm run build:angular-demo",
+    "build": "npm run build:core && npm run build:angular && npm run build:react && npm run build:angular-demo && npm run build:react-demo",
     "test": "npm run test:core && npm run test:angular && npm run test:react",
     "build:core": "npm run build -w @beez365/scheduler-core",
     "watch:core": "npm run build -w @beez365/scheduler-core -- --watch",
@@ -29,6 +30,8 @@
     "bundle:demo": "ng build angular-demo --base-href ./ && node scripts/demo-bundle.mjs",
     "start:angular-demo": "npm run build:core && npm run build:angular && ng serve angular-demo",
     "start:angular-demo:fast": "ng serve angular-demo",
+    "build:react-demo": "npm run build -w scheduler-react-demo",
+    "start:react-demo": "npm run build:core && npm run build:react && npm run start -w scheduler-react-demo --",
     "validate:packages": "cd dist/scheduler-angular && npm pack --dry-run && cd ../../packages/core && npm pack --dry-run",
     "publish:dry": "npm run build:core && npm run build:angular && npm run validate:packages && cd dist/scheduler-angular && npm publish --dry-run",
     "version:set": "node scripts/set-version.mjs"

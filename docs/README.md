@@ -2,6 +2,10 @@
 
 How the scheduler is designed, planned, tested and released. To use it, start with the [README](../README.md).
 
+## Using it
+- [Using the scheduler](guide/USING_THE_SCHEDULER.md): the views, the mouse, every key, and colours
+- How to add it to your app: [Angular](../packages/angular/README.md), [React](../packages/react/README.md)
+
 ## Design
 - [Package architecture](architecture/PACKAGE_ARCHITECTURE.md): one framework-free core, thin Angular and React packages
 - [Decision log](decisions/DECISIONS.md): what was decided, why, and what it costs

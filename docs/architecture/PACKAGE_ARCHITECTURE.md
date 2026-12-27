@@ -86,7 +86,7 @@ flowchart LR
   beez["Core: BEEZ theme<br/><code>--beez-scheduler-*</code><br/>light and dark values<br/>(from MIT Aura 2.0.3)"] --> ng["Angular components"]
   beez --> react["React components"]
   mode["Page <code>color-scheme</code><br/>light, dark, or follow device"] -.-> beez
-  map["Optional mapping<br/><code>primeng.css</code> (Optimus, PrimeNG 21)<br/><code>primereact.css</code> (Mantle, PrimeReact 10)"] -.-> beez
+  map["Optional mapping<br/><code>primeng.css</code> (Optimus, PrimeNG 21)<br/><code>mantle.css</code> (Mantle UI 10)"] -.-> beez
   app["App overrides<br/>(optional)"] -.-> beez
 ```
 
@@ -95,7 +95,7 @@ flowchart LR
 1. **The core holds the BEEZ theme:** every `--beez-scheduler-*` variable the components use (surfaces, borders, text, primary, today, selection, focus ring, event defaults, and the error, warning, success and info colours), each with a light and a dark value through CSS `light-dark()`. The values start from the MIT Aura 2.0.3 preset, with the BEEZ brand colours.
 2. **The page's `color-scheme` picks the mode:** `light`, `dark`, or `light dark` to follow the device. This is standard CSS, so switching is instant and needs no code in the scheduler.
 3. **Components use only `--beez-scheduler-*` variables.** No colour is written in component code; a CI check fails on a hard-coded colour.
-4. **Theme mappings are optional CSS files** that point the scheduler's variables at a kit's own, for example `--beez-scheduler-primary: var(--p-primary-color)`. The browser resolves them while styling, as it does for any theme: no JavaScript and no runtime cost. `primeng.css` comes with B3b; `primereact.css` with the React package.
+4. **Theme mappings are optional CSS files** that point the scheduler's variables at a kit's own, for example `--beez-scheduler-primary: var(--p-primary-color)`. The browser resolves them while styling, as it does for any theme: no JavaScript and no runtime cost. `primeng.css` came with B3b, `mantle.css` with the React package (decision 35).
 5. **Apps can adjust the scheduler alone** by setting any `--beez-scheduler-*` variable; the theme's rules have no specificity, so the app always wins.
 6. **Errors are always shown in the error colour,** inline and as toasts, whatever their severity. Severity only changes how urgently a screen reader announces them.
 7. **Event colours stay the event's own:** an event's `backgroundColor` and `textColor` win over the theme. An event without its own colours uses the theme's, so it follows light and dark mode.

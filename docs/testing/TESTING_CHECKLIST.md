@@ -1,8 +1,19 @@
 # Testing checklist
 
-The maintainer's pass before a release (roadmap stage 3; React uses the same list in stage 5). Run it on `main` in the Angular demo (`npm run start:angular-demo`), in every browser in the table. Automated tests (`npm test`, `check:theme`) must already pass; this list covers what they can't: how it looks and feels.
+The maintainer's pass before a release (roadmap stage 3; React uses the same list in stage 5). Run it on `main`, in the Angular and the React demo, in every browser in the table. Automated tests (`npm test`, `check:theme`) must already pass; this list covers what they can't: how it looks and feels.
 
 Note a problem as a GitHub issue with the browser, window size and colour mode, then tick the row when it's fixed.
+
+How to start a demo (after `npm install`):
+
+- Angular: `npm run start:angular-demo`, then http://localhost:4200
+- React: `npm run start:react-demo`, then http://localhost:5173. With `-- --host` at the end, a phone in the same network can open it too
+
+**React only**
+- [ ] "The server is slow": the dialog waits, and can't be closed or saved twice
+- [ ] "The server fails": the dialog stays open, shows the error, and keeps what you typed
+- [ ] The four Mantle UI themes: everything is readable, also in the dialog
+- [ ] "In a Mantle UI toast": the message comes from Mantle UI
 
 ## Browsers
 

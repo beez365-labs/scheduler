@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `mantle.css`: the scheduler follows the theme of a Mantle UI 10 app ([decision 35](docs/decisions/DECISIONS.md#35-mantlecss-follows-mantle-ui-10))
+- A React demo, on its own and next to Mantle UI, and a [guide](docs/guide/USING_THE_SCHEDULER.md) with every key for both versions
 - `packages/react`, the start of `@beez365/scheduler-react`, with the month, week, day and list views: keyboard, opening events, choosing days and times, light and dark; a dialog to add, change and delete events that waits for the app ([decision 32](docs/decisions/DECISIONS.md#32-the-react-dialog-waits-for-the-app-when-saving)); messages and tooltips. Build, tests in Chrome and a CI job. It is marked private, so it can't be published yet
 - An existing event can be opened with the keyboard: Tab goes from a day or time to its events, Enter or Space opens one, and Escape goes back. In the list view, Up, Down, Home and End move between events
 - Angular: the inputs `view`, `currentDate` and `options`, the names that React will use too ([decision 29](docs/decisions/DECISIONS.md#29-the-same-names-in-both-versions-angular-gets-the-missing-ones))

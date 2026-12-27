@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRIMENG_MAPPING, THEME_DERIVED, THEME_PALETTE, THEME_TOKENS, primengMappingCss, themeCss, themeVar } from './theme.js';
+import { MANTLE_MAPPING, PRIMENG_MAPPING, THEME_DERIVED, THEME_PALETTE, THEME_TOKENS, mantleMappingCss, primengMappingCss, themeCss, themeVar } from './theme.js';
 
 type Mode = 'light' | 'dark';
 type Rgb = [number, number, number];
@@ -103,6 +103,16 @@ describe('theme', () => {
     for (const name of Object.keys(PRIMENG_MAPPING)) {
       expect(Object.keys(THEME_PALETTE)).toContain(name);
     }
+  });
+
+  it('maps base colours to a Mantle UI theme, without anything that depends on the page being light or dark', () => {
+    const css = mantleMappingCss();
+    expect(css).toContain(':root {\n');
+    expect(css).not.toContain(':where');
+    expect(css).toContain('--beez-scheduler-surface: var(--surface-card);');
+    expect(css).not.toContain('light-dark');
+    // Every base colour, except the shadow, which is black in both modes.
+    expect(Object.keys(MANTLE_MAPPING).sort()).toEqual(Object.keys(THEME_PALETTE).filter(name => name !== 'shadow-color').sort());
   });
 
   it('names a variable', () => {
