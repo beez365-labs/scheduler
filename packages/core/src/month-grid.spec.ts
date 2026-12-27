@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dateKey, parseDateKey } from './dates.js';
-import { buildMonthGrid, itemsOnDay } from './month-grid.js';
+import { buildMonthGrid, itemsOnDay, itemsInPeriod } from './month-grid.js';
 
 const d = parseDateKey;
 const keys = (week: { date: Date }[]) => week.map(day => dateKey(day.date));
@@ -51,5 +51,14 @@ describe('itemsOnDay', () => {
   it('includes items that overlap the day, including those that start the day before', () => {
     expect(itemsOnDay(items, d('2026-02-10')).map(item => item.id)).toEqual(['morning', 'overnight', 'from a string']);
     expect(itemsOnDay(items, d('2026-02-11')).map(item => item.id)).toEqual(['next day']);
+  });
+});
+
+describe('items in a period', () => {
+  it('are those that overlap it, by start time', () => {
+    const item = (id: string, from: number, to: number) => ({ id, start: new Date(2026, 1, from, 9), end: new Date(2026, 1, to, 10) });
+    const items = [item('last day', 21, 21), item('after', 22, 22), item('from before', 13, 15), item('before', 14, 14), item('first day', 15, 15)];
+    const week = { start: new Date(2026, 1, 15), end: new Date(2026, 1, 22) };
+    expect(itemsInPeriod(items, week).map(i => i.id)).toEqual(['from before', 'first day', 'last day']);
   });
 });

@@ -1,6 +1,6 @@
 # Scheduler for React
 
-> **Not released yet.** This package is being built. So far it has the month view, without adding or changing events, and it is not on npm.
+> **Not released yet.** This package is being built. So far it has the month, week, day and list views, without adding or changing events, and it is not on npm.
 
 The same scheduler as [`@beez365/scheduler-angular`](https://github.com/beez365-labs/scheduler/tree/main/packages/angular#readme), for React 19, on the same core: `@beez365/scheduler-core`. It needs no UI kit. It is part of beez365 UI.
 
@@ -16,7 +16,9 @@ export function Calendar() {
   return (
     <Scheduler
       events={events}
+      defaultView="week"
       options={{ firstDayOfWeek: 1 }}
+      height={600}
       onEventClick={event => console.log(event.title)}
       onDateSelect={({ start }) => console.log(start)}
     />

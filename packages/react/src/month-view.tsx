@@ -1,11 +1,12 @@
 'use client';
 
 import {
-  buildMonthGrid, dateKey, dayLabel, eventCountLabel, eventKeyAction, eventLabel, formatTime24, isSameDay, isSameMonth,
+  buildMonthGrid, dateKey, dayLabel, eventCountLabel, eventLabel, formatTime24, isSameDay, isSameMonth,
   itemsOnDay, monthFocusAfterChange, monthGridLabel, nextMonthFocus, selectionAnnouncement, startOfDay, weekdayNames,
   type WeekStart,
 } from '@beez365/scheduler-core';
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { onGridEventKeyDown } from './event-keys.js';
 import type { SchedulerEvent } from './types.js';
 
 export interface MonthViewProps {
@@ -98,20 +99,6 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
     }
   }
 
-  function onEventKeyDown(event: SchedulerEvent, key: KeyboardEvent<HTMLElement>): void {
-    const action = eventKeyAction(key);
-    if (!action) {
-      return;
-    }
-    key.preventDefault();
-    key.stopPropagation();
-    if (action === 'open') {
-      onEventOpen(event);
-    } else {
-      key.currentTarget.closest<HTMLElement>('[role="gridcell"]')?.focus();
-    }
-  }
-
   return (
     <div className="beez-scheduler__month" role="grid" ref={gridRef}
       aria-label={monthGridLabel(date)} aria-rowcount={weeks.length + 1} aria-colcount={7}>
@@ -154,7 +141,7 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
                           mouse.stopPropagation();
                           onEventOpen(event);
                         }}
-                        onKeyDown={press => onEventKeyDown(event, press)}>
+                        onKeyDown={press => onGridEventKeyDown(press, () => onEventOpen(event))}>
                         <span className="beez-scheduler__month-event-title">{event.title}</span>
                         {!event.allDay && <span className="beez-scheduler__month-event-time">{formatTime24(event.start)}</span>}
                       </div>

@@ -22,7 +22,7 @@ import { EventDialogComponent } from '../event-dialog/event-dialog.component';
 import { ErrorDisplayComponent } from '../error-display/error-display.component';
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
-import { daySelection, eventKeyAction, eventListLabel, listEventLabel, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection, slotSelectionAnnouncement, stepPeriod } from '@beez365/scheduler-core';
+import { daySelection, eventKeyAction, eventListLabel, itemsInPeriod, listEventLabel, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection, slotSelectionAnnouncement, stepPeriod } from '@beez365/scheduler-core';
 
 @Component({
   selector: 'beez-scheduler',
@@ -620,10 +620,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   getWeekEvents(): SchedulerEvent[] {
-    const { start, end } = periodRange(this.currentDate, 'list', this.weekStart);
-    return this.schedulerEvents
-      .filter(event => new Date(event.start) < end && new Date(event.end) >= start)
-      .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+    return itemsInPeriod(this.schedulerEvents, periodRange(this.currentDate, 'list', this.weekStart));
   }
 
 

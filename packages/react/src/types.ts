@@ -16,7 +16,21 @@ export interface SchedulerEvent {
   data?: unknown;
 }
 
+/** Highlighted in the week and day views. */
+export interface BusinessHours {
+  /** Days of the week: 0 is Sunday. */
+  daysOfWeek: number[];
+  /** `HH:mm` */
+  startTime: string;
+  /** `HH:mm` */
+  endTime: string;
+}
+
 export interface SchedulerOptions {
+  /** Length of a new event, in minutes: 30 by default. A chosen time gets this length too. */
+  defaultEventDuration?: number;
+  /** Monday to Friday, 09:00 to 17:00 by default. */
+  businessHours?: BusinessHours;
   /** The day a week starts on: 0 is Sunday (the default), 1 is Monday, and so on. */
   firstDayOfWeek?: WeekStart;
 }

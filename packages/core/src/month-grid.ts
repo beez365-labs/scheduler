@@ -53,3 +53,10 @@ export function itemsOnDay<T extends DateRange>(items: readonly T[], day: Date):
     return start < dayEnd && end >= dayStart;
   });
 }
+
+/** The items of a period, by start time: what the list view shows. `end` is the moment after the period. */
+export function itemsInPeriod<T extends DateRange>(items: readonly T[], period: { start: Date; end: Date }): T[] {
+  return items
+    .filter(item => new Date(item.start) < period.end && new Date(item.end) >= period.start)
+    .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+}

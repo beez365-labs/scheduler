@@ -8,11 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `packages/react`, the start of `@beez365/scheduler-react`, with the month view: keyboard, opening events, choosing days, light and dark. Build, tests in Chrome and a CI job. It is marked private, so it can't be published yet
+- `packages/react`, the start of `@beez365/scheduler-react`, with the month, week, day and list views: keyboard, opening events, choosing days and times, light and dark. Build, tests in Chrome and a CI job. It is marked private, so it can't be published yet
 - An existing event can be opened with the keyboard: Tab goes from a day or time to its events, Enter or Space opens one, and Escape goes back. In the list view, Up, Down, Home and End move between events
 - Angular: the inputs `view`, `currentDate` and `options`, the names that React will use too ([decision 29](docs/decisions/DECISIONS.md#29-the-same-names-in-both-versions-angular-gets-the-missing-ones))
 - An "Add event" button in the toolbar, when the scheduler is editable. It uses the day or time that is chosen
 - `dateSelect` works: a click on a day or a time, or Space, sends what was chosen and opens nothing ([decision 31](docs/decisions/DECISIONS.md#31-dateselect-tells-the-app-what-was-chosen-and-opens-nothing)). `selectable` switches it off
+- Core: `itemsInPeriod`, the events of a period by time
 - Core: `daySelection`, `slotSelection` and `slotSelectionAnnouncement`
 - Core: `eventKeyAction`, `nextListFocus`, `listEventLabel` and `eventListLabel`, with shared behaviour scenarios for them
 

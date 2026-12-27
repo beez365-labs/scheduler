@@ -71,6 +71,23 @@
   border-radius: 50%;
 }
 
+.beez-scheduler__button--small {
+  min-height: 2rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.beez-scheduler__button--primary {
+  border-color: var(--beez-scheduler-primary);
+  background: var(--beez-scheduler-primary);
+  color: var(--beez-scheduler-primary-contrast);
+}
+
+.beez-scheduler__button--primary:hover {
+  border-color: var(--beez-scheduler-primary-hover);
+  background: var(--beez-scheduler-primary-hover);
+}
+
 /* Toolbar and period */
 .beez-scheduler__toolbar {
   flex-shrink: 0;
@@ -81,12 +98,41 @@
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--beez-scheduler-border);
   background: var(--beez-scheduler-surface-muted);
+  container: beez-scheduler-toolbar / inline-size;
+}
+
+.beez-scheduler__views {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+/* A narrow scheduler, such as on a phone: the views are on a row of their own */
+@container beez-scheduler-toolbar (max-width: 520px) {
+  .beez-scheduler__views {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
 }
 
 .beez-scheduler__content {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* With a height: exactly that high (week, day, list) or at least (month), whatever is around it */
+.beez-scheduler__content--sized {
+  flex: none;
+}
+
+/* Never higher than a whole day (period 73px, day names 80px, 48 half hours of 60px) */
+.beez-scheduler__content--timeline {
+  max-height: calc(73px + 80px + 48 * 60px);
 }
 
 .beez-scheduler__period {
@@ -244,7 +290,268 @@
   font-size: 10px;
 }
 
+/*
+ * The focus ring of a day or time, above its events. The light line inside keeps it
+ * visible on today, and on a time that an event covers.
+ */
+.beez-scheduler__day:focus-visible::after,
+.beez-scheduler__slot:focus-visible::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  box-shadow: inset 0 0 0 3px var(--beez-scheduler-primary), inset 0 0 0 5px var(--beez-scheduler-surface);
+  pointer-events: none;
+}
+
+/* Week and day views */
+.beez-scheduler__timeline {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.beez-scheduler__timeline-header {
+  flex-shrink: 0;
+  display: flex;
+  height: 80px;
+  border-bottom: 1px solid var(--beez-scheduler-border);
+  background: var(--beez-scheduler-surface-muted);
+  /* The same space for a scrollbar as the hours below, so the days stay above their times */
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.beez-scheduler__time-column {
+  flex: none;
+  width: 80px;
+}
+
+.beez-scheduler__timeline-day {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.75rem 0.25rem;
+  border-right: 1px solid var(--beez-scheduler-border);
+  text-align: center;
+}
+
+.beez-scheduler__timeline-day:last-child {
+  border-right: none;
+}
+
+.beez-scheduler__timeline-day-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.beez-scheduler__timeline-day-number {
+  margin-top: 4px;
+  color: var(--beez-scheduler-text-muted);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+/* The hours scroll. Without a height around the scheduler, they never go past the window */
+.beez-scheduler__timeline-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(100vh - 200px);
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+
+.beez-scheduler__content--sized .beez-scheduler__timeline-body {
+  max-height: none;
+}
+
+.beez-scheduler__time-row {
+  display: flex;
+  height: 60px;
+  border-bottom: 1px solid var(--beez-scheduler-surface-muted);
+}
+
+.beez-scheduler__time-row:nth-child(even) {
+  border-bottom-color: var(--beez-scheduler-border);
+}
+
+.beez-scheduler__time-label {
+  position: relative;
+  padding: 8px;
+  border-right: 1px solid var(--beez-scheduler-border);
+  color: var(--beez-scheduler-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.beez-scheduler__slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border-right: 1px solid var(--beez-scheduler-surface-muted);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.beez-scheduler__slot:last-child {
+  border-right: none;
+}
+
+.beez-scheduler__slot:hover,
+.beez-scheduler__slot--business {
+  background-color: var(--beez-scheduler-surface-muted);
+}
+
+.beez-scheduler__slot--now {
+  background-color: var(--beez-scheduler-primary-soft);
+}
+
+.beez-scheduler__slot:focus {
+  outline: none;
+}
+
+.beez-scheduler__slot:focus-visible {
+  z-index: 2;
+  outline: 3px solid var(--beez-scheduler-primary);
+  outline-offset: -3px;
+}
+
+/* left and width come from the core's layout, so events at the same time sit side by side */
+.beez-scheduler__timeline-event {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--beez-scheduler-shadow-color) 10%, transparent);
+  border-radius: 4px;
+  background-color: var(--beez-scheduler-event-background);
+  color: var(--beez-scheduler-event-text);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.beez-scheduler__timeline-event:hover {
+  opacity: 0.8;
+}
+
+.beez-scheduler__timeline-event:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--beez-scheduler-focus-ring);
+  outline-offset: 1px;
+}
+
+.beez-scheduler__timeline-event-title {
+  overflow: hidden;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.beez-scheduler__timeline-event-time {
+  font-size: 10px;
+}
+
+/* List view */
+.beez-scheduler__list {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1rem;
+}
+
+.beez-scheduler__list-title {
+  margin: 0 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--beez-scheduler-border);
+  color: var(--beez-scheduler-text);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.beez-scheduler__list-events {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.beez-scheduler__list-event {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--beez-scheduler-border);
+  border-radius: 6px;
+  background: var(--beez-scheduler-surface-muted);
+  cursor: pointer;
+}
+
+.beez-scheduler__list-event:last-child {
+  margin-bottom: 0;
+}
+
+.beez-scheduler__list-event:hover {
+  background: var(--beez-scheduler-border);
+}
+
+.beez-scheduler__list-event:focus-visible {
+  outline: 2px solid var(--beez-scheduler-focus-ring);
+  outline-offset: -2px;
+}
+
+.beez-scheduler__list-event-time {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 100px;
+  color: var(--beez-scheduler-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.beez-scheduler__list-event-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.beez-scheduler__list-event-title,
+.beez-scheduler__list-event-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.beez-scheduler__list-event-title {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.beez-scheduler__list-event-description {
+  color: var(--beez-scheduler-text-muted);
+  font-size: 0.875rem;
+}
+
+.beez-scheduler__list-empty {
+  padding: 2rem;
+  color: var(--beez-scheduler-text-muted);
+  font-style: italic;
+  text-align: center;
+}
+
 @media (max-width: 768px) {
+  .beez-scheduler__time-column {
+    width: 60px;
+  }
+
+  .beez-scheduler__time-label {
+    font-size: 10px;
+  }
+
   .beez-scheduler__month-event {
     padding: 1px 4px;
     font-size: 10px;
