@@ -1,7 +1,7 @@
 # Runs when a version tag such as v0.3.0 is pushed. Checks that the tag, every package and the
-# changelog agree, builds and tests, then publishes @beez365/scheduler-core and
-# @beez365/scheduler-angular to npm with trusted publishing (no npm token: GitHub's OIDC identity
-# is the credential, and npm adds provenance), and creates the GitHub release with the demo bundle.
+# changelog agree, builds and tests, then publishes the core, Angular and React packages to npm with
+# trusted publishing (no npm token: GitHub's OIDC identity is the credential, and npm adds
+# provenance), and creates the GitHub release with the demo bundles.
 # The first publish of each package is done by hand; see docs/development/RELEASING.md.
 name: release
 
@@ -39,12 +39,14 @@ jobs:
       - name: Check the tag matches every package and the changelog
         run: |
           version="${GITHUB_REF_NAME#v}"
-          for p in packages/core packages/angular; do
+          for p in packages/core packages/angular packages/react; do
             actual=$(node -p "require('./$p/package.json').version")
             if [ "$actual" != "$version" ]; then echo "::error::$p is $actual, the tag is $GITHUB_REF_NAME"; exit 1; fi
           done
-          dep=$(node -p "require('./packages/angular/package.json').dependencies['@beez365/scheduler-core']")
-          if [ "$dep" != "$version" ]; then echo "::error::scheduler-angular depends on scheduler-core $dep, the tag is $GITHUB_REF_NAME"; exit 1; fi
+          for p in angular react; do
+            dep=$(node -p "require('./packages/$p/package.json').dependencies['@beez365/scheduler-core']")
+            if [ "$dep" != "$version" ]; then echo "::error::scheduler-$p depends on scheduler-core $dep, the tag is $GITHUB_REF_NAME"; exit 1; fi
+          done
           if ! grep -q "CORE_VERSION = '$version'" packages/core/src/index.ts; then echo "::error::CORE_VERSION in packages/core/src/index.ts is not $version"; exit 1; fi
           if ! grep -q "^## \[$version\]" CHANGELOG.md; then echo "::error::CHANGELOG.md has no '## [$version]' section"; exit 1; fi
 
@@ -63,36 +65,49 @@ jobs:
           npx ng build scheduler-angular
           npx ng test scheduler-angular --watch=false --browsers=ChromeHeadless
 
-      # A version already on npm is skipped, so the first release (published by hand) and a
-      # re-run after a failed release step both work. The core goes first: Angular depends on it.
-      - name: Publish @beez365/scheduler-core, then @beez365/scheduler-angular
+      - name: Build and test the React library
+        run: |
+          npm run typecheck:react
+          npm run build:react
+          npm run test:react
+
+      # The demo bundles for the website (decision 22). Before publishing, so a problem here
+      # stops the release while nothing is on npm yet.
+      - name: Build the demo bundles
+        run: |
+          npm run bundle:demo
+          npm run bundle:react-demo
+
+      # A version already on npm is skipped, so a re-run after a failed step works. A package that
+      # npm doesn't know yet is skipped too: its first version is published by hand, because
+      # trusted publishing needs a package that exists. The core goes first: the others depend on it.
+      - name: Publish the core, then Angular and React
         run: |
           version="${GITHUB_REF_NAME#v}"
           publish() {
             name=$(node -p "require('./$1/package.json').name")
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already on npm; skipping."
+            elif npm view "$name" version 2>&1 | grep -q E404; then
+              echo "::warning::$name is not on npm yet. Publish its first version by hand: docs/development/RELEASING.md"
             else
               (cd "$1" && npm publish --access public)
             fi
           }
           publish packages/core
           publish dist/scheduler-angular
+          publish packages/react
 
-      # The demo bundle the website serves at /tools/scheduler/demo/ (decision 22).
-      - name: Build the demo bundle
-        run: npm run bundle:demo
-
-      - name: Create the GitHub release with the demo bundle
+      - name: Create the GitHub release with the demo bundles
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          bundle="scheduler-demo-$version.zip"
+          bundles=("scheduler-demo-$version.zip" "scheduler-demo-react-$version.zip")
           awk -v v="## [$version]" 'index($0, v) == 1 {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > notes.md
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$bundle" --clobber
+            gh release upload "$GITHUB_REF_NAME" "${bundles[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$bundle" --title "Scheduler $version" --notes-file notes.md
+            gh release create "$GITHUB_REF_NAME" "${bundles[@]}" --title "Scheduler $version" --notes-file notes.md
           fi
-          sha256sum "$bundle"
+          sha256sum "${bundles[@]}"

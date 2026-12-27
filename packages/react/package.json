@@ -1,7 +1,6 @@
 {
   "name": "@beez365/scheduler-react",
-  "version": "0.3.1",
-  "private": true,
+  "version": "0.4.0",
   "description": "Scheduler component for React 19, on the same core as @beez365/scheduler-angular, no UI kit needed",
   "keywords": [
     "react",
@@ -52,7 +51,7 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@beez365/scheduler-core": "0.3.1"
+    "@beez365/scheduler-core": "0.4.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

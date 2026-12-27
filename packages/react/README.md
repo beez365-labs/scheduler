@@ -1,8 +1,12 @@
 # Scheduler for React
 
-> **Not released yet.** This package is being built. It has the month, week, day and list views, and a dialog to add, change and delete events. It is not on npm yet.
+> **Alpha (0.4.0).** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
 The same scheduler as [`@beez365/scheduler-angular`](https://github.com/beez365-labs/scheduler/tree/main/packages/angular#readme), for React 19, on the same core: `@beez365/scheduler-core`. It needs no UI kit. It is part of beez365 UI.
+
+```bash
+npm install @beez365/scheduler-react
+```
 
 ```tsx
 import { useState } from 'react';
@@ -45,6 +49,15 @@ onEventCreate={async event => {
 ```
 
 **Your own form.** Set `editable={false}` and use `onEventClick` and `onDateSelect`.
+
+**Next.js.** The server doesn't know which day it is for the user, so load the scheduler only in the browser:
+
+```tsx
+'use client';
+import dynamic from 'next/dynamic';
+
+export const Calendar = dynamic(() => import('./calendar').then(m => m.Calendar), { ssr: false });
+```
 
 ## What it does
 

@@ -32,8 +32,8 @@ Thank you for your interest in contributing to Scheduler for Angular! This docum
 
 - `packages/core/` - `@beez365/scheduler-core`, framework-free logic (Vitest: `npm run test:core`)
 - `packages/angular/` - `@beez365/scheduler-angular`, the Angular library (Karma: `npm run test:angular`)
-- `packages/react/` - `@beez365/scheduler-react`, the React library, being built (Vitest in Chrome: `npm run test:react`)
-- `demos/angular/` - Demo application for testing
+- `packages/react/` - `@beez365/scheduler-react`, the React library (Vitest in Chrome: `npm run test:react`)
+- `demos/angular/`, `demos/react/` - The demos
 - `dist/` - Built output
 
 `npm test` runs the tests of every package.

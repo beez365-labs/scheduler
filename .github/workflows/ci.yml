@@ -69,8 +69,8 @@ jobs:
       - name: Test the library
         run: npx ng test scheduler-angular --watch=false --browsers=ChromeHeadless
 
-      - name: Build the Angular demo
-        run: npm run build:angular-demo
+      - name: Build and pack the Angular demo
+        run: npm run bundle:demo
 
       - name: Check the package contents
         working-directory: dist/scheduler-angular
@@ -107,8 +107,8 @@ jobs:
       - name: Test the library
         run: npm run test:react
 
-      - name: Build the React demo
-        run: npm run build:react-demo
+      - name: Build and pack the React demo
+        run: npm run bundle:react-demo
 
       - name: Check the package contents
         working-directory: packages/react
