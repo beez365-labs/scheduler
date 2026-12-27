@@ -103,3 +103,14 @@ export const listNavigationScenarios: readonly ListNavigationScenario[] = [
   { name: 'End goes to the last event', count: 3, focused: 0, key: { key: 'End' }, expected: 2 },
   { name: 'Home goes to the first event', count: 3, focused: 2, key: { key: 'Home' }, expected: 0 },
 ];
+
+/** The row of long events above the hours, in the week and day views. */
+export const barNavigationScenarios: readonly ListNavigationScenario[] = [
+  { name: 'Right moves to the next long event', count: 3, focused: 0, key: { key: 'ArrowRight' }, expected: 1 },
+  { name: 'Left moves to the previous long event', count: 3, focused: 2, key: { key: 'ArrowLeft' }, expected: 1 },
+  { name: 'Down moves to the next long event', count: 3, focused: 0, key: { key: 'ArrowDown' }, expected: 1 },
+  { name: 'Up stops at the first long event', count: 3, focused: 0, key: { key: 'ArrowUp' }, expected: 0 },
+  { name: 'Right stops at the last long event', count: 3, focused: 2, key: { key: 'ArrowRight' }, expected: 2 },
+  { name: 'End goes to the last long event', count: 3, focused: 0, key: { key: 'End' }, expected: 2 },
+  { name: 'Home goes to the first long event', count: 3, focused: 2, key: { key: 'Home' }, expected: 0 },
+];

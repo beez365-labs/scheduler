@@ -4,6 +4,8 @@
  * formatted for the locale given (English, US, by default); the words around
  * them are English.
  */
+import { isSameDay } from './dates.js';
+import { EventRange, eventDays } from './long-events.js';
 import { DateRange } from './month-grid.js';
 import { TimelineView } from './timeline.js';
 import { ValidationIssue } from './validation.js';
@@ -80,6 +82,38 @@ export function eventLabel(event: DateRange & { title: string }, locale = DEFAUL
 /** An event in the list, with its day: "Event: Team meeting from 09:00 to 10:00, Tuesday, December 15, 2026". */
 export function listEventLabel(event: DateRange & { title: string }, locale = DEFAULT_LOCALE): string {
   return `${eventLabel(event, locale)}, ${formatLongDate(new Date(event.start), locale)}`;
+}
+
+/**
+ * A long event above the hours, with its days: "Event: Conference, all day, Tuesday, February 9, 2027
+ * to Thursday, February 11, 2027", or with its times.
+ */
+export function longEventLabel(event: EventRange & { title: string }, locale = DEFAULT_LOCALE): string {
+  const start = new Date(event.start);
+  const end = new Date(event.end);
+  if (!event.allDay) {
+    const moment = (date: Date) => `${formatLongDate(date, locale)}, ${formatTime24(date, locale)}`;
+    return `Event: ${event.title} from ${moment(start)} to ${moment(end)}`;
+  }
+  const { first, last } = eventDays(event);
+  const until = isSameDay(first, last) ? '' : ` to ${formatLongDate(last, locale)}`;
+  return `Event: ${event.title}, all day, ${formatLongDate(first, locale)}${until}`;
+}
+
+/** The times written on a long event's bar, "14:00" and "until Wed 11:00": only what is in the days shown. */
+export function longEventTimes(
+  event: EventRange, bar: { continuesBefore: boolean; continuesAfter: boolean }, locale = DEFAULT_LOCALE
+): { start: string; end: string } {
+  const end = new Date(event.end);
+  return {
+    start: event.allDay || bar.continuesBefore ? '' : formatTime24(new Date(event.start), locale),
+    end: event.allDay || bar.continuesAfter ? '' : `until ${formatWeekdayShort(end, locale)} ${formatTime24(end, locale)}`,
+  };
+}
+
+/** The label of the row of long events, with how to use it. */
+export function longEventsLabel(count: number): string {
+  return `${count} all-day or long ${count === 1 ? 'event' : 'events'}. Use the arrow keys to move between events, Enter to open one.`;
 }
 
 /** The list view's label, with how to use it. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDateKey } from './dates.js';
 import {
-  dayLabel, eventChangeAnnouncement, eventChangeMessage, eventCountLabel, eventLabel, eventListLabel, listEventLabel, formatHourLabel, formatSlotTime,
+  dayLabel, eventChangeAnnouncement, eventChangeMessage, eventCountLabel, eventLabel, eventListLabel, listEventLabel, longEventLabel, longEventsLabel, longEventTimes, formatHourLabel, formatSlotTime,
   formatTime24, monthGridLabel, selectionAnnouncement, showingAnnouncement, slotLabel, slotSelectionAnnouncement, timelineGridLabel,
   validationAnnouncement,
 } from './labels.js';
@@ -43,6 +43,19 @@ describe('labels', () => {
     expect(listEventLabel({ title: 'Site visit', start: new Date(2026, 11, 15, 9), end: new Date(2026, 11, 15, 10) }))
       .toBe('Event: Site visit from 09:00 to 10:00, Tuesday, December 15, 2026');
     expect(eventListLabel('Week of December 13, 2026')).toMatch(/^Events, Week of December 13, 2026\. Use Up and Down/);
+  });
+
+  it('describes long events with their days, and writes only the times that are shown', () => {
+    const at = (day: number, h = 0, m = 0, s = 0) => new Date(2027, 1, day, h, m, s);
+    const conference = { title: 'Conference', allDay: true, start: at(9), end: at(11, 23, 59, 59) };
+    const survey = { title: 'Survey', start: at(8, 14), end: at(10, 11) };
+    expect(longEventLabel(conference)).toBe('Event: Conference, all day, Tuesday, February 9, 2027 to Thursday, February 11, 2027');
+    expect(longEventLabel({ ...conference, end: at(9, 23, 59, 59) })).toBe('Event: Conference, all day, Tuesday, February 9, 2027');
+    expect(longEventLabel(survey)).toBe('Event: Survey from Monday, February 8, 2027, 14:00 to Wednesday, February 10, 2027, 11:00');
+    expect(longEventTimes(survey, { continuesBefore: false, continuesAfter: false })).toEqual({ start: '14:00', end: 'until Wed 11:00' });
+    expect(longEventTimes(survey, { continuesBefore: true, continuesAfter: true })).toEqual({ start: '', end: '' });
+    expect(longEventTimes(conference, { continuesBefore: false, continuesAfter: false })).toEqual({ start: '', end: '' });
+    expect(longEventsLabel(1)).toMatch(/^1 all-day or long event\. Use the arrow keys/);
   });
 
   it('explains how to use each grid', () => {

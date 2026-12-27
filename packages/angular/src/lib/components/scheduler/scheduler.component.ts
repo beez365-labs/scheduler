@@ -551,7 +551,9 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       const content = host.querySelector('.scheduler-content');
       const event = Array.from(content?.querySelectorAll<HTMLElement>('[data-event-id]') ?? [])
         .find(element => element.dataset['eventId'] === id);
-      (event ?? content?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"], [data-event-id][tabindex="0"]'))?.focus();
+      (event
+        ?? content?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+        ?? content?.querySelector<HTMLElement>('[data-event-id][tabindex="0"]'))?.focus();
     });
   }
 

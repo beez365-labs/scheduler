@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { dateKey, parseDateKey } from '@beez365/scheduler-core';
-import { eventKeyScenarios, listNavigationScenarios, monthNavigationScenarios, timelineNavigationScenarios } from '@beez365/scheduler-core/testing';
+import { barNavigationScenarios, eventKeyScenarios, listNavigationScenarios, monthNavigationScenarios, timelineNavigationScenarios } from '@beez365/scheduler-core/testing';
 import { CalendarViewComponent } from './calendar-view/calendar-view.component';
 import { SchedulerComponent } from './scheduler/scheduler.component';
 import { TimelineViewComponent } from './timeline-view/timeline-view.component';
@@ -131,6 +131,27 @@ describe('Shared scenarios: list view keyboard navigation', () => {
 
       expect((document.activeElement as HTMLElement).dataset['eventId']).toBe(`event-${s.expected}`);
       const stops = fixture.nativeElement.querySelectorAll('.event-list [tabindex="0"]');
+      expect(stops.length).toBe(1);
+      expect(stops[0]).toBe(document.activeElement);
+    });
+  }
+});
+
+describe('Shared scenarios: long events keyboard navigation', () => {
+  for (const s of barNavigationScenarios) {
+    it(s.name, async () => {
+      await TestBed.configureTestingModule({ imports: [TimelineViewComponent] }).compileComponents();
+      const fixture = TestBed.createComponent(TimelineViewComponent);
+      fixture.componentRef.setInput('currentDate', EVENT.start);
+      fixture.componentRef.setInput('events', Array.from({ length: s.count }, (_, i) => ({ ...EVENT, id: `event-${i}`, allDay: true })));
+      fixture.detectChanges();
+
+      (fixture.nativeElement.querySelector(`[data-event-id="event-${s.focused}"]`) as HTMLElement).focus();
+      fixture.detectChanges();
+      press(fixture, s.key);
+
+      expect((document.activeElement as HTMLElement).dataset['eventId']).toBe(`event-${s.expected}`);
+      const stops = fixture.nativeElement.querySelectorAll('.long-events [tabindex="0"]');
       expect(stops.length).toBe(1);
       expect(stops[0]).toBe(document.activeElement);
     });
