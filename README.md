@@ -9,9 +9,9 @@ One framework-free core holds the logic; thin Angular and React packages render 
 
 | Package | For | Status |
 |---|---|---|
-| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, 0.3.1 |
-| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, 0.3.1 |
-| `@beez365/scheduler-react` | React, no UI kit needed | Planned |
+| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, 0.3.0 |
+| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, 0.3.0 |
+| `@beez365/scheduler-react` | React 19, no UI kit needed | Being built, not on npm yet |
 
 All three packages share one version number. Until 1.0 the public API may still change; see the [roadmap](docs/planning/PROJECT_ROADMAP.md).
 
@@ -33,7 +33,7 @@ scheduler/
 ├── packages/
 │   ├── core/            @beez365/scheduler-core      (TypeScript, Vitest)
 │   ├── angular/         @beez365/scheduler-angular   (ng-packagr, Karma)
-│   └── react/           @beez365/scheduler-react     (planned)
+│   └── react/           @beez365/scheduler-react     (TypeScript, Vitest in Chrome)
 ├── demos/
 │   └── angular/         Angular demo app
 ├── docs/                architecture, decisions, planning, testing
@@ -186,17 +186,23 @@ The library's own guide is in [packages/angular/README.md](packages/angular/READ
 
 ## React
 
-`packages/react` is planned for stage 5 of the [roadmap](docs/planning/PROJECT_ROADMAP.md), after the core is extracted and the Angular version has passed testing. It will need no UI kit either, and offer the same API as Angular, with `on…` callbacks in place of outputs: `onEventCreate` for `(eventCreate)`, and so on.
+`packages/react` is being built: stage 5 of the [roadmap](docs/planning/PROJECT_ROADMAP.md). It has no views yet. It will need no UI kit either, and offer the same API as Angular, with `on…` callbacks in place of outputs: `onEventCreate` for `(eventCreate)`, and so on.
 
-Its commands will follow the same pattern: `build:react`, `test:react`, `build:react-demo` and `start:react-demo`.
+| Command | What it does |
+|---|---|
+| `npm run build:react` | Build the library into `packages/react/dist` (build the core first) |
+| `npm run typecheck:react` | Check the types, tests included |
+| `npm run test:react` | Run the tests in Chrome. Set `CHROME_BIN` if Chrome is in an unusual place |
+
+The React demo comes later.
 
 ## All packages at once
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Build the core, the Angular library and the Angular demo |
+| `npm run build` | Build the core, the Angular and React libraries and the Angular demo |
 | `npm start` | Run the Angular demo (the same as `start:angular-demo`) |
-| `npm test` | Run the core and the Angular tests |
+| `npm test` | Run the core, Angular and React tests |
 
 CI runs a separate job for each package on every pull request: see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
