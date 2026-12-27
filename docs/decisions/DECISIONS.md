@@ -30,6 +30,12 @@ Decisions that shape the project, newest last. Each records what was decided, wh
 | 24 | Dec 2026 | A launch article on beez365.com | Accepted |
 | 25 | Dec 2026 | The demo describes the product, not the tools used to build it | Accepted |
 | 26 | Dec 2026 | The public repository starts fresh, without the earlier history | Accepted |
+| 27 | Dec 2026 | The React version uses no headless library either | Accepted |
+| 28 | Dec 2026 | The React package is built with the TypeScript compiler and tested in a real browser | Accepted |
+| 29 | Dec 2026 | The same names in both versions; Angular gets the missing ones | Accepted |
+| 30 | Dec 2026 | One click opens an event | Accepted |
+| 31 | Dec 2026 | `dateSelect` tells the app what was chosen, and opens nothing | Accepted |
+| 32 | Dec 2026 | The React dialog waits for the app when saving | Accepted |
 
 ## 1. Build on PrimeNG, as standalone Angular components
 
@@ -192,3 +198,39 @@ Decision 17's rules stay: components use only `--beez-scheduler-*` variables (ch
 **Why.** The public repository should hold only what a user or contributor needs, the same way Combspec started. Replaces decision 6.
 **Cost.** Pull request numbers mentioned in older notes no longer resolve, so they were removed. The story of how the scheduler was built is told in the launch article instead (decision 24).
 
+
+## 27. The React version uses no headless library either
+
+**Decision.** `@beez365/scheduler-react` builds its dialog, tooltip and messages itself, with the browser's native `<dialog>`, as the Angular version does. It depends only on the core. This changes the part of decision 18 that expected a headless React library.
+**Why.** The scheduler needs a dialog, a tooltip, messages and ordinary form fields, and no menu. Base UI and Radix (both MIT) were compared: for one dialog and one tooltip they add about 9 and 33 packages for every user. Without them, both versions behave alike and an app with its own UI kit gets no second set of controls.
+**Cost.** The tooltip and the messages are our own code to test. If a menu or select box is needed later, Base UI is looked at first.
+
+## 28. The React package is built with the TypeScript compiler and tested in a real browser
+
+**Decision.** The package is built with `tsc`, like the core, instead of Vite library mode. Its tests run in Chrome with Vitest and Playwright. Vite is used for the demo.
+**Why.** One tool fewer in the build. Focus and the native `<dialog>` can't be trusted in a simulated browser, and the Angular tests already run in Chrome.
+**Cost.** Playwright has the Apache 2.0 licence. It is only used to test, and is not part of any published package.
+
+## 29. The same names in both versions; Angular gets the missing ones
+
+**Decision.** React uses the names in the [package architecture](../architecture/PACKAGE_ARCHITECTURE.md#one-api-two-frameworks). Angular gets `view`, `currentDate` and `options`, which were designed but not built. Its `config` keeps working until 1.0, as the old name of `options`.
+**Why.** One documentation for both, as the architecture promised.
+**Cost.** Two names for one input in Angular until 1.0. Two differences stay: React's events and controlled values belong to the app, in the usual React way, while the Angular scheduler keeps its own copy.
+
+## 30. One click opens an event
+
+**Decision.** In both versions, one click on an event opens it. Before, it took a double-click.
+**Why.** People expect it, the testing checklist already said so, and a double tap is hard on a phone or tablet.
+**Cost.** A change in behaviour for people who use the Angular version, listed in the changelog.
+
+## 31. `dateSelect` tells the app what was chosen, and opens nothing
+
+**Decision.** A click on a day or time, or Space, sends `dateSelect` (`onDateSelect` in React). It opens no dialog. `selectable` switches it on or off.
+**Why.** The output was declared but never fired. With it, an app can use its own form and keep the scheduler as the calendar.
+**Cost.** An Angular app that already listens to it starts to hear something.
+
+## 32. The React dialog waits for the app when saving
+
+**Decision.** The React app can answer a create, update or delete later, for example after its server has answered. The dialog stays open until then, and shows the error if there is one. An app that answers nothing sees no difference.
+**Why.** If saving fails, nothing the user typed is lost.
+**Cost.** A difference from Angular, whose outputs can't be answered.

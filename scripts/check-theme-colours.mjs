@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const roots = ['packages/angular/src/lib'];
+const roots = ['packages/angular/src/lib', 'packages/react/src'];
 const colour = /#[0-9a-f]{3}(?:[0-9a-f]{3})?\b|\brgba?\(|\bhsla?\(|:\s*(?:white|black)\b/i;
 const problems = [];
 
@@ -13,7 +13,7 @@ function walk(dir) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
       walk(path);
-    } else if (/\.(ts|scss|css|html)$/.test(name) && !name.endsWith('.spec.ts')) {
+    } else if (/\.(tsx?|scss|css|html)$/.test(name) && !/\.spec\.tsx?$/.test(name)) {
       readFileSync(path, 'utf8').split('\n').forEach((line, i) => {
         // Skip comments that only describe colours, and lines that opt out.
         if (line.includes('theme-check: allow') || /^\s*(\/\/|\*|\/\*)/.test(line)) return;

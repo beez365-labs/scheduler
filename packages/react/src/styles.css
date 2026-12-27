@@ -1,0 +1,11 @@
+/*
+ * @beez365/scheduler-react: component styles. Every class name starts with
+ * `beez-scheduler`, so it can't mix with the app's own. Colours come only from
+ * the --beez-scheduler-* theme variables (decision 17, checked in CI).
+ */
+.beez-scheduler {
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--beez-scheduler-surface);
+  color: var(--beez-scheduler-text);
+}

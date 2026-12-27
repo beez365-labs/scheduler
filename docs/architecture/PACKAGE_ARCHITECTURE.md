@@ -1,6 +1,6 @@
 # Package architecture: one core, two frameworks
 
-*Status: **approved** 15 December 2026. Theming has since moved on: decisions 19 and 20 replace the theming parts below where they differ. P2 is approved on condition that drag and drop is built before 1.0.*
+*Status: **approved** 15 December 2026. Theming has since moved on: decisions 19 and 20 replace the theming parts below where they differ. Decisions 27 to 32 set the design of the React version. P2 is approved on condition that drag and drop is built before 1.0.*
 
 The scheduler is moving from a single Angular library to three packages: a framework-free core with the scheduling logic, and thin Angular and React layers that render it. This document sets the design. The [decision log](../decisions/DECISIONS.md) records why.
 
@@ -17,7 +17,7 @@ The scheduler is moving from a single Angular library to three packages: a frame
 flowchart BT
   core["<b>@beez365/scheduler-core</b><br/>plain TypeScript, no dependencies<br/>dates · grids · navigation · layout · labels"]
   ng["<b>@beez365/scheduler-angular</b><br/>Angular 22, Angular Aria, CDK<br/>&lt;beez-scheduler&gt;"]
-  react["<b>@beez365/scheduler-react</b><br/>React, headless library<br/>&lt;Scheduler /&gt;"]
+  react["<b>@beez365/scheduler-react</b><br/>React, no UI kit<br/>&lt;Scheduler /&gt;"]
   ngapp["Angular apps"]
   reactapp["React apps"]
   ng --> core
@@ -30,7 +30,7 @@ flowchart BT
 |---|---|---|---|
 | `@beez365/scheduler-core` | Logic only: no DOM, no framework | Nothing (browser `Date` and `Intl`) | TypeScript compiler, Vitest |
 | `@beez365/scheduler-angular` | Angular components, services and the dialogs | core, Angular, Angular Aria, CDK | ng-packagr, Karma (as today) |
-| `@beez365/scheduler-react` | React components, hooks and the dialogs | core, React, a headless library (chosen at stage 5) | Vite library mode, Vitest and React Testing Library |
+| `@beez365/scheduler-react` | React components and the dialogs | core, React | TypeScript compiler, Vitest in Chrome |
 
 Developers install one package, Angular or React; the core comes with it as a normal dependency.
 
@@ -70,7 +70,7 @@ The rule: **if it computes something, it goes in the core; if it touches the DOM
 | Scheduler state | A reducer: view, current date, previous, next, today, go to date | Holds the state: a service or signals in Angular, `useReducer` in React |
 | Validation | Event rules: title required, end after start, all-day handling | Shows the errors in the dialog |
 | Accessibility text | Every label and announcement, as strings | Live region in the DOM, ARIA attributes |
-| Dialogs, toasts, toolbar, buttons | – | Built in each package on headless, accessible behaviour: Angular Aria and the CDK in Angular, a headless library in React (decision 18) |
+| Dialogs, toasts, toolbar, buttons | – | Built in each package on accessible behaviour that exists: the CDK in Angular, the browser's own `<dialog>` in both (decisions 18 and 27) |
 | Styles and theme | One shared stylesheet: class names and the `--beez-scheduler-*` variables, which follow the PrimeNG or PrimeReact theme (see [Theming](#theming)) | Uses only those variables; PrimeNG and PrimeReact parts follow the theme themselves |
 
 The core is **pure functions plus one reducer**. It holds no state and starts no timers, so the same inputs always give the same outputs, and its tests need no browser.

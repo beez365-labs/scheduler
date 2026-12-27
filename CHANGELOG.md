@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `packages/react`, the empty start of `@beez365/scheduler-react`: build, tests in Chrome and a CI job. It is marked private, so it can't be published yet
 - The release attaches `scheduler-demo-<version>.zip`, the demo built to work under any path, with a `version.json`; beez365.com serves it at `/tools/scheduler/demo/` (`npm run bundle:demo`)
 
 ### Fixed
