@@ -1,3 +1,4 @@
+import { eventChangeMessage } from '@beez365/scheduler-core';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { 
@@ -301,20 +302,20 @@ export class NotificationService {
     switch (successType) {
       case SuccessType.EVENT_CREATED:
         return {
-          message: 'Event Created Successfully',
-          detail: context?.eventId ? `Event "${context.eventId}" has been created` : 'Your new event has been added to the calendar'
+          message: eventChangeMessage('created', '').summary,
+          detail: context?.eventId ? eventChangeMessage('created', context.eventId).detail : 'Your new event has been added to the calendar'
         };
       
       case SuccessType.EVENT_UPDATED:
         return {
-          message: 'Event Updated Successfully',
-          detail: context?.eventId ? `Event "${context.eventId}" has been updated` : 'Your event changes have been saved'
+          message: eventChangeMessage('updated', '').summary,
+          detail: context?.eventId ? eventChangeMessage('updated', context.eventId).detail : 'Your event changes have been saved'
         };
       
       case SuccessType.EVENT_DELETED:
         return {
-          message: 'Event Deleted Successfully',
-          detail: context?.eventId ? `Event "${context.eventId}" has been removed` : 'The event has been removed from your calendar'
+          message: eventChangeMessage('deleted', '').summary,
+          detail: context?.eventId ? eventChangeMessage('deleted', context.eventId).detail : 'The event has been removed from your calendar'
         };
       
       case SuccessType.EVENTS_IMPORTED:

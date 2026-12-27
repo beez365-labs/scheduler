@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDateKey } from './dates.js';
 import {
-  dayLabel, eventChangeAnnouncement, eventCountLabel, eventLabel, eventListLabel, listEventLabel, formatHourLabel, formatSlotTime,
+  dayLabel, eventChangeAnnouncement, eventChangeMessage, eventCountLabel, eventLabel, eventListLabel, listEventLabel, formatHourLabel, formatSlotTime,
   formatTime24, monthGridLabel, selectionAnnouncement, showingAnnouncement, slotLabel, slotSelectionAnnouncement, timelineGridLabel,
   validationAnnouncement,
 } from './labels.js';
@@ -54,6 +54,7 @@ describe('labels', () => {
   it('writes announcements', () => {
     expect(showingAnnouncement('January 2027')).toBe('Showing January 2027');
     expect(selectionAnnouncement('Tuesday, December 15, 2026', 0)).toBe('Selected Tuesday, December 15, 2026, no events');
+    expect(eventChangeMessage('deleted', 'Site visit')).toEqual({ summary: 'Event Deleted Successfully', detail: 'Event "Site visit" has been removed' });
     expect(slotSelectionAnnouncement(day, 14 * 60 + 30)).toBe('Selected Tuesday, December 15, 2026, 2:30 PM');
     expect(eventChangeAnnouncement('created', 'Site visit', day)).toBe('Event "Site visit" created on Tuesday, December 15, 2026');
     expect(eventChangeAnnouncement('deleted', 'Site visit')).toBe('Event "Site visit" deleted');

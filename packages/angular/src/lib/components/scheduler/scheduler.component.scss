@@ -202,34 +202,6 @@ app-timeline-view {
   }
 }
 
-.create-event-area {
-  margin-top: 0.75rem;
-  padding: 1rem;
-  background: var(--beez-scheduler-primary-soft);
-  border: 2px dashed var(--beez-scheduler-primary);
-  border-radius: 8px;
-  cursor: pointer;
-  text-align: center;
-  color: var(--beez-scheduler-primary);
-  font-weight: 500;
-  transition: all 0.2s ease;
-  
-  &:hover {
-    background: var(--beez-scheduler-primary-soft);
-    border-color: var(--beez-scheduler-primary-hover);
-    color: var(--beez-scheduler-primary-hover);
-  }
-  
-  i {
-    margin-right: 0.5rem;
-    font-size: 1.1rem;
-  }
-  
-  span {
-    font-size: 0.9rem;
-  }
-}
-
 .event-list {
   flex: 1;
   overflow-y: auto;
