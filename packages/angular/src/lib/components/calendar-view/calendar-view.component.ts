@@ -21,9 +21,13 @@ export interface CalendarDay {
   standalone: true,
   imports: [],
   template: `
-    <div class="calendar-view">
-      <div class="calendar-header">
-        <div class="day-names" role="row">
+    <div class="calendar-view"
+      role="grid"
+      [attr.aria-label]="getCalendarAriaLabel()"
+      [attr.aria-rowcount]="calendarWeeks.length + 1"
+      [attr.aria-colcount]="7">
+      <div class="calendar-header" role="rowgroup">
+        <div class="day-names" role="row" aria-rowindex="1">
           @for (day of dayNames; track day) {
             <div
               class="day-name"
@@ -32,17 +36,14 @@ export interface CalendarDay {
         </div>
       </div>
       <div class="calendar-grid"
-        role="grid"
-        [attr.aria-label]="getCalendarAriaLabel()"
-        [attr.aria-rowcount]="calendarWeeks.length"
-        [attr.aria-colcount]="7"
+        role="rowgroup"
         (keydown)="onGridKeyDown($event)"
         #grid>
         @for (week of calendarWeeks; track trackByWeek(weekIndex, week); let weekIndex = $index) {
           <div
             class="week-row"
             role="row"
-            [attr.aria-rowindex]="weekIndex + 1">
+            [attr.aria-rowindex]="weekIndex + 2">
             @for (day of week; track trackByDay(dayIndex, day); let dayIndex = $index) {
               <div
                 class="day-cell"
@@ -55,10 +56,10 @@ export interface CalendarDay {
                 [attr.aria-current]="day.isToday ? 'date' : null"
                 [attr.tabindex]="isFocusTarget(day) ? 0 : -1"
                 [attr.data-date]="dateKey(day.date)"
-                [attr.aria-rowindex]="weekIndex + 1"
+                [attr.aria-rowindex]="weekIndex + 2"
                 [attr.aria-colindex]="dayIndex + 1"
                 (focusin)="onCellFocus(day)"
-                (click)="onDayClick(day)"
+                (click)="onDayClick(day, $event)"
                 (dblclick)="onDayDoubleClick(day, $event)">
                 <div class="day-number">{{ day.date.getDate() }}</div>
                 <div class="day-events"
@@ -106,11 +107,12 @@ export interface CalendarDay {
 
     .day-names {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
     }
 
     .day-name {
-      padding: 0.75rem;
+      padding: 0.75rem 0.25rem;
+      overflow: hidden;
       text-align: center;
       font-weight: 600;
       color: var(--beez-scheduler-text-muted);
@@ -130,7 +132,7 @@ export interface CalendarDay {
     .week-row {
       flex: 1 0 auto;
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       min-height: 120px;
     }
 
@@ -259,6 +261,8 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
   /** An event was clicked, or opened with Enter or Space. */
   @Output() eventClick = new EventEmitter<SchedulerEvent>();
   @Output() dayDoubleClick = new EventEmitter<{ date: Date; events: SchedulerEvent[] }>();
+  /** A day was chosen: one click, or Space. */
+  @Output() daySelect = new EventEmitter<Date>();
   @Output() eventDoubleClick = new EventEmitter<SchedulerEvent>();
   /**
    * Emitted when keyboard navigation moves focus to a date in another month.
@@ -418,11 +422,16 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
     }
   }
 
-  onDayClick(day: CalendarDay): void {
+  onDayClick(day: CalendarDay, mouseEvent?: MouseEvent): void {
     this.focusedDate = startOfDay(day.date);
     this.selectedDate = new Date(day.date);
 
     this.announcementService.announce(selectionAnnouncement(this.getDayAriaLabel(day), day.events.length));
+
+    // The second click of a double-click is not another choice.
+    if (!mouseEvent || mouseEvent.detail <= 1) {
+      this.daySelect.emit(new Date(day.date));
+    }
 
     this.cdr.markForCheck();
   }

@@ -65,9 +65,11 @@
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--beez-scheduler-border);
   background: var(--beez-scheduler-surface-muted);
+  container: beez-toolbar / inline-size;
 }
 
 .toolbar-start {
+  flex-grow: 1; // the views and "Add event" stay together on the right
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -117,6 +119,15 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+// A narrow scheduler, such as on a phone: "Today" and "Add event" on one row, the views below.
+@container beez-toolbar (max-width: 520px) {
+  .toolbar-views {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
 }
 
 // Content Styles

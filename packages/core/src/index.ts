@@ -14,6 +14,7 @@ export * from './month-grid.js';
 export * from './timeline.js';
 export * from './navigation.js';
 export * from './period.js';
+export * from './selection.js';
 export * from './layout.js';
 export * from './validation.js';
 export * from './labels.js';

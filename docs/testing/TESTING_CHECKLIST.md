@@ -24,7 +24,7 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 - [ ] Month shows every week. In a short window the area scrolls to the last week; in a tall one the rows stretch
 - [ ] Week and day: the hours scroll inside and the navigation stays visible
 - [ ] Resizing the window, or opening and closing the drawer, refits every view
-- [ ] Narrow window (about 400px): the toolbar wraps and nothing overlaps
+- [ ] Narrow window (about 400px): "Today" and "Add event" are on one row with the views below, nothing overlaps, and each weekday name is above its days
 
 ### Colour modes
 - [ ] Light, Dark and Device all work; Device follows the system setting
@@ -33,7 +33,7 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 
 ### Month view
 - [ ] Today is highlighted; Previous, Next and Today move by a month
-- [ ] Double-click a day: the dialog opens for that day
+- [ ] Double-click a day: the dialog opens for that day; the "Add event" button uses the day that is chosen
 - [ ] Click an event: it opens for editing (the same in week, day and list; on a phone or tablet, tap it)
 
 ### Week and day views
@@ -44,7 +44,7 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 
 ### List view
 - [ ] Events for the period are listed in time order; with none, "No events this week" shows
-- [ ] Double-click the dashed area: the dialog opens
+- [ ] Double-click the dashed area, or use "Add event": the dialog opens
 
 ### Event dialog
 - [ ] Create, edit and delete each work, and the view updates straight away
@@ -64,7 +64,7 @@ Note a problem as a GitHub issue with the browser, window size and colour mode, 
 - [ ] On an event, in every view: Enter and Space open it; in month, week and day, Escape goes back to its day or time
 - [ ] List: Up, Down, Home and End move between events
 - [ ] Month: arrows, Home/End and Page Up/Down move the focus; Enter adds an event; Space selects a day
-- [ ] Week and day: arrows move between slots; Enter adds an event
+- [ ] Week and day: arrows move between slots; Enter adds an event; Space selects a time
 - [ ] Every toolbar button and dialog control works without a mouse
 
 ### Screen reader (VoiceOver on Mac, at least once)

@@ -34,7 +34,12 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
           #slotsGrid>
           @for (slot of timeSlots; track trackBySlot($index, slot); let slotIndex = $index) {
             <div class="time-slot" role="row">
-              <div class="time-label" role="rowheader" [attr.aria-label]="getSlotTimeLabel(slot.time)">{{ slot.label }}</div>
+              <div class="time-label" role="rowheader" [attr.aria-label]="getSlotTimeLabel(slot.time)">
+                {{ slot.label }}
+                @if (!slot.label) {
+                  <span class="visually-hidden">{{ getSlotTimeLabel(slot.time) }}</span>
+                }
+              </div>
               <div class="slot-row" role="presentation">
                 @for (day of days; track trackByDay($index, day)) {
                   <div
@@ -46,6 +51,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                     (focusin)="onSlotFocus(day.date, slotIndex)"
                     [class.business-hour]="isBusinessHour(day.date, slot.time)"
                     [class.current-time]="isCurrentTime(day.date, slot.time)"
+                    (click)="onSlotClick(day.date, slot.time, $event)"
                     (dblclick)="onSlotDoubleClick(day.date, slot.time)">
                     @for (event of getEventsStartingInSlot(day.date, slot.time); track trackByEvent($index, event)) {
                       <div
@@ -187,9 +193,14 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
       min-height: 20px; /* Ensure consistent height even when empty */
     }
 
-    .time-label:empty {
-      /* Style for 30-minute slots without labels */
-      background: transparent;
+    /* The half hours have no visible label, only one for screen readers */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     .slot-row {
@@ -308,6 +319,7 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   /** Highlighted hours; `days` are the days of the week that have them (Monday to Friday by default). */
   @Input() businessHours: { start: string; end: string; days?: readonly number[] } = { start: '09:00', end: '17:00' };
 
+  /** A time was chosen: one click, or Space. */
   @Output() slotClick = new EventEmitter<{ date: Date; time: string }>();
   @Output() slotDoubleClick = new EventEmitter<{ date: Date; time: string }>();
   /** An event was clicked, or opened with Enter or Space. */
@@ -410,7 +422,7 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   /**
    * Keyboard handling for the time grid: Up/Down move by slot, Left/Right by day,
    * Home/End to the first or last day shown, Ctrl+Home/End to the first or last slot,
-   * Page Up/Down to the previous or next week (or day), and Enter adds an event.
+   * Page Up/Down to the previous or next week (or day), Enter adds an event, and Space selects.
    */
   onGridKeyDown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null;
@@ -420,7 +432,13 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
 
     if (event.key === 'Enter') {
       event.preventDefault();
-      this.onSlotDoubleClick(new Date(this.focusedDate), this.timeSlots[this.focusedSlotIndex].time);
+      this.onSlotDoubleClick(new Date(this.focusedDate), this.focusedTime);
+      return;
+    }
+
+    if (event.key === ' ') {
+      event.preventDefault();
+      this.onSlotClick(new Date(this.focusedDate), this.focusedTime);
       return;
     }
 
@@ -434,6 +452,11 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
     }
     event.preventDefault();
     this.moveFocusTo(move.date, move.slotIndex, move.periodChanged);
+  }
+
+  /** The time of the slot in the Tab order, as `HH:mm`. */
+  get focusedTime(): string {
+    return this.timeSlots[this.focusedSlotIndex].time;
   }
 
   private moveFocusTo(date: Date, slotIndex: number, periodChanged: boolean): void {
@@ -595,7 +618,11 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
     return formatWeekdayShort(date);
   }
 
-  onSlotClick(date: Date, time: string): void {
+  onSlotClick(date: Date, time: string, mouseEvent?: MouseEvent): void {
+    // The second click of a double-click is not another choice.
+    if (mouseEvent && mouseEvent.detail > 1) {
+      return;
+    }
     this.slotClick.emit({ date, time });
   }
 

@@ -19,6 +19,9 @@ export interface SchedulerConfig {
   firstDayOfWeek: WeekStart;
 }
 
+/** The `options` input. `height`, `editable` and `selectable` are inputs of their own. */
+export type SchedulerOptions = Pick<SchedulerConfig, 'defaultEventDuration' | 'firstDayOfWeek' | 'businessHours'>;
+
 /** The scheduler's views. */
 export type ViewType = SchedulerView;
 
