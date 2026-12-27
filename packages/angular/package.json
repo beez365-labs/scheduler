@@ -1,6 +1,6 @@
 {
   "name": "@beez365/scheduler-angular",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Scheduler component for Angular 22: month, week, day and list views, keyboard navigation, light and dark themes, no UI kit needed",
   "keywords": [
     "angular",
@@ -31,7 +31,7 @@
     "@angular/platform-browser": "^22.0.0"
   },
   "dependencies": {
-    "@beez365/scheduler-core": "0.3.0",
+    "@beez365/scheduler-core": "0.3.1",
     "tslib": "^2.3.0"
   },
   "engines": {

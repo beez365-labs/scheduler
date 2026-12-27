@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-27
+
+Corrects the npm pages. The scheduler itself works as in 0.3.0.
+
 ### Added
 - The release attaches `scheduler-demo-<version>.zip`, the demo built to work under any path, with a `version.json`; beez365.com serves it at `/tools/scheduler/demo/` (`npm run bundle:demo`)
 
