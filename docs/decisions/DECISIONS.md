@@ -39,6 +39,7 @@ Decisions that shape the project, newest last. Each records what was decided, wh
 | 33 | Dec 2026 | Tab goes from a day or time to its events | Accepted |
 | 34 | Dec 2026 | Long events are bars above the hours | Accepted |
 | 35 | Dec 2026 | `mantle.css` follows Mantle UI 10 | Accepted |
+| 36 | Dec 2026 | How drag and drop works | Accepted |
 
 ## 1. Build on PrimeNG, as standalone Angular components
 
@@ -255,3 +256,15 @@ Decision 17's rules stay: components use only `--beez-scheduler-*` variables (ch
 **Decision.** The optional file that decision 20 called `primereact.css` is `mantle.css`: `@beez365/scheduler-core/mappings/mantle.css`, for Mantle UI 10. It uses `:root`, so it wins over the scheduler's own theme wherever that is in the page.
 **Why.** Mantle UI is what we test with. The names it uses are in all 58 themes of Mantle UI 10.15.2. Some of those colours are see-through, and some dark themes don't say that they are dark, so the file mixes colours instead of choosing a light or a dark value.
 **Cost.** The contrast is that of the theme. Normal text is above WCAG AA (4.5:1) in all 58. Grey text, and the main colour used as text or behind text, are below it in some themes, as they are in Mantle UI itself.
+
+## 36. How drag and drop works
+
+**Decision.** In both versions, for release 0.5.0:
+- **Mouse:** drag an event to another day or time, pull its edge to make it longer or shorter, and drag over empty times or days to add one. Steps of 15 minutes; an app can choose others. Escape stops.
+- **Keyboard:** M on an event starts moving it, the arrow keys move it, Shift with Up or Down changes its length, Enter saves and Escape stops. Screen readers hear every new time.
+- **Touch:** a finger scrolls. People tap an event and change it in the dialog, which is also the way without dragging that WCAG 2.2 asks for (2.5.7).
+- **The app decides.** `eventUpdate` also comes after a move, so an app that saves there needs no change. `eventDrop` and `eventResize` come back (decision 14) and say what was moved, and from where. `allowChange` can refuse a place, one event can be locked, and `dragging: false` turns it off. The message after a move has "Undo".
+- **What a movement means is in the core,** with no drag-and-drop library. An event keeps its length in real time and its start by the clock, also when the clocks change. A whole-day event moves by days of the calendar.
+
+**Why.** Both versions behave the same, and nobody needs a mouse to plan.
+**Cost.** The mouse and scrolling code is ours to write and test in both versions. Not in 0.5.0: dragging between whole-day events and the hours, to a week that isn't shown, several events at once, or from outside the calendar.
