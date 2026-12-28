@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject } from '@angular/core';
+import { BeezButtonComponent } from './button.component';
 import { BeezIconComponent, BeezIconName } from './icon.component';
 import { SchedulerToastService, ToastSeverity } from './toast.service';
 
@@ -16,14 +17,16 @@ const ICON: Record<ToastSeverity, BeezIconName> = {
 @Component({
   selector: 'beez-scheduler-toasts',
   standalone: true,
-  imports: [BeezIconComponent],
+  imports: [BeezButtonComponent, BeezIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   host: { class: 'beez-toasts' },
   template: `
     @if (service.showBuiltIn()) {
       @for (toast of service.toasts(); track toast.id) {
-        <div class="beez-toast" [class]="'beez-toast beez-toast--' + toast.severity">
+        <div class="beez-toast" [class]="'beez-toast beez-toast--' + toast.severity"
+          (mouseenter)="service.hold(toast.id)" (mouseleave)="service.release(toast.id)"
+          (focusin)="service.hold(toast.id)" (focusout)="service.release(toast.id)">
           <beez-icon class="beez-toast__icon" [name]="icon[toast.severity]" />
           <div class="beez-toast__text">
             <div class="beez-toast__summary">{{ toast.summary }}</div>
@@ -31,6 +34,9 @@ const ICON: Record<ToastSeverity, BeezIconName> = {
               <div class="beez-toast__detail">{{ toast.detail }}</div>
             }
           </div>
+          @if (toast.action; as action) {
+            <button beezButton size="small" (click)="service.dismiss(toast.id); action.action()">{{ action.label }}</button>
+          }
           <button type="button" class="beez-toast__close" (click)="service.dismiss(toast.id)" aria-label="Dismiss message">
             <beez-icon name="close" />
           </button>

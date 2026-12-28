@@ -14,7 +14,8 @@
 
   <!-- Inline success, info and warning messages (errors use the box above) -->
   @if (currentNotice && isInlineDisplayMode) {
-    <div class="inline-notice" [class]="'inline-notice inline-notice--' + currentNotice.type">
+    <div class="inline-notice" [class]="'inline-notice inline-notice--' + currentNotice.type"
+      (mouseenter)="holdNotice()" (mouseleave)="releaseNotice()" (focusin)="holdNotice()" (focusout)="releaseNotice()">
       <beez-icon class="inline-notice__icon"
         [name]="currentNotice.type === 'success' ? 'check-circle' : currentNotice.type === 'warning' ? 'warning' : 'info'" />
       <div class="inline-notice__text">
@@ -23,6 +24,9 @@
           <div class="inline-notice__detail">{{ currentNotice.detail }}</div>
         }
       </div>
+      @for (action of currentNotice.actions; track action.label) {
+        <button beezButton size="small" (click)="action.action()">{{ action.label }}</button>
+      }
       <button type="button" class="inline-notice__close" (click)="dismissNotice()" aria-label="Dismiss message">
         <beez-icon name="close" />
       </button>
@@ -91,6 +95,8 @@
         <app-calendar-view
           [currentDate]="currentDate"
           [events]="schedulerEvents"
+          [moving]="moving"
+          [canMove]="canMove"
           [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
           (daySelect)="onDaySelect($event)"
           (dayDoubleClick)="onDayDoubleClickCreate($event)"
@@ -105,6 +111,8 @@
       <app-timeline-view
         [currentDate]="currentDate"
         [events]="schedulerEvents"
+        [moving]="moving"
+        [canMove]="canMove"
         viewType="week"
         [slotDuration]="30"
         [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
@@ -121,6 +129,8 @@
       <app-timeline-view
         [currentDate]="currentDate"
         [events]="schedulerEvents"
+        [moving]="moving"
+        [canMove]="canMove"
         viewType="day"
         [slotDuration]="30"
         [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
@@ -180,6 +190,7 @@
     [visible]="showEventDialog"
     [isEditMode]="isEditMode"
     [event]="selectedEvent"
+    [allowChange]="allowChange"
     [defaultEventDuration]="schedulerConfig.defaultEventDuration"
     (save)="onEventSave($event)"
     (delete)="onEventDeleteConfirm($event)"

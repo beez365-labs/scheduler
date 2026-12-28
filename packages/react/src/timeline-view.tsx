@@ -9,6 +9,7 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { onGridEventKeyDown } from './event-keys.js';
 import { LongEvents } from './long-events.js';
+import { eventClass, ghostClass, moveShortcut, type MoveState } from './moving.js';
 import type { BusinessHours, Chosen, SchedulerEvent } from './types.js';
 
 const SLOT_MINUTES = 30;
@@ -32,6 +33,7 @@ export interface TimelineViewProps {
   chosen: RefObject<Chosen | null>;
   /** An event was opened: one click, or Enter or Space. */
   onEventOpen: (event: SchedulerEvent) => void;
+  moves: MoveState;
   announce: (message: string) => void;
 }
 
@@ -45,14 +47,14 @@ function firstFocus(days: readonly Date[], businessHours: BusinessHours): Timeli
   return { date: days[0], slotIndex: slotIndexAt(hours, minutes, SLOT_MINUTES) };
 }
 
-/** Scrolls the hours just enough to show the slot, and nothing else on the page. */
-function reveal(slot: HTMLElement, body: HTMLElement): void {
-  const slotBox = slot.getBoundingClientRect();
+/** Scrolls the hours just enough to show an element, and nothing else on the page. */
+function reveal(element: HTMLElement, body: HTMLElement): void {
+  const box = element.getBoundingClientRect();
   const bodyBox = body.getBoundingClientRect();
-  if (slotBox.top < bodyBox.top) {
-    body.scrollTop -= bodyBox.top - slotBox.top;
-  } else if (slotBox.bottom > bodyBox.bottom) {
-    body.scrollTop += slotBox.bottom - bodyBox.bottom;
+  if (box.top < bodyBox.top) {
+    body.scrollTop -= bodyBox.top - box.top;
+  } else if (box.bottom > bodyBox.bottom) {
+    body.scrollTop += box.bottom - bodyBox.bottom;
   }
 }
 
@@ -61,7 +63,7 @@ function reveal(slot: HTMLElement, body: HTMLElement): void {
  * events that start in it. What the keys do comes from the core, as in Angular.
  */
 export function TimelineView({
-  view, date, events, weekStart, businessHours, onNavigate, onSlotSelect, onSlotAdd, chosen, onEventOpen, announce,
+  view, date, events, weekStart, businessHours, onNavigate, onSlotSelect, onSlotAdd, chosen, onEventOpen, moves, announce,
 }: TimelineViewProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   /** True when browser focus should move to the focused slot once it is on the page. */
@@ -92,6 +94,18 @@ export function TimelineView({
       return placements.filter(p => starting.includes(p.item));
     });
   }), [days, events]);
+
+  const { moving } = moves;
+  /** For each day, the part of the moving event that is on it. */
+  const ghosts = days.map(day => (moving ? daySegments([moving.event], day) : []));
+
+  // The new place stays in the part of the hours that is visible.
+  useLayoutEffect(() => {
+    const ghost = bodyRef.current?.querySelector<HTMLElement>('.beez-scheduler__ghost');
+    if (ghost) {
+      reveal(ghost, bodyRef.current!);
+    }
+  }, [moving]);
 
   // Open near the current time, with some earlier hours above it.
   useLayoutEffect(() => {
@@ -161,7 +175,7 @@ export function TimelineView({
           </div>
         ))}
       </div>
-      <LongEvents days={days} events={events} onEventOpen={onEventOpen} />
+      <LongEvents days={days} events={events} onEventOpen={onEventOpen} moves={moves} />
       <div className="beez-scheduler__timeline-body" ref={bodyRef}>
         <div role="grid" aria-label={timelineGridLabel(view)}>
           {SLOTS.map((slot, slotIndex) => (
@@ -191,8 +205,8 @@ export function TimelineView({
                     {starting.map(({ item: segment, column, columns }) => {
                       const event = segment.item;
                       return (
-                        <div key={event.id} className="beez-scheduler__timeline-event" role="button" tabIndex={tabIndex}
-                          data-event-id={event.id} aria-label={eventLabel(event)}
+                        <div key={event.id} className={eventClass('beez-scheduler__timeline-event', event, moves)} role="button" tabIndex={tabIndex}
+                          data-event-id={event.id} aria-keyshortcuts={moveShortcut(event, moves)} aria-label={eventLabel(event)}
                           style={{
                             ...eventBox(segment, slot.minutes, SLOT_MINUTES, { slotHeight: SLOT_HEIGHT }),
                             left: `calc(${(column / columns) * 100}% + 2px)`,
@@ -211,6 +225,12 @@ export function TimelineView({
                         </div>
                       );
                     })}
+                    {moving && itemsStartingInSlot(ghosts[dayIndex], day, slot.minutes, SLOT_MINUTES).map(segment => (
+                      <div key="ghost" className={ghostClass(moving)} aria-hidden="true"
+                        style={{ ...eventBox(segment, slot.minutes, SLOT_MINUTES, { slotHeight: SLOT_HEIGHT }) }}>
+                        {moving.refusal ?? `${formatTime24(moving.event.start)} - ${formatTime24(moving.event.end)}`}
+                      </div>
+                    ))}
                   </div>
                 );
               })}

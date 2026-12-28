@@ -1,6 +1,6 @@
 'use client';
 
-import { formatLongDate, formatSlotTime, minutesOfDay, validateEvent, type EventField } from '@beez365/scheduler-core';
+import { eventPlaceLabel, formatLongDate, formatSlotTime, minutesOfDay, validateEvent, type EventField } from '@beez365/scheduler-core';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { Button } from './button.js';
 import { Dialog } from './dialog.js';
@@ -188,6 +188,27 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
         }} />
       )}
     </>
+  );
+}
+
+/** An event that the app has locked: people can read it, and nothing else. */
+export function LockedDialog({ event, onClose }: { event: SchedulerEvent; onClose: () => void }) {
+  return (
+    <Dialog title="Event" width="450px" onClose={onClose}>
+      <div className="beez-scheduler__dialog-content">
+        <div className="beez-scheduler__summary">
+          <h3>{event.title}</h3>
+          <div><Icon name="clock" /> {eventPlaceLabel(event)}</div>
+          {event.description && <div><Icon name="edit" /> {event.description}</div>}
+        </div>
+        <p className="beez-scheduler__note">This event is locked. It can not be changed here.</p>
+      </div>
+      <footer className="beez-scheduler__dialog-footer">
+        <div className="beez-scheduler__dialog-actions">
+          <Button data-autofocus onClick={onClose}>Close</Button>
+        </div>
+      </footer>
+    </Dialog>
   );
 }
 

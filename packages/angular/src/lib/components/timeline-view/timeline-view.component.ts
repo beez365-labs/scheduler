@@ -1,6 +1,6 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, ChangeDetectorRef, AfterViewInit, AfterViewChecked, ViewChild, ElementRef } from '@angular/core';
 
-import { SchedulerEvent } from '../../models/event.model';
+import { MovingEvent, SchedulerEvent } from '../../models/event.model';
 import {
   WeekStart, dateKey, eventBox, eventKeyAction, eventLabel, formatHourLabel, formatSlotTime, formatTime24, formatWeekdayShort,
   DaySegment, LongEventBar, OverlapPlacement, daySegments, layoutLongEvents, longEventLabel, longEventTimes, longEventsLabel, nextBarFocus,
@@ -37,6 +37,8 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
             @for (bar of longEvents; track bar.item.id || $index; let index = $index) {
               <div
                 class="long-event"
+                [class.is-moving]="moving?.event?.id === bar.item.id"
+                [attr.aria-keyshortcuts]="moveShortcut(bar.item)"
                 role="button"
                 [class.continues-before]="bar.continuesBefore"
                 [class.continues-after]="bar.continuesAfter"
@@ -57,6 +59,11 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                   @if (times.end) { <span class="long-event-time">{{ times.end }}</span> }
                 }
               </div>
+            }
+            @if (moving && longGhost; as ghost) {
+              <div class="move-ghost" [class.refused]="!!moving?.refusal" aria-hidden="true"
+                [style.grid-column]="(ghost.column + 1) + ' / span ' + ghost.span"
+                [style.grid-row]="ghost.row + 1">{{ moving?.refusal ?? ghost.item.title }}</div>
             }
           </div>
         </div>
@@ -92,6 +99,8 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                       @let event = segment.item;
                       <div
                         class="event-block"
+                        [class.is-moving]="moving?.event?.id === event.id"
+                        [attr.aria-keyshortcuts]="moveShortcut(event)"
                         role="button"
                         [attr.aria-label]="getEventAriaLabel(event)"
                         [attr.tabindex]="isFocusTarget(day.date, slotIndex) ? 0 : -1"
@@ -109,6 +118,13 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                         <div class="event-time">
                           {{ formatTime(event.start) }} - {{ formatTime(event.end) }}
                         </div>
+                      </div>
+                    }
+                    @for (segment of getGhostsStartingInSlot(day.date, slot.time); track $index) {
+                      <div class="move-ghost" [class.refused]="!!moving?.refusal" aria-hidden="true"
+                        [style.height.px]="calculateEventHeight(segment)"
+                        [style.top.px]="calculateEventTop(segment, slot.time)">
+                        {{ moving?.refusal ?? formatTime(segment.item.start) + ' - ' + formatTime(segment.item.end) }}
                       </div>
                     }
                   </div>
@@ -372,6 +388,46 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
       opacity: 0.8;
     }
 
+    /* An event that moves: pale in its old place, and a frame in the new one */
+    .event-block.is-moving,
+    .long-event.is-moving {
+      opacity: 0.45;
+    }
+
+    .move-ghost {
+      box-sizing: border-box;
+      z-index: 3;
+      overflow: hidden;
+      padding: 2px 8px;
+      border: 2px solid var(--beez-scheduler-primary);
+      border-radius: 4px;
+      background: var(--beez-scheduler-primary-soft);
+      color: var(--beez-scheduler-text);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      pointer-events: none;
+    }
+
+    .move-ghost.refused {
+      border-color: var(--beez-scheduler-error);
+      border-style: dashed;
+      background: var(--beez-scheduler-error-soft);
+      color: var(--beez-scheduler-error);
+    }
+
+    .day-slot .move-ghost {
+      position: absolute;
+      left: 2px;
+      width: calc(100% - 4px);
+    }
+
+    .long-events-bars .move-ghost {
+      margin: 0 2px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .event-block:focus-visible {
       outline: 2px solid var(--beez-scheduler-focus-ring);
       outline-offset: 1px;
@@ -432,6 +488,10 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   @Input() viewType: 'week' | 'day' = 'week';
   /** The day a week starts on: 0 is Sunday, 1 is Monday. */
   @Input() firstDayOfWeek: WeekStart = 0;
+  /** The event that moves, in the place it would get. */
+  @Input() moving: MovingEvent | null = null;
+  /** The user can move events that are not locked. */
+  @Input() canMove = false;
   @Input() slotDuration: number = 30; // minutes
   /** Highlighted hours; `days` are the days of the week that have them (Monday to Friday by default). */
   @Input() businessHours: { start: string; end: string; days?: readonly number[] } = { start: '09:00', end: '17:00' };
@@ -458,6 +518,8 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   /** True when browser focus should move to the focused slot once it is rendered. */
   private pendingFocus = false;
 
+  private revealedMove: MovingEvent | null = null;
+
   /** Whole days and events of 24 hours or more, as bars above the hours. */
   longEvents: LongEventBar<SchedulerEvent>[] = [];
   /** The long event in the Tab order, when it is still shown (otherwise the first). */
@@ -479,6 +541,14 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   }
 
   ngAfterViewChecked(): void {
+    // The new place of a moving event stays in the part of the hours that is visible.
+    if (this.moving && this.moving !== this.revealedMove) {
+      this.revealedMove = this.moving;
+      const ghost = this.slotsGrid?.nativeElement.querySelector<HTMLElement>('.move-ghost');
+      if (ghost) {
+        this.revealSlot(ghost);
+      }
+    }
     // Move browser focus only after Angular has rendered the target slot.
     if (!this.pendingFocus || !this.isDayShown(this.focusedDate)) {
       return;
@@ -496,7 +566,7 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
     }
   }
 
-  /** Scrolls the timeline just enough to show the slot, without animation. */
+  /** Scrolls the timeline just enough to show a slot or a new place, without animation. */
   private revealSlot(slot: HTMLElement): void {
     const body = this.timelineBody?.nativeElement;
     if (!body) {
@@ -755,6 +825,17 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
     return itemsStartingInSlot(Array.from(this.placementsOf(date).keys()), date, this.minutesOf(time), this.slotDuration);
   }
 
+  /** The parts of the moving event's new place, drawn in the slot they start in. */
+  getGhostsStartingInSlot(date: Date, time: string): DaySegment<SchedulerEvent>[] {
+    return this.moving ? itemsStartingInSlot(daySegments([this.moving.event], date), date, this.minutesOf(time), this.slotDuration) : [];
+  }
+
+  /** The new place of a long event that moves, in the row it has now. */
+  get longGhost(): LongEventBar<SchedulerEvent> | null {
+    const bar = this.moving && layoutLongEvents([this.moving.event], this.days.map(d => d.date))[0];
+    return bar ? { ...bar, row: this.longEvents.find(other => other.item.id === bar.item.id)?.row ?? 0 } : null;
+  }
+
   calculateEventHeight(segment: DaySegment<SchedulerEvent>): number {
     return eventBox(segment, 0, this.slotDuration).height;
   }
@@ -795,7 +876,8 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   /** Keys on a focused event: Enter and Space open it, Escape goes back to its time slot. */
   onEventKeyDown(event: SchedulerEvent, keyEvent: KeyboardEvent): void {
     const action = eventKeyAction(keyEvent);
-    if (!action) {
+    // M is for the scheduler itself, which knows if the event can move.
+    if (!action || action === 'move') {
       return;
     }
     keyEvent.preventDefault();
@@ -810,6 +892,11 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   onEventDoubleClick(event: SchedulerEvent, mouseEvent: Event): void {
     mouseEvent.stopPropagation();
     this.eventDoubleClick.emit(event);
+  }
+
+  /** For screen readers: the key that moves this event. */
+  moveShortcut(event: SchedulerEvent): string | null {
+    return this.canMove && event.editable !== false ? 'M' : null;
   }
 
   formatTime(date: Date): string {

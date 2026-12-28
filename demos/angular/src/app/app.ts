@@ -533,6 +533,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         description: 'Weekly team sync meeting'
       },
       {
+        id: `${baseId}-locked`,
+        title: 'Board meeting (locked)',
+        start: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 13, 0),
+        end: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 14, 0),
+        description: 'Only the office can move it',
+        editable: false
+      },
+      {
         id: `${baseId}-2`,
         title: 'Project Review',
         start: new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), 14, 0),

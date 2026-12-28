@@ -9,9 +9,26 @@ export interface SchedulerEvent {
   borderColor?: string;
   textColor?: string;
   allDay?: boolean;
+  /** `false` locks this event: people can open it, but not move, change or delete it. */
+  editable?: boolean;
   recurring?: boolean;
   recurrencePattern?: RecurrencePattern;
   data?: any;
+}
+
+/** An event that was moved, or got another length. */
+export interface EventMove {
+  /** The event as it is now. */
+  event: SchedulerEvent;
+  /** The event as it was before. */
+  previous: SchedulerEvent;
+}
+
+/** The event that moves, in the place it would get. */
+export interface MovingEvent {
+  event: SchedulerEvent;
+  /** Why the app doesn't allow this place, or `null`. */
+  refusal: string | null;
 }
 
 export interface RecurrencePattern {

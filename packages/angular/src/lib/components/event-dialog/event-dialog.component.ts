@@ -13,7 +13,7 @@ import { AccessibilityService } from '../../services/accessibility.service';
 import { FocusManagementService } from '../../services/focus-management.service';
 import { AnnouncementService } from '../../services/announcement.service';
 import { KeyboardNavigationService } from '../../services/keyboard-navigation.service';
-import { ValidationIssue, isEventValid, roundToNearestMinutes, validateEvent, validationAnnouncement } from '@beez365/scheduler-core';
+import { ChangeAnswer, Period, ValidationIssue, changeRefusal, eventPlaceLabel, isEventValid, isSamePeriod, roundToNearestMinutes, validateEvent, validationAnnouncement } from '@beez365/scheduler-core';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
 import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../../ui';
 
@@ -30,14 +30,25 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
   template: `
     <beez-dialog
       [visible]="visible"
-      [header]="isEditMode ? 'Edit Event' : 'Create Event'"
+      [header]="isLocked ? 'Event' : isEditMode ? 'Edit Event' : 'Create Event'"
       width="550px"
       [describedBy]="validationErrors.length > 0 ? errorsId : null"
       [attr.id]="dialogId"
       (opened)="onDialogShow()"
       (closed)="onDialogHide()">
     
-      @if (eventData) {
+      @if (eventData && isLocked) {
+        <div class="event-form">
+          <div class="form-section">
+            <h4 class="section-title">{{ eventData.title }}</h4>
+            <div>{{ getPlaceLabel() }}</div>
+            @if (eventData.description) {
+              <div>{{ eventData.description }}</div>
+            }
+          </div>
+          <p class="theme-colours-note">This event is locked. It can not be changed here.</p>
+        </div>
+      } @else if (eventData) {
         <div class="event-form" #dialogContent>
           <!-- Title and Description Section -->
           <div class="form-section">
@@ -225,7 +236,7 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
       }
     
       <div beezDialogFooter class="dialog-footer">
-        @if (isEditMode) {
+        @if (isEditMode && !isLocked) {
           <button beezButton variant="danger" class="delete-button" (click)="confirmDelete()" [disabled]="isSaving || isDeleting">
             <beez-icon [name]="isDeleting ? 'spinner' : 'trash'" />
             Delete
@@ -235,12 +246,14 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
         <div class="footer-actions">
           <button beezButton variant="outlined" (click)="onClose()" [disabled]="isSaving || isDeleting">
             <beez-icon name="close" />
-            Cancel
+            {{ isLocked ? 'Close' : 'Cancel' }}
           </button>
-          <button beezButton variant="primary" (click)="onSave()" [disabled]="isSaving || isDeleting">
-            <beez-icon [name]="isSaving ? 'spinner' : 'check'" />
-            Save
-          </button>
+          @if (!isLocked) {
+            <button beezButton variant="primary" (click)="onSave()" [disabled]="isSaving || isDeleting">
+              <beez-icon [name]="isSaving ? 'spinner' : 'check'" />
+              Save
+            </button>
+          }
         </div>
       </div>
     </beez-dialog>
@@ -643,6 +656,9 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() event: SchedulerEvent | null = null;
   @Input() defaultEventDuration: number = 30; // Default to 30 minutes if not provided
 
+  /** Asked when a new or changed time is saved: see the scheduler's `allowChange`. */
+  @Input() allowChange?: (event: SchedulerEvent, place: Period) => ChangeAnswer;
+
   @Output() save = new EventEmitter<SchedulerEvent>();
   @Output() delete = new EventEmitter<string>();
   @Output() close = new EventEmitter<void>();
@@ -1031,8 +1047,25 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.validationErrors = this.validationIssues.map(issue => issue.message);
     if (this.validationIssues.length > 0) {
       this.announceValidationErrors();
+      return false;
     }
-    return this.validationIssues.length === 0;
+    const event = this.eventData;
+    const isSameTime = this.isEditMode && !!this.event && !!event && isSamePeriod(this.event, event);
+    const refusal = event && !isSameTime ? changeRefusal(this.allowChange?.(event, { start: event.start, end: event.end })) : null;
+    if (refusal) {
+      this.validationErrors = [refusal];
+      this.announcementService.announce(refusal);
+    }
+    return !refusal;
+  }
+
+  /** The app has locked this event: people can read it, and nothing else. */
+  get isLocked(): boolean {
+    return this.isEditMode && this.event?.editable === false;
+  }
+
+  getPlaceLabel(): string {
+    return this.eventData ? eventPlaceLabel(this.eventData) : '';
   }
 
 

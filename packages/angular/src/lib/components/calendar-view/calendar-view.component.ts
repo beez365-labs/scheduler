@@ -1,9 +1,9 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, ChangeDetectorRef, AfterViewChecked, ViewChild, ElementRef } from '@angular/core';
 
-import { SchedulerEvent } from '../../models/event.model';
+import { MovingEvent, SchedulerEvent } from '../../models/event.model';
 import {
   WeekStart, buildMonthGrid, dateKey, dayLabel, eventCountLabel, eventKeyAction, eventLabel, formatMonthYear, formatTime24,
-  isSameDay, isSameMonth, itemsOnDay, monthFocusAfterChange, monthGridLabel, nextMonthFocus,
+  isDayCovered, isSameDay, isSameMonth, itemsOnDay, monthFocusAfterChange, monthGridLabel, nextMonthFocus,
   selectionAnnouncement, showingAnnouncement, startOfDay, weekdayNames
 } from '@beez365/scheduler-core';
 import { AnnouncementService } from '../../services/announcement.service';
@@ -51,6 +51,8 @@ export interface CalendarDay {
                 [class.other-month]="!day.isCurrentMonth"
                 [class.today]="day.isToday"
                 [class.selected]="isSelected(day)"
+                [class.move-target]="isMoveTarget(day)"
+                [class.move-refused]="isMoveTarget(day) && !!moving?.refusal"
                 [attr.aria-label]="getDayAriaLabel(day)"
                 [attr.aria-selected]="isSelected(day)"
                 [attr.aria-current]="day.isToday ? 'date' : null"
@@ -67,6 +69,8 @@ export interface CalendarDay {
                   @for (event of day.events; track trackByEvent($index, event)) {
                     <div
                       class="event-item"
+                      [class.is-moving]="moving?.event?.id === event.id"
+                      [attr.aria-keyshortcuts]="moveShortcut(event)"
                       [attr.aria-label]="getEventAriaLabel(event)"
                       role="button"
                       [attr.tabindex]="isFocusTarget(day) ? 0 : -1"
@@ -222,6 +226,22 @@ export interface CalendarDay {
       opacity: 0.8;
     }
 
+    /* Pale in its old place while it moves */
+    .event-item.is-moving {
+      opacity: 0.45;
+    }
+
+    /* Where the event that moves would go */
+    .day-cell.move-target {
+      background-color: var(--beez-scheduler-primary-soft);
+      box-shadow: inset 0 0 0 2px var(--beez-scheduler-primary);
+    }
+
+    .day-cell.move-refused {
+      background-color: var(--beez-scheduler-error-soft);
+      box-shadow: inset 0 0 0 2px var(--beez-scheduler-error);
+    }
+
     .event-item:focus-visible {
       outline: 2px solid var(--beez-scheduler-focus-ring);
       outline-offset: 1px;
@@ -256,6 +276,10 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
   @Input() currentDate: Date = new Date();
   @Input() events: SchedulerEvent[] = [];
   @Input() firstDayOfWeek: WeekStart = 0;
+  /** The event that moves, in the place it would get. */
+  @Input() moving: MovingEvent | null = null;
+  /** The user can move events that are not locked. */
+  @Input() canMove = false;
 
   /** An event was clicked, or opened with Enter or Space. */
   @Output() eventClick = new EventEmitter<SchedulerEvent>();
@@ -449,7 +473,8 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
   /** Keys on a focused event: Enter and Space open it, Escape goes back to its day. */
   onEventKeyDown(event: SchedulerEvent, keyEvent: KeyboardEvent): void {
     const action = eventKeyAction(keyEvent);
-    if (!action) {
+    // M is for the scheduler itself, which knows if the event can move.
+    if (!action || action === 'move') {
       return;
     }
     keyEvent.preventDefault();
@@ -464,6 +489,11 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
   onEventDoubleClick(event: SchedulerEvent, mouseEvent: Event): void {
     mouseEvent.stopPropagation();
     this.eventDoubleClick.emit(event);
+  }
+
+  /** For screen readers: the key that moves this event. */
+  moveShortcut(event: SchedulerEvent): string | null {
+    return this.canMove && event.editable !== false ? 'M' : null;
   }
 
   formatTime(date: Date): string {
@@ -510,6 +540,11 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
     return eventCountLabel(events.length);
   }
 
+
+  /** A day the moving event would be on. */
+  isMoveTarget(day: CalendarDay): boolean {
+    return !!this.moving && isDayCovered(this.moving.event, day.date);
+  }
 
   isSelected(day: CalendarDay): boolean {
     return !!this.selectedDate && isSameDay(day.date, this.selectedDate);

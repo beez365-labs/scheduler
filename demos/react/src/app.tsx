@@ -14,6 +14,7 @@ export function App() {
   const [duration, setDuration] = useState(30);
   const [firstDayOfWeek, setFirstDayOfWeek] = useState<0 | 1>(1);
   const [editable, setEditable] = useState(true);
+  const [weekend, setWeekend] = useState<'open' | 'off'>('off');
   const [server, setServer] = useState<Server>('at once');
   const [messages, setMessages] = useState<MessageMode>('inline');
   const [heard, setHeard] = useState<string[]>([]);
@@ -55,6 +56,8 @@ export function App() {
             options={[['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']]} />
           <Choice label="A week starts on" value={String(firstDayOfWeek)} onChange={value => setFirstDayOfWeek(value === '1' ? 1 : 0)}
             options={[['1', 'Monday'], ['0', 'Sunday']]} />
+          <Choice label="Saturday and Sunday" value={weekend} onChange={setWeekend}
+            options={[['off', 'Days off: the app refuses events'], ['open', 'Open for events']]} />
           <Choice label="People can" value={editable ? 'edit' : 'look'} onChange={value => setEditable(value === 'edit')}
             options={[['edit', 'Add, change and delete'], ['look', 'Only look and choose']]} />
           <div className="demo__buttons">
@@ -85,6 +88,13 @@ export function App() {
               await save();
               setEvents(last => last.map(e => (e.id === event.id ? event : e)));
               hear(`onEventUpdate: ${event.title}`);
+            }}
+            onEventDrop={({ event, previous }) => hear(`onEventDrop: ${event.title}, before at ${previous.start.toLocaleString()}`)}
+            onEventResize={({ event }) => hear(`onEventResize: ${event.title}`)}
+            allowChange={(event, { start, end }) => {
+              // A longer event may go over a weekend, but not start or end in it.
+              const isOff = [start, end].some(date => date.getDay() % 6 === 0);
+              return weekend === 'off' && isOff && !event.allDay ? 'This is a day off.' : true;
             }}
             onEventDelete={async id => {
               await save();

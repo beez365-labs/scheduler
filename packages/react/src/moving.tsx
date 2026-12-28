@@ -1,0 +1,34 @@
+'use client';
+
+import type { SchedulerEvent } from './types.js';
+
+/** The event that moves, in the place it would get. */
+export interface MovingEvent {
+  event: SchedulerEvent;
+  /** Why the app doesn't allow this place, or `null`. */
+  refusal: string | null;
+}
+
+/** What the views need to know about events that move or wait. */
+export interface MoveState {
+  moving: MovingEvent | null;
+  /** Events that wait in their new place for the answer of the app. */
+  waiting: readonly SchedulerEvent[];
+  /** The user can move events that are not locked. */
+  canMove: boolean;
+}
+
+/** The classes of an event: it is pale while it moves, in its old place, and while it waits. */
+export function eventClass(base: string, event: SchedulerEvent, { moving, waiting }: MoveState): string {
+  const isPale = moving?.event.id === event.id || waiting.some(other => other.id === event.id);
+  return isPale ? `${base} beez-scheduler__event--pale` : base;
+}
+
+/** For screen readers: the key that moves this event. */
+export function moveShortcut(event: SchedulerEvent, { canMove }: MoveState): string | undefined {
+  return canMove && event.editable !== false ? 'M' : undefined;
+}
+
+export function ghostClass({ refusal }: MovingEvent): string {
+  return `beez-scheduler__ghost${refusal ? ' beez-scheduler__ghost--refused' : ''}`;
+}

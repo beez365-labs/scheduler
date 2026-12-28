@@ -4,7 +4,8 @@ import type { KeyboardEvent } from 'react';
 /** Keys on a focused event in a grid: Enter and Space open it, Escape goes back to its day or time. */
 export function onGridEventKeyDown(key: KeyboardEvent<HTMLElement>, open: () => void): void {
   const action = eventKeyAction(key);
-  if (!action) {
+  // M is for the scheduler itself, which knows if the event can move.
+  if (!action || action === 'move') {
     return;
   }
   key.preventDefault();
