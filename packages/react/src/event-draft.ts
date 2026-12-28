@@ -65,11 +65,6 @@ export function withAllDay(draft: EventDraft, allDay: boolean, duration: number,
   return { ...draft, allDay, startTime: timeKey(start), endDate: dateKey(end), endTime: timeKey(end) };
 }
 
-/** A typed time, to the nearest half hour, as in the Angular version. */
-export function roundedTime(time: string): string {
-  return time ? timeKey(roundToNearestMinutes(toDate('2000-01-01', time)!)) : time;
-}
-
 /** The event with the changes of the dialog. Everything the dialog doesn't show, such as `data`, stays. */
 export function fromDraft(event: SchedulerEvent, draft: EventDraft, range: { start: Date; end: Date }): SchedulerEvent {
   const { backgroundColor, textColor, description, allDay, ...rest } = event;

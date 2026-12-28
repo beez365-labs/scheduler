@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The dialog keeps a time as it was typed. It changed 10:10 to 10:00 and 10:15 to 10:30 before ([#12](https://github.com/beez365-labs/scheduler/issues/12)). The arrows of a time field now move by one minute. A new event still starts on a half hour
+- Angular: when a date or time is empty, the dialog says so. It saved the old time before
+- Core: `validateEvent` takes a date that can't be read as missing
+
 ## [0.4.0] - 2026-12-28
 
 The scheduler for **React**: `@beez365/scheduler-react`, new, with the same views, dialog and keys as the Angular version. In both versions, events can be opened with the keyboard and with one click, and long events are bars above the hours. Still an alpha.

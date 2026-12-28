@@ -92,7 +92,7 @@ Gate: the React version passes the same shared scenarios and the same testing ch
 - [x] **C.** `@beez365/scheduler-react` with its own controls, the `mantle.css` mapping for Mantle UI apps, and a React demo
 - [x] The shared behaviour scenarios run in the React tests too
 - [x] **D.** Docs: concepts once, a getting-started guide for each framework
-- [ ] Release all three packages together, on the shared version
+- [x] Release all three packages together, on the shared version: 0.4.0, 28 December 2026
 
 ## Stage 6: Version 1.0
 
