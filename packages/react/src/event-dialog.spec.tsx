@@ -268,3 +268,18 @@ describe('Accessibility of the dialogs', () => {
     });
   }
 });
+
+describe('A typed time', () => {
+  test('is saved as it was typed', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<Scheduler defaultDate={visit.start} events={[visit]} onEventUpdate={onEventUpdate} />);
+    await userEvent.click(event());
+    await userEvent.fill(input('startTime'), '10:10');
+    await userEvent.fill(input('endTime'), '23:50');
+    await userEvent.click(input('title'));
+    expect([input('startTime').value, input('endTime').value]).toEqual(['10:10', '23:50']);
+    expect(input('startTime').validity.valid).toBe(true);
+    await userEvent.click(button('Save'));
+    expect(onEventUpdate).toHaveBeenCalledWith({ ...visit, start: new Date(2026, 1, 18, 10, 10), end: new Date(2026, 1, 18, 23, 50) });
+  });
+});

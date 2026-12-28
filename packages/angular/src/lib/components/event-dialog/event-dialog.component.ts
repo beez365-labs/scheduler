@@ -108,7 +108,6 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
                       <input
                         id="startTime"
                         type="time"
-                        step="1800"
                         [(ngModel)]="startTimeOnly"
                         (change)="onStartTimeOnlyChange($event)"
                         [attr.aria-required]="'true'"
@@ -134,7 +133,6 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
                       <input
                         id="endTime"
                         type="time"
-                        step="1800"
                         [(ngModel)]="endTimeOnly"
                         (change)="onEndTimeOnlyChange($event)"
                         [attr.aria-required]="'true'"
@@ -866,22 +864,22 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /** `yyyy-mm-ddTHH:mm` in local time; empty while the date or the time is not filled in. */
   private dateToDateTimeLocal(date: Date): string {
     const d = new Date(date);
+    if (isNaN(d.getTime())) {
+      return '';
+    }
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
     return d.toISOString().slice(0, 16);
   }
 
   private dateToDateOnly(date: Date): string {
-    const d = new Date(date);
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0, 10);
+    return this.dateToDateTimeLocal(date).slice(0, 10);
   }
 
   private dateToTimeOnly(date: Date): string {
-    const d = new Date(date);
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(11, 16);
+    return this.dateToDateTimeLocal(date).slice(11, 16);
   }
 
   private combineDateAndTime(dateStr: string, timeStr: string): Date {
@@ -910,13 +908,7 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onStartTimeOnlyChange(event: any): void {
     if (this.eventData) {
-      const rawTime = event.target.value;
-      const tempDate = this.combineDateAndTime(this.startDateOnly, rawTime);
-      const roundedTime = this.roundToNearest30Minutes(tempDate);
-      
-      // Update the time input to show the rounded time
-      this.startTimeOnly = this.dateToTimeOnly(roundedTime);
-      
+      this.startTimeOnly = event.target.value;
       this.eventData.start = this.combineDateAndTime(this.startDateOnly, this.startTimeOnly);
       this.updateLegacyDateStrings();
     }
@@ -931,13 +923,7 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onEndTimeOnlyChange(event: any): void {
     if (this.eventData) {
-      const rawTime = event.target.value;
-      const tempDate = this.combineDateAndTime(this.endDateOnly, rawTime);
-      const roundedTime = this.roundToNearest30Minutes(tempDate);
-      
-      // Update the time input to show the rounded time
-      this.endTimeOnly = this.dateToTimeOnly(roundedTime);
-      
+      this.endTimeOnly = event.target.value;
       this.eventData.end = this.combineDateAndTime(this.endDateOnly, this.endTimeOnly);
       this.updateLegacyDateStrings();
     }
@@ -1020,8 +1006,9 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     
     if (isAllDay) {
       // Convert to all-day event: set times to start and end of day
-      const startDate = new Date(this.eventData.start);
-      const endDate = new Date(this.eventData.end);
+      // From the date fields: the times may not be filled in.
+      const startDate = this.combineDateAndTime(this.startDateOnly, '00:00');
+      const endDate = this.combineDateAndTime(this.endDateOnly, '00:00');
       
       this.eventData.start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate(), 0, 0, 0);
       this.eventData.end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate(), 23, 59, 59);

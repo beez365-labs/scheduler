@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dayAtCurrentTime, draftRange, fromDraft, newEvent, roundedTime, toDraft, withAllDay } from './event-draft.js';
+import { dayAtCurrentTime, draftRange, fromDraft, newEvent, toDraft, withAllDay } from './event-draft.js';
 import type { SchedulerEvent } from './types.js';
 
 const visit: SchedulerEvent = {
@@ -31,8 +31,9 @@ describe('event draft', () => {
     expect(draftRange({ ...toDraft(visit), startDate: '', endTime: '' })).toEqual({ start: null, end: null });
   });
 
-  test('rounds a typed time to the half hour', () => {
-    expect(['10:10', '10:15', '', '23:50'].map(roundedTime)).toEqual(['10:00', '10:30', '', '00:00']);
+  test('keeps a typed time as it is', () => {
+    expect(draftRange({ ...toDraft(visit), startTime: '10:10', endTime: '23:50' }))
+      .toEqual({ start: new Date(2026, 1, 18, 10, 10), end: new Date(2026, 1, 18, 23, 50) });
   });
 
   test('starts a new event on the day at the current time', () => {

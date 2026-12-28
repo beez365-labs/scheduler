@@ -22,6 +22,12 @@ describe('validateEvent', () => {
     expect(isEventValid({ title: 'A', start, end: start })).toBe(false);
   });
 
+  it('takes a date that is not complete as missing', () => {
+    const unfinished = new Date('2026-02-18T');
+    expect(validateEvent({ title: 'A', start: unfinished, end }).map(i => i.code)).toEqual(['start-required']);
+    expect(validateEvent({ title: 'A', start, end: unfinished }).map(i => i.code)).toEqual(['end-required']);
+  });
+
   it('reports missing event data', () => {
     expect(validateEvent(null).map(i => i.code)).toEqual(['missing']);
   });

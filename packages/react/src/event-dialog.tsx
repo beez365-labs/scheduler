@@ -4,7 +4,7 @@ import { formatLongDate, formatSlotTime, minutesOfDay, validateEvent, type Event
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { Button } from './button.js';
 import { Dialog } from './dialog.js';
-import { draftRange, fromDraft, roundedTime, toDraft, withAllDay, type EventDraft } from './event-draft.js';
+import { draftRange, fromDraft, toDraft, withAllDay, type EventDraft } from './event-draft.js';
 import { Icon } from './icon.js';
 import type { SchedulerEvent } from './types.js';
 
@@ -81,9 +81,8 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
       {...field(name === 'startDate' ? 'start' : 'end')} onChange={input => change({ [name]: input.target.value })} />
   );
   const timeInput = (name: 'startTime' | 'endTime', label: string) => (
-    <input className="beez-scheduler__input" type="time" step={1800} name={name} aria-label={label} value={draft[name]}
-      {...field(name === 'startTime' ? 'start' : 'end')} onChange={input => change({ [name]: input.target.value })}
-      onBlur={() => change({ [name]: roundedTime(draft[name]) })} />
+    <input className="beez-scheduler__input" type="time" name={name} aria-label={label} value={draft[name]}
+      {...field(name === 'startTime' ? 'start' : 'end')} onChange={input => change({ [name]: input.target.value })} />
   );
 
   return (

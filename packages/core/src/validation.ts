@@ -16,6 +16,11 @@ export interface ValidationIssue {
   message: string;
 }
 
+/** True for a date that is filled in and can be read. */
+function isDate(value: EventDraft['start']): value is Date | string | number {
+  return !!value && !Number.isNaN(new Date(value).getTime());
+}
+
 /** Checks an event before it is saved. Returns no issues when it can be saved. */
 export function validateEvent(draft: EventDraft | null | undefined): ValidationIssue[] {
   if (!draft) {
@@ -25,13 +30,13 @@ export function validateEvent(draft: EventDraft | null | undefined): ValidationI
   if (!draft.title || draft.title.trim() === '') {
     issues.push({ code: 'title-required', fields: ['title'], message: 'Title is required' });
   }
-  if (!draft.start) {
+  if (!isDate(draft.start)) {
     issues.push({ code: 'start-required', fields: ['start'], message: 'Start date is required' });
   }
-  if (!draft.end) {
+  if (!isDate(draft.end)) {
     issues.push({ code: 'end-required', fields: ['end'], message: 'End date is required' });
   }
-  if (draft.start && draft.end && new Date(draft.start) >= new Date(draft.end)) {
+  if (isDate(draft.start) && isDate(draft.end) && new Date(draft.start) >= new Date(draft.end)) {
     issues.push({ code: 'end-before-start', fields: ['start', 'end'], message: 'End date must be after start date' });
   }
   return issues;
