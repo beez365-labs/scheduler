@@ -9,9 +9,9 @@ One framework-free core holds the logic; thin Angular and React packages render 
 
 | Package | For | Status |
 |---|---|---|
-| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, 0.4.0 |
-| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, 0.4.0 |
-| [`@beez365/scheduler-react`](packages/react) | React 19, no UI kit needed | Alpha, 0.4.0 |
+| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, 0.4.1 |
+| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, 0.4.1 |
+| [`@beez365/scheduler-react`](packages/react) | React 19, no UI kit needed | Alpha, 0.4.1 |
 
 All three packages share one version number. Until 1.0 the public API may still change; see the [roadmap](docs/planning/PROJECT_ROADMAP.md).
 
@@ -219,7 +219,7 @@ CI runs a separate job for each package on every pull request: see [`.github/wor
 All packages are released together, on one version ([decision 14, P6](docs/decisions/DECISIONS.md)). A workflow publishes them from a tag. The steps are in [Releasing](docs/development/RELEASING.md).
 
 ```bash
-npm run version:set -- 0.4.0   # set one version on every package
+npm run version:set -- 0.4.1   # set one version on every package
 npm run publish:dry            # build and check what would be published
 ```
 
