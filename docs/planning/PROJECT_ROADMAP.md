@@ -98,7 +98,17 @@ Gate: the React version passes the same shared scenarios and the same testing ch
 
 Gate: we commit to not breaking the public API without a major version.
 
-- [ ] **Drag and drop**, in both frameworks: move events, resize to change their duration, drag to create. The `eventDrop` and `eventResize` outputs (`onEventDrop`, `onEventResize` in React) come back with it. Removed in stage 3 because they were declared but never fired ([decision 14](../decisions/DECISIONS.md#14-public-api-changes-p1-to-p6)). It needs its own design first, including a keyboard alternative
+- [ ] **0.5: drag and drop**, in both frameworks: move events, make them longer or shorter, drag to add one, and all of it with the keyboard ([decision 36](../decisions/DECISIONS.md#36-how-drag-and-drop-works))
+  - [x] The rules in the core: moving, longer and shorter, steps and limits
+  - [ ] The keyboard, `allowChange`, locked events, `eventDrop` and `eventResize`, and "Undo"
+  - [ ] The mouse in week and day
+  - [ ] The mouse in month, and for long events
+  - [ ] Longer and shorter with the mouse
+  - [ ] Adding an event by dragging
+  - [ ] Demos, guide and testing checklist
+- [ ] **0.6:** date and time formats and other languages, start and end hours, hide weekends
+- [ ] **0.7:** a column for each person or room
+- [ ] **0.8:** repeating events
 - [ ] Review and freeze the public API (inputs, outputs, event model, module and standalone use)
 - [ ] An accessibility review against **WCAG 2.2 AA**, including keyboard access to events (see the backlog)
 - [ ] Test coverage above 80% for the library, and end-to-end tests for the main flows

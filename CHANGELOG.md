@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Core: `moveByDays`, `moveToTime`, `moveBySteps`, `resizeToTime`, `resizeBySteps`, `resizeByDays`, `timesBetween`, `daysBetween` and `isSamePeriod`, the rules for the drag and drop that comes next ([decision 36](docs/decisions/DECISIONS.md#36-how-drag-and-drop-works))
+
 ## [0.4.1] - 2026-12-28
 
 ### Fixed

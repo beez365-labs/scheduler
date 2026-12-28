@@ -17,6 +17,7 @@ export * from './period.js';
 export * from './selection.js';
 export * from './layout.js';
 export * from './long-events.js';
+export * from './moving.js';
 export * from './validation.js';
 export * from './labels.js';
 export * from './theme.js';
