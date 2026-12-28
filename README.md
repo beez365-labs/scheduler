@@ -106,7 +106,7 @@ Scripts are named action, then package: `build:core`, `build:angular`, `build:an
 
 ### Use it in an app
 
-Try it first in the [live demo](https://www.beez365.com/tools/scheduler/demo/).
+Try it first in the live demo, for [Angular](https://www.beez365.com/tools/scheduler-angular/demo/) or [React](https://www.beez365.com/tools/scheduler-react/demo/).
 
 ```bash
 npm install @beez365/scheduler-angular @angular/cdk

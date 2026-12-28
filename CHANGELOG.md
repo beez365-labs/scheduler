@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The dialog keeps a time as it was typed. It changed 10:10 to 10:00 and 10:15 to 10:30 before ([#12](https://github.com/beez365-labs/scheduler/issues/12)). The arrows of a time field now move by one minute. A new event still starts on a half hour
 - Angular: when a date or time is empty, the dialog says so. It saved the old time before
 - Core: `validateEvent` takes a date that can't be read as missing
+- The small time in an event is easier to read: a little larger in both versions, and no longer faded in Angular
 
 ## [0.4.0] - 2026-12-28
 

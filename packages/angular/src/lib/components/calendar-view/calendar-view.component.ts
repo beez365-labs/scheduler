@@ -232,8 +232,7 @@ export interface CalendarDay {
     }
 
     .event-time {
-      font-size: 10px;
-      opacity: 0.8;
+      font-size: 11px;
       margin-left: 4px;
     }
 

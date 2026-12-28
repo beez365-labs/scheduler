@@ -4,6 +4,8 @@
 
 The same scheduler as [`@beez365/scheduler-angular`](https://github.com/beez365-labs/scheduler/tree/main/packages/angular#readme), for React 19, on the same core: `@beez365/scheduler-core`. It needs no UI kit. It is part of beez365 UI.
 
+[Live demo](https://www.beez365.com/tools/scheduler-react/demo/) · [Source](https://github.com/beez365-labs/scheduler) · [Roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md)
+
 ```bash
 npm install @beez365/scheduler-react
 ```
@@ -114,3 +116,5 @@ import '@beez365/scheduler-core/mappings/mantle.css';
 ## Licence
 
 MIT, copyright BEEZ365 Pty Ltd. The theme's colours come from Aura (MIT): see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Made by [BEEZ365](https://www.beez365.com/tools/scheduler-react/?utm_source=npm&utm_medium=referral&utm_campaign=scheduler).

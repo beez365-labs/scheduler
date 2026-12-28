@@ -6,7 +6,7 @@ An early version used PrimeNG. We decided not to rely on it, so the scheduler no
 
 > **Alpha.** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
-[Live demo](https://www.beez365.com/tools/scheduler/demo/) · [Source](https://github.com/beez365-labs/scheduler) · [Roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md)
+[Live demo](https://www.beez365.com/tools/scheduler-angular/demo/) · [Source](https://github.com/beez365-labs/scheduler) · [Roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md)
 
 ## Install
 
@@ -141,4 +141,4 @@ To build and test the library, see the [repository README](https://github.com/be
 
 MIT, copyright BEEZ365 Pty Ltd. Provided as is, without warranty of any kind. Use it at your own risk.
 
-Made by [BEEZ365](https://www.beez365.com/tools/scheduler/?utm_source=npm&utm_medium=referral&utm_campaign=scheduler).
+Made by [BEEZ365](https://www.beez365.com/tools/scheduler-angular/?utm_source=npm&utm_medium=referral&utm_campaign=scheduler).
