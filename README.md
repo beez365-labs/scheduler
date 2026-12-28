@@ -9,9 +9,9 @@ One framework-free core holds the logic; thin Angular and React packages render 
 
 | Package | For | Status |
 |---|---|---|
-| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, 0.3.1 |
-| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, 0.3.1 |
-| `@beez365/scheduler-react` | React 19, no UI kit needed | Being built, not on npm yet |
+| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, 0.4.0 |
+| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, 0.4.0 |
+| [`@beez365/scheduler-react`](packages/react) | React 19, no UI kit needed | Alpha, 0.4.0 |
 
 All three packages share one version number. Until 1.0 the public API may still change; see the [roadmap](docs/planning/PROJECT_ROADMAP.md).
 
@@ -65,7 +65,7 @@ Run every command from the repository root.
 | `npm run test:core` | Run the core tests once |
 | `npm run test:core:watch` | Run the core tests on every change |
 
-Build the core before the Angular library once it depends on the core (from step B1).
+Build the core before the Angular and React libraries: they depend on it.
 
 ## Angular
 
@@ -79,7 +79,7 @@ The demo uses the **built** core and library, not their source. `npm run start:a
 npm run start:angular-demo    # builds the core and the library, then runs the demo at http://localhost:4200
 ```
 
-`npm start` does the same while Angular has the only demo.
+`npm start` does the same. The React demo is under [React](#react).
 
 The dev server does not pre-bundle `@beez365/scheduler-core` (`prebundle.exclude` in `angular.json`), so a rebuilt core is always picked up. If you ever see "does not provide an export named …" after pulling, delete `.angular/cache` and start again.
 
@@ -102,7 +102,7 @@ npm run start:angular-demo:fast    # terminal 3: the demo, without building firs
 | `npm run start:angular-demo` | Build the core and the library, then run the demo at `http://localhost:4200` |
 | `npm run start:angular-demo:fast` | Run the demo without building the core and the library first |
 
-Scripts are named action, then package: `build:core`, `build:angular`, `build:angular-demo`. The React package will follow the same pattern.
+Scripts are named action, then package: `build:core`, `build:angular`, `build:angular-demo`.
 
 ### Use it in an app
 
@@ -186,7 +186,13 @@ The library's own guide is in [packages/angular/README.md](packages/angular/READ
 
 ## React
 
-`packages/react` has the same four views, the same dialog and the same keys as the Angular version, and needs no UI kit either. It is not on npm yet: it comes with the next release. How to use it is in [packages/react/README.md](packages/react/README.md).
+`packages/react` has the same four views, the same dialog and the same keys as the Angular version, and needs no UI kit either.
+
+```bash
+npm install @beez365/scheduler-react
+```
+
+How to use it is in [packages/react/README.md](packages/react/README.md).
 
 | Command | What it does |
 |---|---|
@@ -210,10 +216,10 @@ CI runs a separate job for each package on every pull request: see [`.github/wor
 
 ## Release
 
-All packages are released together, on one version ([decision 14, P6](docs/decisions/DECISIONS.md)). The first release (core and Angular) is stage 4 of the roadmap; a release workflow that publishes from a tag is part of it. Until then:
+All packages are released together, on one version ([decision 14, P6](docs/decisions/DECISIONS.md)). A workflow publishes them from a tag. The steps are in [Releasing](docs/development/RELEASING.md).
 
 ```bash
-npm run version:set -- 0.3.0   # set one version on every package
+npm run version:set -- 0.4.0   # set one version on every package
 npm run publish:dry            # build and check what would be published
 ```
 

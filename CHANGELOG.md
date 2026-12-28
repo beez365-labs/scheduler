@@ -1,16 +1,22 @@
 # Changelog
 
-All notable changes to the Scheduler for Angular project will be documented in this file.
+All notable changes to the scheduler will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+The scheduler for **React**: `@beez365/scheduler-react`, new, with the same views, dialog and keys as the Angular version. In both versions, events can be opened with the keyboard and with one click, and long events are bars above the hours. Still an alpha.
+
+**If you use 0.3 with Angular:** `eventClick` now comes after one click, not two. `config` still works; its new name is `options`.
+
 ### Added
+- `@beez365/scheduler-react`, for React 19: the month, week, day and list views, a dialog that waits until the app has saved ([decision 32](docs/decisions/DECISIONS.md#32-the-react-dialog-waits-for-the-app-when-saving)), messages, tooltips, light and dark. No UI kit and no other packages than the core
 - `mantle.css`: the scheduler follows the theme of a Mantle UI 10 app ([decision 35](docs/decisions/DECISIONS.md#35-mantlecss-follows-mantle-ui-10))
 - A React demo, on its own and next to Mantle UI, and a [guide](docs/guide/USING_THE_SCHEDULER.md) with every key for both versions
-- `packages/react`, the start of `@beez365/scheduler-react`, with the month, week, day and list views: keyboard, opening events, choosing days and times, light and dark; a dialog to add, change and delete events that waits for the app ([decision 32](docs/decisions/DECISIONS.md#32-the-react-dialog-waits-for-the-app-when-saving)); messages and tooltips. Build, tests in Chrome and a CI job. It is marked private, so it can't be published yet
 - An existing event can be opened with the keyboard: Tab goes from a day or time to its events, Enter or Space opens one, and Escape goes back. In the list view, Up, Down, Home and End move between events
 - Angular: the inputs `view`, `currentDate` and `options`, the names that React will use too ([decision 29](docs/decisions/DECISIONS.md#29-the-same-names-in-both-versions-angular-gets-the-missing-ones))
 - An "Add event" button in the toolbar, when the scheduler is editable. It uses the day or time that is chosen
@@ -39,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `editable`, `selectable` and `height` inside `config` work, and `editable` and `selectable` can change after the start
 - Month: the weekday names stay above their days in a narrow window, and all columns are equally wide
 - List: events are in time order
+- The demo download has the licence texts of everything in it, in `LICENSES.txt`
 - Demo: on a phone, the side menu starts closed and no longer covers its own button
 - Screen readers: the weekday names are part of the month's grid, and the half hours in week and day have a row label
 - Focus is no longer lost when an event is deleted or moved to another day: it goes to the event's new place, or to the day or time it was in

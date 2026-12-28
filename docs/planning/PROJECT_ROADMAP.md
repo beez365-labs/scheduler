@@ -89,9 +89,9 @@ Gate: the React version passes the same shared scenarios and the same testing ch
 - [x] React: the month, week, day and list views
 - [x] React: adding, changing and deleting events, messages and tooltips
 - [x] React: the Mantle UI colours, the demo and the guide
-- [ ] **C.** `@beez365/scheduler-react` with its own controls, the `mantle.css` mapping for Mantle UI apps, and a React demo
+- [x] **C.** `@beez365/scheduler-react` with its own controls, the `mantle.css` mapping for Mantle UI apps, and a React demo
 - [x] The shared behaviour scenarios run in the React tests too
-- [ ] **D.** Docs: concepts once, a getting-started guide for each framework
+- [x] **D.** Docs: concepts once, a getting-started guide for each framework
 - [ ] Release all three packages together, on the shared version
 
 ## Stage 6: Version 1.0

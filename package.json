@@ -27,13 +27,14 @@
     "check:theme": "node scripts/check-theme-colours.mjs",
     "pack:angular": "npm run build:core && npm run build:angular && cd dist/scheduler-angular && npm pack",
     "build:angular-demo": "ng build angular-demo",
-    "bundle:demo": "ng build angular-demo --base-href ./ && node scripts/demo-bundle.mjs",
+    "bundle:demo": "ng build angular-demo --base-href ./ && node scripts/demo-bundle.mjs angular",
     "start:angular-demo": "npm run build:core && npm run build:angular && ng serve angular-demo",
     "start:angular-demo:fast": "ng serve angular-demo",
     "build:react-demo": "npm run build -w scheduler-react-demo",
+    "bundle:react-demo": "npm run build:react-demo && node scripts/demo-bundle.mjs react",
     "start:react-demo": "npm run build:core && npm run build:react && npm run start -w scheduler-react-demo --",
-    "validate:packages": "cd dist/scheduler-angular && npm pack --dry-run && cd ../../packages/core && npm pack --dry-run",
-    "publish:dry": "npm run build:core && npm run build:angular && npm run validate:packages && cd dist/scheduler-angular && npm publish --dry-run",
+    "validate:packages": "cd dist/scheduler-angular && npm pack --dry-run && cd ../../packages/core && npm pack --dry-run && cd ../react && npm pack --dry-run",
+    "publish:dry": "npm run build:core && npm run build:angular && npm run build:react && npm run validate:packages",
     "version:set": "node scripts/set-version.mjs"
   },
   "prettier": {
