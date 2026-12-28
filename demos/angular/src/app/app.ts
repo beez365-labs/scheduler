@@ -538,7 +538,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         start: new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), 14, 0),
         end: new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), 15, 30),
         description: 'Quarterly project review with stakeholders',
-        backgroundColor: '#f44336',
+        backgroundColor: '#b91c1c',
         textColor: '#ffffff'
       },
       {
@@ -556,7 +556,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         start: new Date(nextWeek.getFullYear(), nextWeek.getMonth(), nextWeek.getDate(), 0, 0),
         end: new Date(nextWeek.getFullYear(), nextWeek.getMonth(), nextWeek.getDate(), 23, 59),
         description: 'Annual company conference',
-        backgroundColor: '#4caf50',
+        backgroundColor: '#0f766e',
         textColor: '#ffffff',
         allDay: true
       }

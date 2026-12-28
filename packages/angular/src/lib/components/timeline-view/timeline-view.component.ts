@@ -389,8 +389,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
     }
 
     .event-time {
-      font-size: 10px;
-      opacity: 0.9;
+      font-size: 11px;
       line-height: 1.2;
     }
 
