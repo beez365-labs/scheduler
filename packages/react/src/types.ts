@@ -12,6 +12,8 @@ export interface SchedulerEvent {
   /** Any CSS colour. Without one, the theme's event colour is used. */
   backgroundColor?: string;
   textColor?: string;
+  /** `false` locks this event: people can open it, but not move, change or delete it. */
+  editable?: boolean;
   /** The app's own data. The scheduler gives it back and never reads it. */
   data?: unknown;
 }
@@ -33,6 +35,18 @@ export interface SchedulerOptions {
   businessHours?: BusinessHours;
   /** The day a week starts on: 0 is Sunday (the default), 1 is Monday, and so on. */
   firstDayOfWeek?: WeekStart;
+  /** `false` stops people moving events and changing their length outside the dialog. */
+  dragging?: boolean;
+  /** The step for moving and for the length, in minutes: 15 by default. */
+  dragStep?: number;
+}
+
+/** An event that was moved, or got another length. */
+export interface EventMove {
+  /** The event as it is now. */
+  event: SchedulerEvent;
+  /** The event as it was before. */
+  previous: SchedulerEvent;
 }
 
 /** The day or time that is in the Tab order of a view. Only inside the package. */

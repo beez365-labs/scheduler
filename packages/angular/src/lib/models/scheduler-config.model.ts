@@ -1,4 +1,4 @@
-import type { SchedulerView, WeekStart } from '@beez365/scheduler-core';
+import { DEFAULT_DRAG_STEP, type SchedulerView, type WeekStart } from '@beez365/scheduler-core';
 
 /**
  * Scheduler options. Only options that work are listed; more return when they
@@ -17,10 +17,14 @@ export interface SchedulerConfig {
   businessHours: BusinessHours;
   /** The day a week starts on: 0 is Sunday, 1 is Monday, and so on. */
   firstDayOfWeek: WeekStart;
+  /** `false` stops people moving events and changing their length outside the dialog. */
+  dragging: boolean;
+  /** The step for moving and for the length, in minutes. */
+  dragStep: number;
 }
 
 /** The `options` input. `height`, `editable` and `selectable` are inputs of their own. */
-export type SchedulerOptions = Pick<SchedulerConfig, 'defaultEventDuration' | 'firstDayOfWeek' | 'businessHours'>;
+export type SchedulerOptions = Pick<SchedulerConfig, 'defaultEventDuration' | 'firstDayOfWeek' | 'businessHours' | 'dragging' | 'dragStep'>;
 
 /** The scheduler's views. */
 export type ViewType = SchedulerView;
@@ -41,5 +45,7 @@ export const DEFAULT_SCHEDULER_CONFIG: SchedulerConfig = {
     startTime: '09:00',
     endTime: '17:00'
   },
-  firstDayOfWeek: 0
+  firstDayOfWeek: 0,
+  dragging: true,
+  dragStep: DEFAULT_DRAG_STEP
 };

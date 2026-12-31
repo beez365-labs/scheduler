@@ -5,7 +5,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 
 // Models and services
-import { SchedulerEvent } from '../../models/event.model';
+import { EventMove, MovingEvent, SchedulerEvent } from '../../models/event.model';
 import { SchedulerConfig, SchedulerOptions, ViewType, DEFAULT_SCHEDULER_CONFIG } from '../../models/scheduler-config.model';
 import { SchedulerError, ErrorType } from '../../models/error.model';
 import { EventService } from '../../services/event.service';
@@ -22,7 +22,12 @@ import { EventDialogComponent } from '../event-dialog/event-dialog.component';
 import { ErrorDisplayComponent } from '../error-display/error-display.component';
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
-import { daySelection, eventKeyAction, eventListLabel, itemsInPeriod, listEventLabel, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection, slotSelectionAnnouncement, stepPeriod } from '@beez365/scheduler-core';
+import {
+  ChangeAnswer, Period, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isMove, isSamePeriod, itemsInPeriod,
+  listEventLabel, lockedAnnouncement, moveFailedMessage, moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement,
+  moveStopAnnouncement, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection,
+  slotSelectionAnnouncement, stepPeriod
+} from '@beez365/scheduler-core';
 
 @Component({
   selector: 'beez-scheduler',
@@ -68,13 +73,23 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   @Input() editable: boolean = true;
   /** Choosing a day or a time sends `dateSelect`. */
   @Input() selectable: boolean = true;
+  /**
+   * May this event be in this place? Return `false`, or a sentence such as "This is a day off.", to refuse it.
+   * Asked at every step while an event moves, so answer at once, and when the dialog saves a new time.
+   */
+  @Input() allowChange?: (event: SchedulerEvent, place: Period) => ChangeAnswer;
 
   /** An event was opened: one click, or Enter or Space. */
   @Output() eventClick = new EventEmitter<SchedulerEvent>();
   /** A day or a time was chosen: one click, or Space. Opens nothing. */
   @Output() dateSelect = new EventEmitter<{ start: Date; end: Date }>();
   @Output() eventCreate = new EventEmitter<SchedulerEvent>();
+  /** An event was changed: in the dialog, or by moving it. */
   @Output() eventUpdate = new EventEmitter<SchedulerEvent>();
+  /** After `eventUpdate`, when an event was moved: where it was before. Save in `eventUpdate`, not here. */
+  @Output() eventDrop = new EventEmitter<EventMove>();
+  /** After `eventUpdate`, when an event got another length outside the dialog. Save in `eventUpdate`, not here. */
+  @Output() eventResize = new EventEmitter<EventMove>();
   @Output() eventDelete = new EventEmitter<string>();
   @Output() viewChange = new EventEmitter<ViewType>();
   @Output() dateChange = new EventEmitter<Date>();
@@ -93,6 +108,9 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   // Dialog state
   showEventDialog = false;
   isEditMode = false;
+
+  /** The event that moves: as it was, and in the place it would get. */
+  moving: (MovingEvent & { previous: SchedulerEvent }) | null = null;
 
   /** The event in the Tab order of the list view, when it is still listed (otherwise the first). */
   focusedListEventId: string | null = null;
@@ -131,6 +149,22 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     this.cdr.markForCheck();
   }
 
+  /** The message stays while the mouse or the focus is on it. */
+  holdNotice(): void {
+    if (this.noticeTimer) {
+      clearTimeout(this.noticeTimer);
+      this.noticeTimer = null;
+    }
+  }
+
+  releaseNotice(): void {
+    const notice = this.currentNotice;
+    this.holdNotice();
+    if (notice?.autoDismiss && notice.dismissMs) {
+      this.noticeTimer = setTimeout(() => this.dismissNotice(), notice.dismissMs);
+    }
+  }
+
   private showNotice(notice: SchedulerNotification | null): void {
     this.dismissNotice();
     // Errors have their own inline box; this one is for success, info and warning.
@@ -138,13 +172,14 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       return;
     }
     this.currentNotice = notice;
-    if (notice.autoDismiss && notice.dismissMs) {
-      this.noticeTimer = setTimeout(() => this.dismissNotice(), notice.dismissMs);
-    }
+    this.releaseNotice();
     this.cdr.markForCheck();
   }
 
   ngOnInit(): void {
+    // Before the views see the key: M on an event starts to move it, and then every key belongs to the move.
+    this.host.nativeElement.addEventListener('keydown', this.onKeyDownFirst, true);
+    this.host.nativeElement.addEventListener('focusout', this.onFocusOut);
     this.initializeScheduler();
     this.subscribeToServices();
   }
@@ -186,6 +221,8 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnDestroy(): void {
+    this.host.nativeElement.removeEventListener('keydown', this.onKeyDownFirst, true);
+    this.host.nativeElement.removeEventListener('focusout', this.onFocusOut);
     if (this.focusTimer) {
       clearTimeout(this.focusTimer);
     }
@@ -277,6 +314,9 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       .pipe(takeUntil(this.destroy$))
       .subscribe((events: SchedulerEvent[]) => {
         this.schedulerEvents = events;
+        if (this.moving && !events.some(event => event.id === this.moving?.event.id)) {
+          this.moving = null; // The app took the event away while it moved.
+        }
         this.cdr.markForCheck();
       });
 
@@ -419,6 +459,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   // Event handling methods
   /** One click, or Enter or Space, tells the app and opens the event (if the scheduler is editable). */
   onEventClick(event: SchedulerEvent): void {
+    this.moving = null;
     this.eventClick.emit(event);
     this.eventService.selectEvent(event);
     if (this.schedulerConfig.editable) {
@@ -463,6 +504,121 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
 
 
 
+
+  // Moving an event
+
+  get canMove(): boolean {
+    return this.schedulerConfig.editable && this.schedulerConfig.dragging !== false;
+  }
+
+  private readonly onKeyDownFirst = (key: KeyboardEvent): void => {
+    if (this.moving) {
+      this.onMoveKey(this.moving, key);
+      return;
+    }
+    const id = (key.target as HTMLElement).dataset?.['eventId'];
+    if (!id || !this.canMove || this.currentView === 'list' || eventKeyAction(key) !== 'move') {
+      return;
+    }
+    const event = this.schedulerEvents.find(other => other.id === id);
+    if (event) {
+      key.preventDefault();
+      key.stopPropagation();
+      this.startMove(event);
+    }
+  };
+
+  private readonly onFocusOut = (blur: FocusEvent): void => {
+    // The user went on to something else. Not when only the window lost the focus.
+    const target = blur.target as HTMLElement;
+    if (this.moving && target.dataset?.['eventId'] === this.moving.event.id && target.ownerDocument.hasFocus()) {
+      this.stopMove();
+    }
+  };
+
+  private startMove(event: SchedulerEvent): void {
+    if (event.editable === false) {
+      this.announcementService.announce(lockedAnnouncement(event.title));
+      return;
+    }
+    this.moving = { event, previous: event, refusal: null };
+    this.announcementService.announcePlace(moveStartAnnouncement(event.title, this.currentView));
+    this.cdr.markForCheck();
+  }
+
+  private onMoveKey(moving: MovingEvent & { previous: SchedulerEvent }, key: KeyboardEvent): void {
+    const days = daysShown(this.currentDate, this.currentView, this.weekStart);
+    const result = moveKeyResult(moving.event, key, { view: this.currentView, days, step: this.schedulerConfig.dragStep });
+    if (!result) {
+      return;
+    }
+    key.stopPropagation();
+    if (key.key !== 'Tab') {
+      key.preventDefault();
+    }
+    if (result.type === 'moved') {
+      const event = { ...moving.previous, ...result.period };
+      const refusal = isSamePeriod(event, moving.previous) ? null : this.refusalFor(event);
+      this.moving = { ...moving, event, refusal };
+      this.announcementService.announcePlace(movePlaceAnnouncement(event, refusal));
+      this.cdr.markForCheck();
+    } else if (result.type === 'save') {
+      this.endMove(moving);
+    } else if (result.type === 'cancel') {
+      this.stopMove();
+    }
+  }
+
+  private refusalFor(event: SchedulerEvent): string | null {
+    return changeRefusal(this.allowChange?.(event, { start: event.start, end: event.end }));
+  }
+
+  private stopMove(): void {
+    if (this.moving) {
+      this.announcementService.announcePlace(moveStopAnnouncement(this.moving.event.title));
+      this.moving = null;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private endMove({ event, previous, refusal }: MovingEvent & { previous: SchedulerEvent }): void {
+    if (isSamePeriod(event, previous)) {
+      this.stopMove();
+      return;
+    }
+    this.moving = null;
+    this.cdr.markForCheck();
+    if (refusal) {
+      const { summary, detail } = moveFailedMessage(event.title, refusal);
+      this.notificationService.showWarning(summary, detail);
+    } else {
+      this.place(event, previous, isMove(previous, event) ? 'moved' : 'resized');
+    }
+  }
+
+  /** Puts an event in its new place, tells the app, and offers to undo it. */
+  private place(event: SchedulerEvent, previous: SchedulerEvent, change: 'moved' | 'resized' | 'undone'): void {
+    const { summary, detail } = moveMessage(change, event);
+    this.eventService.updateEvent(event, false);
+    if (change === 'undone') {
+      this.notificationService.showSuccess(summary, detail);
+    } else {
+      this.notificationService.showSuccessWithAction(summary, detail, { label: 'Undo', action: () => this.undoMove(previous) });
+    }
+    // Focus goes along with the event.
+    this.keepFocus(event.id);
+    this.eventUpdate.emit(event);
+    (isMove(previous, event) ? this.eventDrop : this.eventResize).emit({ event, previous });
+  }
+
+  private undoMove({ id, start, end }: SchedulerEvent): void {
+    // The event can have another title by now, or be gone.
+    const event = this.eventService.getEventById(id);
+    if (event) {
+      this.dismissNotice();
+      this.place({ ...event, start, end }, event, 'undone');
+    }
+  }
 
   // List view keyboard
 

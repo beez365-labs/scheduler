@@ -65,6 +65,7 @@ export const Calendar = dynamic(() => import('./calendar').then(m => m.Calendar)
 
 - **Four views:** month, week, day and a list of the week.
 - **Add, change and delete events** in a dialog, with the mouse, a finger or the keyboard.
+- **Move events with the keyboard:** press M on an event, then the arrow keys. With Undo, and your app can refuse a place.
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **No other packages:** only React and the scheduler's own core.
 
@@ -82,25 +83,29 @@ The [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING
 | `editable` | `boolean` | `true` | `false` stops people adding, changing and deleting events |
 | `selectable` | `boolean` | `true` | `false` stops `onDateSelect` |
 | `messages` | `'inline' \| 'toast' \| 'none'` | `'inline'` | Where "Event Created Successfully" is shown |
+| `allowChange` | `(event, { start, end }) => boolean \| string` | | May this event be in this place? The answer is `true`, `false`, or a sentence that says why not, such as "This is a day off." Asked at every step while an event moves, and when the dialog saves a new time |
 | `nonce` | `string` | | For a strict Content Security Policy: the scheduler adds its theme's colours to the page itself |
 
 | Callback | Gets | When |
 | --- | --- | --- |
 | `onEventCreate` | `SchedulerEvent` | A new event is saved. Its `id` is already set. Without this callback, people can't add events |
-| `onEventUpdate` | `SchedulerEvent` | A changed event is saved |
+| `onEventUpdate` | `SchedulerEvent` | An event is changed, in the dialog or by moving it. Return a promise, and the event waits for it. If it fails, the event goes back |
+| `onEventDrop`, `onEventResize` | `{ event, previous }` | After `onEventUpdate`, when an event was moved or got another length outside the dialog. Save in `onEventUpdate`, not here |
 | `onEventDelete` | `string` | An event is deleted. Gets its `id` |
 | `onEventClick` | `SchedulerEvent` | An event is opened: with one click, or with Enter or Space |
 | `onDateSelect` | `{ start: Date; end: Date }` | A day or a time is chosen, with one click or Space. It opens nothing |
 | `onViewChange`, `onDateChange` | The view, the date | The user changes it |
-| `onMessage` | `{ type, summary, detail }` | After an event is saved or deleted: to show the message in your own way |
+| `onMessage` | `{ type, summary, detail, undo }` | After an event is saved, moved or deleted: to show the message in your own way. `undo` is there after a move, and puts the event back |
 
 | Option | Default | |
 | --- | --- | --- |
 | `defaultEventDuration` | `30` | Length of a new event, in minutes |
 | `firstDayOfWeek` | `0` | 0 is Sunday, 1 is Monday |
 | `businessHours` | Monday to Friday, `09:00` to `17:00` | `{ daysOfWeek, startTime, endTime }` |
+| `dragging` | `true` | `false` stops people moving events, and changing their length outside the dialog |
+| `dragStep` | `15` | The step for moving, in minutes |
 
-An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor` and your own `data`.
+An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor`, `editable` and your own `data`. `editable: false` locks an event: it opens to read, and nothing else.
 
 ## Colours
 

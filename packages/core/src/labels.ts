@@ -5,8 +5,9 @@
  * them are English.
  */
 import { isSameDay } from './dates.js';
-import { EventRange, eventDays } from './long-events.js';
+import { EventRange, eventDays, isLongEvent } from './long-events.js';
 import { DateRange } from './month-grid.js';
+import type { SchedulerView } from './period.js';
 import { TimelineView } from './timeline.js';
 import { ValidationIssue } from './validation.js';
 
@@ -113,7 +114,7 @@ export function longEventTimes(
 
 /** The label of the row of long events, with how to use it. */
 export function longEventsLabel(count: number): string {
-  return `${count} all-day or long ${count === 1 ? 'event' : 'events'}. Use the arrow keys to move between events, Enter to open one.`;
+  return `${count} all-day or long ${count === 1 ? 'event' : 'events'}. Use the arrow keys to move between events, Enter to open one, M to move one.`;
 }
 
 /** The list view's label, with how to use it. */
@@ -133,13 +134,13 @@ export function slotLabel(day: Date, slotStartMinutes: number, startingTitles: r
 
 /** The month grid's label, with how to use it. */
 export function monthGridLabel(date: Date, locale = DEFAULT_LOCALE): string {
-  return `${formatMonthYear(date, locale)}. Use arrow keys to move between days, Enter to add an event, Tab to go to the events of a day and Enter to open one, Space to select, Page Up and Page Down to change month.`;
+  return `${formatMonthYear(date, locale)}. Use arrow keys to move between days, Enter to add an event, Tab to go to the events of a day, Enter to open one and M to move one, Space to select, Page Up and Page Down to change month.`;
 }
 
 /** The week or day timeline's label, with how to use it. */
 export function timelineGridLabel(view: TimelineView): string {
   const scope = view === 'day' ? 'Day' : 'Week';
-  return `${scope} timeline. Use arrow keys to move between time slots and days, Enter to add an event, Tab to go to the events that start at a time and Enter to open one, Space to select, Page Up and Page Down to change ${scope.toLowerCase()}.`;
+  return `${scope} timeline. Use arrow keys to move between time slots and days, Enter to add an event, Tab to go to the events that start at a time, Enter to open one and M to move one, Space to select, Page Up and Page Down to change ${scope.toLowerCase()}.`;
 }
 
 // Announcements
@@ -182,6 +183,55 @@ export function validationAnnouncement(issues: readonly ValidationIssue[]): stri
     return '';
   }
   return `Form has ${issues.length} validation ${issues.length === 1 ? 'error' : 'errors'}. ${issues.map(issue => issue.message).join('. ')}`;
+}
+
+// Moving
+
+/** Where an event is, or goes to: "Tuesday, January 5, 2027, 10:00 to 12:00", or its days when it is long. */
+export function eventPlaceLabel(event: EventRange, locale = DEFAULT_LOCALE): string {
+  const start = new Date(event.start);
+  const end = new Date(event.end);
+  if (event.allDay) {
+    const { first, last } = eventDays(event);
+    return isSameDay(first, last) ? formatLongDate(first, locale) : `${formatLongDate(first, locale)} to ${formatLongDate(last, locale)}`;
+  }
+  const until = isSameDay(start, end) || !isLongEvent(event) ? '' : `${formatLongDate(end, locale)}, `;
+  return `${formatLongDate(start, locale)}, ${formatTime24(start, locale)} to ${until}${formatTime24(end, locale)}`;
+}
+
+/** When M is pressed: 'Moving "Site visit"', and which keys do what. */
+export function moveStartAnnouncement(title: string, view: SchedulerView): string {
+  const length = view === 'month' ? '' : ', Shift with an arrow key to make it longer or shorter';
+  return `Moving "${title}". Use the arrow keys to move it${length}, Enter to save, Escape to stop.`;
+}
+
+/** The new place, after each step. With the app's reason when the event may not go there. */
+export function movePlaceAnnouncement(event: EventRange, refusal: string | null = null, locale = DEFAULT_LOCALE): string {
+  const place = eventPlaceLabel(event, locale);
+  return refusal ? `${place}. ${refusal}` : place;
+}
+
+/** 'Stopped. "Site visit" has not changed'. */
+export function moveStopAnnouncement(title: string): string {
+  return `Stopped. "${title}" has not changed`;
+}
+
+/** '"Board meeting" is locked and can not be moved'. */
+export function lockedAnnouncement(title: string): string {
+  return `"${title}" is locked and can not be moved`;
+}
+
+/** The message after a move: "Event Moved", '"Site visit" is now Tuesday, January 5, 2027, 10:00 to 12:00'. */
+export function moveMessage(
+  change: 'moved' | 'resized' | 'undone', event: EventRange & { title: string }, locale = DEFAULT_LOCALE
+): { summary: string; detail: string } {
+  const summary = { moved: 'Event Moved', resized: 'Event Length Changed', undone: 'Change Undone' };
+  return { summary: summary[change], detail: `"${event.title}" is ${change === 'undone' ? 'back at' : 'now'} ${eventPlaceLabel(event, locale)}` };
+}
+
+/** The message when a move is refused, or could not be saved. */
+export function moveFailedMessage(title: string, reason?: string): { summary: string; detail: string } {
+  return { summary: 'Event Not Changed', detail: `"${title}" stays where it was. ${reason || 'Please try again.'}` };
 }
 
 // Errors

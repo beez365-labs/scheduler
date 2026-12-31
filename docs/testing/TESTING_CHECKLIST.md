@@ -79,11 +79,17 @@ How to start a demo (after `npm install`):
 - [ ] Month: arrows, Home/End and Page Up/Down move the focus; Enter adds an event; Space selects a day
 - [ ] Week and day: arrows move between slots; Enter adds an event; Space selects a time
 - [ ] Every toolbar button and dialog control works without a mouse
+- [ ] M on an event, then the arrow keys: a frame shows the new place. Enter saves, Escape stops
+- [ ] Shift with Up or Down makes it shorter or longer
+- [ ] "Undo" in the message puts it back, and the focus is on the event again
+- [ ] The locked event opens to read, and does not move
+- [ ] React demo: a place on Saturday is refused, with the reason
 
 ### Screen reader (VoiceOver on Mac, at least once)
 - [ ] Days and slots are read with their date and time, and with any events in them
 - [ ] Changing the view or period is announced
 - [ ] Messages are announced once
+- [ ] While an event moves, every new day and time is read, and at the end what was saved
 
 ### Sample data
 - [ ] "Add Sample Events" adds events across the views; "Clear All Events" removes them

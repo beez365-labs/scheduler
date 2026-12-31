@@ -1,20 +1,23 @@
 'use client';
 
 import {
-  daySelection, eventChangeMessage, periodStepLabel, periodTitle, schedulerReducer, showingAnnouncement, slotSelection,
-  type DateSelection, type SchedulerAction, type SchedulerView,
+  changeRefusal, daySelection, daysShown, eventChangeMessage, eventKeyAction, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
+  moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement, moveStopAnnouncement, periodStepLabel, periodTitle,
+  schedulerReducer, showingAnnouncement, slotSelection,
+  type ChangeAnswer, type DateSelection, type Period, type SchedulerAction, type SchedulerView,
 } from '@beez365/scheduler-core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { Button } from './button.js';
-import { EventDialog } from './event-dialog.js';
+import { EventDialog, LockedDialog } from './event-dialog.js';
 import { dayAtCurrentTime, newEvent } from './event-draft.js';
 import { Icon } from './icon.js';
 import { ListView } from './list-view.js';
 import { Message, type MessageMode, type SchedulerMessage } from './message.js';
 import { MonthView } from './month-view.js';
+import type { MoveState, MovingEvent } from './moving.js';
 import { Theme } from './theme.js';
 import { TimelineView } from './timeline-view.js';
-import type { BusinessHours, Chosen, SchedulerEvent, SchedulerOptions } from './types.js';
+import type { BusinessHours, Chosen, EventMove, SchedulerEvent, SchedulerOptions } from './types.js';
 import { useControlled } from './use-controlled.js';
 
 export interface SchedulerProps {
@@ -55,8 +58,20 @@ export interface SchedulerProps {
    * Without `onEventCreate`, people can't add events. The same for the other two.
    */
   onEventCreate?: (event: SchedulerEvent) => void | Promise<unknown>;
-  /** The user saved a changed event. */
+  /**
+   * The user changed an event: in the dialog, or by moving it. After a move, the event waits in its
+   * new place until your promise has an answer. If it fails, the event goes back.
+   */
   onEventUpdate?: (event: SchedulerEvent) => void | Promise<unknown>;
+  /** After `onEventUpdate`, when an event was moved: where it was before. Save in `onEventUpdate`, not here. */
+  onEventDrop?: (move: EventMove) => void;
+  /** After `onEventUpdate`, when an event got another length outside the dialog. Save in `onEventUpdate`, not here. */
+  onEventResize?: (move: EventMove) => void;
+  /**
+   * May this event be in this place? Return `false`, or a sentence such as "This is a day off.", to refuse it.
+   * Asked at every step while an event moves, so answer at once, and when the dialog saves a new time.
+   */
+  allowChange?: (event: SchedulerEvent, place: Period) => ChangeAnswer;
   /** The user deleted an event. */
   onEventDelete?: (id: string) => void | Promise<unknown>;
   /** A message for the user, also with `messages="none"`: for an app that shows it in its own way. */
@@ -85,7 +100,7 @@ const VIEWS: ReadonlyArray<{ id: SchedulerView; label: string }> = [
 export function Scheduler({
   events = NO_EVENTS, view: viewProp, defaultView = 'month', currentDate, defaultDate, options, height = 'auto',
   editable = true, selectable = true, messages = 'inline', nonce,
-  onEventClick, onEventCreate, onEventUpdate, onEventDelete, onMessage, onDateSelect, onViewChange, onDateChange,
+  onEventClick, onEventCreate, onEventUpdate, onEventDrop, onEventResize, allowChange, onEventDelete, onMessage, onDateSelect, onViewChange, onDateChange,
 }: SchedulerProps) {
   const weekStart = options?.firstDayOfWeek ?? 0;
   const duration = options?.defaultEventDuration ?? 30;
@@ -93,12 +108,25 @@ export function Scheduler({
   const [view, setView] = useControlled(viewProp, () => defaultView, onViewChange);
   const [date, setDate] = useControlled(currentDate, () => defaultDate ?? new Date(), onDateChange);
   const [editing, setEditing] = useState<{ event: SchedulerEvent; isNew: boolean } | null>(null);
+  /** The event that moves: as it was, and in the place it would get. */
+  const [move, setMove] = useState<(MovingEvent & { previous: SchedulerEvent }) | null>(null);
+  /** Events in their new place, while the app saves them. */
+  const [waiting, setWaiting] = useState<readonly SchedulerEvent[]>([]);
   const [message, setMessage] = useState<SchedulerMessage | null>(null);
   const [announcement, setAnnouncement] = useState({ id: 0, text: '' });
   const rootRef = useRef<HTMLDivElement>(null);
   const chosen = useRef<Chosen | null>(null);
   /** The event whose dialog has just closed: focus stays with it, or with its day or time when it is gone. */
   const returnTo = useRef<string | null>(null);
+
+  const shownEvents = useMemo(
+    () => (waiting.length ? events.map(event => waiting.find(other => other.id === event.id) ?? event) : events),
+    [events, waiting]
+  );
+  // The app can take an event away while it moves.
+  const moving = move && events.some(event => event.id === move.previous.id) ? move : null;
+  const canMove = editable && !!onEventUpdate && options?.dragging !== false;
+  const moves: MoveState = { moving, waiting, canMove };
 
   /** Read by screen readers. A new element each time, so the same words are read again. */
   function announce(text: string): void {
@@ -121,7 +149,7 @@ export function Scheduler({
     }
   }
 
-  function move(action: SchedulerAction): void {
+  function step(action: SchedulerAction): void {
     show(schedulerReducer({ view, date }, action).date);
   }
 
@@ -131,7 +159,13 @@ export function Scheduler({
     }
   }
 
+  const isWaiting = (id: string) => waiting.some(other => other.id === id);
+
   function openEvent(event: SchedulerEvent): void {
+    if (isWaiting(event.id)) {
+      return; // Its new place is being saved.
+    }
+    setMove(null);
     onEventClick?.(event);
     if (editable && (onEventUpdate || onEventDelete)) {
       setEditing({ event, isNew: false });
@@ -161,13 +195,144 @@ export function Scheduler({
     setEditing(null);
   }
 
-  /** After the app has answered. */
-  function finish(change: 'created' | 'updated' | 'deleted', event: SchedulerEvent): void {
-    const next: SchedulerMessage = { type: 'success', ...eventChangeMessage(change, event.title) };
+  function tell(next: SchedulerMessage): void {
     setMessage(next);
     announce(`${next.summary}. ${next.detail}`);
     onMessage?.(next);
+  }
+
+  /** After the app has answered. */
+  function finish(change: 'created' | 'updated' | 'deleted', event: SchedulerEvent): void {
+    tell({ type: 'success', ...eventChangeMessage(change, event.title) });
     closeDialog(event.id);
+  }
+
+  const refusalFor = (event: SchedulerEvent) => changeRefusal(allowChange?.(event, { start: event.start, end: event.end }));
+
+  /** The dialog shows the error, and stays open. */
+  function assertAllowed(event: SchedulerEvent): void {
+    const refusal = refusalFor(event);
+    if (refusal) {
+      throw new Error(refusal);
+    }
+  }
+
+  // Moving an event
+
+  function startMove(event: SchedulerEvent): void {
+    if (event.editable === false) {
+      announce(lockedAnnouncement(event.title));
+    } else if (!isWaiting(event.id)) {
+      setMove({ event, previous: event, refusal: null });
+      announce(moveStartAnnouncement(event.title, view));
+    }
+  }
+
+  function stopMove(): void {
+    if (moving) {
+      setMove(null);
+      announce(moveStopAnnouncement(moving.event.title));
+    }
+  }
+
+  function endMove(): void {
+    if (!moving) {
+      return;
+    }
+    const { event, previous, refusal } = moving;
+    if (isSamePeriod(event, previous)) {
+      stopMove();
+      return;
+    }
+    setMove(null);
+    if (refusal) {
+      tell({ type: 'error', ...moveFailedMessage(event.title, refusal) });
+    } else {
+      void place(event, previous, isMove(previous, event) ? 'moved' : 'resized');
+    }
+  }
+
+  /** Shows the event in its new place, and asks the app to save it. Puts it back when that fails. */
+  async function place(event: SchedulerEvent, previous: SchedulerEvent, change: 'moved' | 'resized' | 'undone'): Promise<void> {
+    const keepFocus = () => {
+      // The event is drawn again in another place. Focus goes along, but never away from something else.
+      const active = rootRef.current?.ownerDocument.activeElement as HTMLElement | null | undefined;
+      if (active?.dataset['eventId'] === event.id) {
+        returnTo.current = event.id;
+      }
+    };
+    const stopWaiting = () => setWaiting(last => last.filter(other => other.id !== event.id));
+    keepFocus();
+    setWaiting(last => [...last.filter(other => other.id !== event.id), event]);
+    try {
+      await onEventUpdate?.(event);
+    } catch (error) {
+      keepFocus();
+      stopWaiting();
+      const reason = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+      tell({ type: 'error', ...moveFailedMessage(event.title, reason) });
+      return;
+    }
+    keepFocus();
+    stopWaiting();
+    (isMove(previous, event) ? onEventDrop : onEventResize)?.({ event, previous });
+    tell({
+      type: 'success',
+      ...moveMessage(change, event),
+      ...(change === 'undone' ? {} : { undo: () => undo.current(event.id, { start: previous.start, end: previous.end }) }),
+    });
+  }
+
+  /** Always with the newest events and callbacks: the message can be there for a while. */
+  const undo = useRef<(id: string, period: Period) => void>(() => {});
+  useEffect(() => {
+    undo.current = (id, period) => {
+      const event = events.find(other => other.id === id);
+      if (event && !isWaiting(id)) {
+        setMessage(null);
+        returnTo.current = id;
+        void place({ ...event, ...period }, event, 'undone');
+      }
+    };
+  });
+
+  /** Before the views see the key. M on an event starts to move it, and then every key belongs to the move. */
+  function onKeyDownCapture(key: KeyboardEvent<HTMLElement>): void {
+    if (moving) {
+      const result = moveKeyResult(moving.event, key, { view, days: daysShown(date, view, weekStart), step: options?.dragStep });
+      if (!result) {
+        return;
+      }
+      key.stopPropagation();
+      if (key.key !== 'Tab') {
+        key.preventDefault();
+      }
+      if (result.type === 'moved') {
+        const event = { ...moving.previous, ...result.period };
+        const refusal = isSamePeriod(event, moving.previous) ? null : refusalFor(event);
+        setMove({ ...moving, event, refusal });
+        announce(movePlaceAnnouncement(event, refusal));
+      } else if (result.type === 'save') {
+        endMove();
+      } else if (result.type === 'cancel') {
+        stopMove();
+      }
+      return;
+    }
+    const id = (key.target as HTMLElement).dataset['eventId'];
+    const event = canMove && view !== 'list' && eventKeyAction(key) === 'move' && events.find(other => other.id === id);
+    if (event) {
+      key.preventDefault();
+      key.stopPropagation();
+      startMove(event);
+    }
+  }
+
+  function onBlur(blur: FocusEvent<HTMLElement>): void {
+    // The user went on to something else. Not when only the window lost the focus.
+    if (moving && (blur.target as HTMLElement).dataset['eventId'] === moving.event.id && blur.target.ownerDocument.hasFocus()) {
+      stopMove();
+    }
   }
 
   // The dialog gives the focus back to what opened it. When that is gone, because the event was
@@ -187,7 +352,7 @@ export function Scheduler({
     (event
       ?? root.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
       ?? root.querySelector<HTMLElement>('[data-event-id][tabindex="0"]'))?.focus();
-  }, [editing, events]);
+  }, [editing, events, waiting]);
 
   const previousLabel = periodStepLabel(date, view, -1, { weekStart });
   const nextLabel = periodStepLabel(date, view, 1, { weekStart });
@@ -200,7 +365,7 @@ export function Scheduler({
   const contentStyle = height === 'auto' ? undefined : view === 'month' ? { minHeight: height } : { height };
 
   return (
-    <div className="beez-scheduler" ref={rootRef}
+    <div className="beez-scheduler" ref={rootRef} onKeyDownCapture={onKeyDownCapture} onBlur={onBlur}
       onFocus={focus => {
         // The user went on to something else.
         if (!editing && (focus.target as HTMLElement).dataset['eventId'] !== returnTo.current) {
@@ -211,7 +376,7 @@ export function Scheduler({
       {message && messages !== 'none' && <Message message={message} mode={messages} onClose={() => setMessage(null)} />}
       <div className="beez-scheduler__toolbar">
         <div className="beez-scheduler__toolbar-start">
-          <Button tip="Go to current date" onClick={() => move({ type: 'today' })}>
+          <Button tip="Go to current date" onClick={() => step({ type: 'today' })}>
             <Icon name="calendar" />
             Today
           </Button>
@@ -233,34 +398,41 @@ export function Scheduler({
       </div>
       <div className={contentClass} style={contentStyle}>
         <div className="beez-scheduler__period">
-          <Button size="round" aria-label={`Previous: ${previousLabel}`} tip={`Navigate to ${previousLabel}`} onClick={() => move({ type: 'previous' })}>
+          <Button size="round" aria-label={`Previous: ${previousLabel}`} tip={`Navigate to ${previousLabel}`} onClick={() => step({ type: 'previous' })}>
             <Icon name="chevron-left" />
           </Button>
           <h3 className="beez-scheduler__title">{periodTitle(date, view, { weekStart })}</h3>
-          <Button size="round" aria-label={`Next: ${nextLabel}`} tip={`Navigate to ${nextLabel}`} onClick={() => move({ type: 'next' })}>
+          <Button size="round" aria-label={`Next: ${nextLabel}`} tip={`Navigate to ${nextLabel}`} onClick={() => step({ type: 'next' })}>
             <Icon name="chevron-right" />
           </Button>
         </div>
         {view === 'month' && (
-          <MonthView date={date} events={events} weekStart={weekStart} announce={announce} chosen={chosen} onNavigate={show}
+          <MonthView date={date} events={shownEvents} moves={moves} weekStart={weekStart} announce={announce} chosen={chosen} onNavigate={show}
             onDaySelect={day => select(daySelection(day))} onDayAdd={day => add(dayAtCurrentTime(day))} onEventOpen={openEvent} />
         )}
         {(view === 'week' || view === 'day') && (
-          <TimelineView key={view} view={view} date={date} events={events} weekStart={weekStart} announce={announce} chosen={chosen}
+          <TimelineView key={view} view={view} date={date} events={shownEvents} moves={moves} weekStart={weekStart} announce={announce} chosen={chosen}
             businessHours={options?.businessHours ?? BUSINESS_HOURS} onNavigate={show}
             onSlotSelect={(day, minutes) => select(slotSelection(day, minutes, duration))} onSlotAdd={addAt} onEventOpen={openEvent} />
         )}
-        {view === 'list' && <ListView date={date} events={events} weekStart={weekStart} onEventOpen={openEvent} />}
+        {view === 'list' && <ListView date={date} events={shownEvents} weekStart={weekStart} onEventOpen={openEvent} />}
       </div>
-      {editing && (
+      {editing && !editing.isNew && editing.event.editable === false && (
+        <LockedDialog event={editing.event} onClose={() => closeDialog(editing.event.id)} />
+      )}
+      {editing && (editing.isNew || editing.event.editable !== false) && (
         <EventDialog key={editing.event.id} event={editing.event} isNew={editing.isNew} duration={duration}
           onClose={() => closeDialog(editing.event.id)}
           onSave={editing.isNew
             ? onEventCreate && (async event => {
+              assertAllowed(event);
               await onEventCreate(event);
               finish('created', event);
             })
             : onEventUpdate && (async event => {
+              if (!isSamePeriod(event, editing.event)) {
+                assertAllowed(event);
+              }
               await onEventUpdate(event);
               finish('updated', event);
             })}

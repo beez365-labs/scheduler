@@ -100,7 +100,7 @@ Gate: we commit to not breaking the public API without a major version.
 
 - [ ] **0.5: drag and drop**, in both frameworks: move events, make them longer or shorter, drag to add one, and all of it with the keyboard ([decision 36](../decisions/DECISIONS.md#36-how-drag-and-drop-works))
   - [x] The rules in the core: moving, longer and shorter, steps and limits
-  - [ ] The keyboard, `allowChange`, locked events, `eventDrop` and `eventResize`, and "Undo"
+  - [x] The keyboard, `allowChange`, locked events, `eventDrop` and `eventResize`, and "Undo"
   - [ ] The mouse in week and day
   - [ ] The mouse in month, and for long events
   - [ ] Longer and shorter with the mouse

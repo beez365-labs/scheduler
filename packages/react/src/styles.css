@@ -210,6 +210,56 @@
   font-weight: 600;
 }
 
+.beez-scheduler__message--error {
+  border-color: var(--beez-scheduler-error-border);
+  border-left-color: var(--beez-scheduler-error);
+  background: var(--beez-scheduler-error-soft);
+}
+
+.beez-scheduler__message--error > .beez-scheduler__icon,
+.beez-scheduler__message--error .beez-scheduler__message-summary {
+  color: var(--beez-scheduler-error);
+}
+
+/* An event that moves: pale in its old place, and a frame in the new one */
+.beez-scheduler__event--pale,
+.beez-scheduler__event--pale:hover {
+  opacity: 0.45;
+}
+
+.beez-scheduler__ghost {
+  z-index: 3;
+  overflow: hidden;
+  padding: 2px 8px;
+  border: 2px solid var(--beez-scheduler-primary);
+  border-radius: 4px;
+  background: var(--beez-scheduler-primary-soft);
+  color: var(--beez-scheduler-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.beez-scheduler__ghost--refused {
+  border-color: var(--beez-scheduler-error);
+  border-style: dashed;
+  background: var(--beez-scheduler-error-soft);
+  color: var(--beez-scheduler-error);
+}
+
+.beez-scheduler__slot .beez-scheduler__ghost {
+  position: absolute;
+  left: 2px;
+  width: calc(100% - 4px);
+}
+
+.beez-scheduler__long-events-bars .beez-scheduler__ghost {
+  margin: 0 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Toolbar and period */
 .beez-scheduler__toolbar {
   flex-shrink: 0;
@@ -360,6 +410,17 @@
 
 .beez-scheduler__day--selected {
   background-color: var(--beez-scheduler-primary-soft);
+}
+
+/* Where the event that moves would go */
+.beez-scheduler__day--target {
+  background-color: var(--beez-scheduler-primary-soft);
+  box-shadow: inset 0 0 0 2px var(--beez-scheduler-primary);
+}
+
+.beez-scheduler__day--refused {
+  background-color: var(--beez-scheduler-error-soft);
+  box-shadow: inset 0 0 0 2px var(--beez-scheduler-error);
 }
 
 .beez-scheduler__day:focus {

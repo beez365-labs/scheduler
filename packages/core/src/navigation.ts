@@ -10,6 +10,7 @@ export interface NavigationKey {
   shiftKey?: boolean;
   ctrlKey?: boolean;
   metaKey?: boolean;
+  altKey?: boolean;
   /** True while the key is held down. */
   repeat?: boolean;
 }
@@ -184,12 +185,13 @@ export function timelineFocusAfterChange(focus: TimelineFocus, days: readonly Da
 
 // Events
 
-/** What a key does on a focused event: open it, or go back to its day or time slot. */
-export type EventKeyAction = 'open' | 'back';
+/** What a key does on a focused event: open it, go back to its day or time slot, or start to move it. */
+export type EventKeyAction = 'open' | 'back' | 'move';
 
 /**
  * What a key press on a focused event does: Enter and Space open it, Escape goes
- * back to the day or time slot it is in. Returns `null` for any other key, and for
+ * back to the day or time slot it is in, and M starts to move it (not in the list,
+ * which has no places to go to). Returns `null` for any other key, and for
  * a held key, so holding Enter doesn't open the event again after the dialog closes.
  */
 export function eventKeyAction(key: NavigationKey): EventKeyAction | null {
@@ -202,6 +204,9 @@ export function eventKeyAction(key: NavigationKey): EventKeyAction | null {
       return 'open';
     case 'Escape':
       return 'back';
+    case 'm':
+    case 'M':
+      return key.ctrlKey || key.metaKey || key.altKey ? null : 'move';
     default:
       return null;
   }

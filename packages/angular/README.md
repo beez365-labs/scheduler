@@ -70,6 +70,7 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 - **Create and edit:** use the "Add event" button, or double-click a day or a time, to add an event, and click an event to change or delete it. Events that overlap sit side by side.
 - **Keyboard:** in the month, week and day views, arrow keys, Home and End, Page Up and Page Down move between days and times, and Enter adds an event. Tab goes to the events of that day or time, Enter opens one and Escape goes back. In the list, Up and Down move between events and Enter opens one.
 - **Long events:** in week and day, whole-day events and events of 24 hours or more are bars above the hours, over all their days. Tab reaches them before the hours, and the arrow keys move between them.
+- **Move events with the keyboard:** press M on an event, then the arrow keys. With Undo, and your app can refuse a place.
 - **Every key** is in the [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING_THE_SCHEDULER.md).
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **Light and dark:** follows the page's CSS `color-scheme`. The theme's text and background colours are tested for WCAG AA contrast.
@@ -95,6 +96,7 @@ Drag and drop is on the [roadmap](https://github.com/beez365-labs/scheduler/blob
 | `height` | `string \| number` | `'auto'` | Exact height of the week, day and list views, which scroll inside it. The month view uses it as a minimum |
 | `editable` | `boolean` | `true` | `false` stops people creating, changing and deleting events. `eventClick` and `dateSelect` still work, so you can show your own form |
 | `selectable` | `boolean` | `true` | `false` stops `dateSelect` |
+| `allowChange` | `(event, { start, end }) => boolean \| string` | | May this event be in this place? The answer is `true`, `false`, or a sentence that says why not, such as "This is a day off." Asked at every step while an event moves, and when the dialog saves a new time |
 
 `config` is the old name of `options`. It works until 1.0.
 
@@ -102,7 +104,8 @@ Drag and drop is on the [roadmap](https://github.com/beez365-labs/scheduler/blob
 | --- | --- | --- |
 | `eventClick` | `SchedulerEvent` | An event is opened: with one click, or with Enter or Space |
 | `eventCreate` | `SchedulerEvent` | A new event is saved. Its `id` is already set |
-| `eventUpdate` | `SchedulerEvent` | A changed event is saved |
+| `eventUpdate` | `SchedulerEvent` | An event is changed, in the dialog or by moving it |
+| `eventDrop`, `eventResize` | `{ event, previous }` | After `eventUpdate`, when an event was moved or got another length outside the dialog. Save in `eventUpdate`, not here. `previous` is the event before, to put it back when saving fails |
 | `eventDelete` | `string` | An event is deleted. Sends its `id` |
 | `dateSelect` | `{ start: Date; end: Date }` | A day or a time is chosen, with one click or Space. A day is from midnight to midnight; a time has the length of a new event. It opens nothing |
 | `viewChange` | `'month' \| 'week' \| 'day' \| 'list'` | The view changes |
@@ -113,8 +116,10 @@ Drag and drop is on the [roadmap](https://github.com/beez365-labs/scheduler/blob
 | `defaultEventDuration` | `30` | Length of a new event, in minutes |
 | `firstDayOfWeek` | `0` | 0 is Sunday, 1 is Monday |
 | `businessHours` | Monday to Friday, `09:00` to `17:00` | Highlighted in the week and day views: `{ daysOfWeek, startTime, endTime }` |
+| `dragging` | `true` | `false` stops people moving events, and changing their length outside the dialog |
+| `dragStep` | `15` | The step for moving, in minutes |
 
-An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor` and your own `data`.
+An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor`, `editable` and your own `data`. `editable: false` locks an event: it opens to read, and nothing else.
 
 ## Theme
 

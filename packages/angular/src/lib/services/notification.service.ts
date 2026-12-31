@@ -7,6 +7,7 @@ import {
   NotificationSeverity, 
   NotificationConfig, 
   NotificationContext,
+  NotificationAction,
   SuccessType,
   DEFAULT_NOTIFICATION_CONFIG 
 } from '../models/notification.model';
@@ -76,6 +77,14 @@ export class NotificationService {
   ): void {
     const { message, detail } = this.getSuccessMessage(successType, context);
     this.showSuccess(customMessage || message, detail, context, true);
+  }
+
+  /**
+   * Show a success notification with a button, such as "Undo". It stays longer, so there is time to press it.
+   */
+  showSuccessWithAction(message: string, detail: string, action: NotificationAction, context?: NotificationContext): void {
+    const notification = this.createNotification(NotificationType.SUCCESS, message, detail, context, true);
+    this.displayNotification({ ...notification, dismissMs: Math.max(notification.dismissMs ?? 0, 10_000), actions: [action] });
   }
 
   /**
@@ -252,7 +261,8 @@ export class NotificationService {
       severity: this.mapTypeToToastSeverity(notification.type),
       summary: notification.message,
       detail: notification.detail,
-      life: notification.autoDismiss ? notification.dismissMs : 3000 // Default to 3 seconds if not auto-dismiss
+      life: notification.autoDismiss ? notification.dismissMs : 3000, // Default to 3 seconds if not auto-dismiss
+      action: notification.actions?.[0]
     });
     if (notification.notificationId) {
       this.toastIds.set(notification.notificationId, toast.id);

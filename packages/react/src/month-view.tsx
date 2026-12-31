@@ -1,12 +1,13 @@
 'use client';
 
 import {
-  buildMonthGrid, dateKey, dayLabel, eventCountLabel, eventLabel, formatTime24, isSameDay, isSameMonth,
+  buildMonthGrid, dateKey, dayLabel, eventCountLabel, eventLabel, formatTime24, isDayCovered, isSameDay, isSameMonth,
   itemsOnDay, monthFocusAfterChange, monthGridLabel, nextMonthFocus, selectionAnnouncement, startOfDay, weekdayNames,
   type WeekStart,
 } from '@beez365/scheduler-core';
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { onGridEventKeyDown } from './event-keys.js';
+import { eventClass, moveShortcut, type MoveState } from './moving.js';
 import type { Chosen, SchedulerEvent } from './types.js';
 
 export interface MonthViewProps {
@@ -24,6 +25,7 @@ export interface MonthViewProps {
   chosen: RefObject<Chosen | null>;
   /** An event was opened: one click, or Enter or Space. */
   onEventOpen: (event: SchedulerEvent) => void;
+  moves: MoveState;
   announce: (message: string) => void;
 }
 
@@ -31,7 +33,7 @@ export interface MonthViewProps {
  * The month view: a WAI-ARIA date grid. One day is in the Tab order, with its
  * events. What the keys do comes from the core, so it is the same in Angular.
  */
-export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, onDayAdd, chosen, onEventOpen, announce }: MonthViewProps) {
+export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, onDayAdd, chosen, onEventOpen, moves, announce }: MonthViewProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   /** True when browser focus should move to the focused day once it is on the page. */
   const pendingFocus = useRef(false);
@@ -128,10 +130,13 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
               const isToday = key === today;
               const isSelected = !!selected && isSameDay(selected, day.date);
               const tabIndex = isSameDay(day.date, tabStop) ? 0 : -1;
+              const isTarget = !!moves.moving && isDayCovered(moves.moving.event, day.date);
               const className = ['beez-scheduler__day']
                 .concat(day.isCurrentMonth ? [] : 'beez-scheduler__day--other-month')
                 .concat(isToday ? 'beez-scheduler__day--today' : [])
                 .concat(isSelected ? 'beez-scheduler__day--selected' : [])
+                .concat(isTarget ? 'beez-scheduler__day--target' : [])
+                .concat(isTarget && moves.moving?.refusal ? 'beez-scheduler__day--refused' : [])
                 .join(' ');
               return (
                 <div key={key} className={className} role="gridcell" data-date={key} tabIndex={tabIndex}
@@ -146,7 +151,8 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
                   <div className="beez-scheduler__day-number">{day.date.getDate()}</div>
                   <div className="beez-scheduler__day-events" role="group" aria-label={eventCountLabel(day.events.length)}>
                     {day.events.map(event => (
-                      <div key={event.id} className="beez-scheduler__month-event" role="button" tabIndex={tabIndex}
+                      <div key={event.id} className={eventClass('beez-scheduler__month-event', event, moves)} role="button" tabIndex={tabIndex}
+                        aria-keyshortcuts={moveShortcut(event, moves)}
                         data-event-id={event.id} aria-label={eventLabel(event)}
                         style={{ backgroundColor: event.backgroundColor, color: event.textColor }}
                         onClick={mouse => {

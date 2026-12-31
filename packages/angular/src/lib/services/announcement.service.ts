@@ -25,7 +25,7 @@ export class AnnouncementService {
   private politeRegion: HTMLElement | null = null;
   private assertiveRegion: HTMLElement | null = null;
   private statusRegion: HTMLElement | null = null;
-  private announcementQueue: { message: string; priority: AriaPriority; timestamp: number }[] = [];
+  private announcementQueue: { message: string; priority: AriaPriority; timestamp: number; replaceable?: boolean }[] = [];
   private isProcessingQueue = false;
   private lastAnnouncement = '';
   private lastAnnouncementTime = 0;
@@ -102,6 +102,18 @@ export class AnnouncementService {
       }, 100);
     } else {
       this.queueAnnouncement(message, change.priority);
+    }
+  }
+
+  /**
+   * Announces where something is while it moves. A newer place replaces one that is still
+   * waiting to be read, so a screen reader doesn't fall behind quick key presses.
+   */
+  announcePlace(message: string): void {
+    this.announcementQueue = this.announcementQueue.filter(waiting => !waiting.replaceable);
+    this.announcementQueue.push({ message, priority: 'polite', timestamp: Date.now(), replaceable: true });
+    if (!this.isProcessingQueue) {
+      this.processAnnouncementQueue();
     }
   }
 

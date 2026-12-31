@@ -132,6 +132,7 @@ The names below are shared. Angular uses inputs and outputs; React uses props an
 | `[view]` | `view` | `'month'`, `'week'`, `'day'` or `'list'` (proposal P3) |
 | `[currentDate]` | `currentDate` | The date in view; controlled from outside if set |
 | `[options]` | `options` | Implemented options only (proposal P1) |
+| `[allowChange]` | `allowChange` | The app refuses a place for an event (decision 36) |
 | `(eventClick)` | `onEventClick` | An event was clicked or opened |
 | `(eventCreate)` | `onEventCreate` | The user saved a new event |
 | `(eventUpdate)` | `onEventUpdate` | The user saved changes to an event |

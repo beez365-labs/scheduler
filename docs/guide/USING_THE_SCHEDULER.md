@@ -35,11 +35,25 @@ What people can do with it, and how to give it your colours. It is the same for 
 | | Tab | Go to its events |
 | An event | Enter or Space | Open it |
 | | Escape | Go back to its day or time |
+| | M | Start to move it (month, week and day) |
+| While an event moves | Arrow keys | Week and day: 15 minutes or a day. Month: a day or a week. Long events: a day |
+| | Shift + Up, Down | Make it shorter or longer (week and day) |
+| | Enter | Save |
+| | Escape, Tab | Stop. Nothing changes |
 | Long events | Arrow keys, Home, End | Move between them. Tab reaches them before the hours |
 | List | Up, Down, Home, End | Move between events |
 | A dialog | Escape | Close it without saving |
 
 One day or time is in the Tab order, with its own events, so nobody has to go through a whole month with Tab. Focus goes back to the event when its dialog closes, or to its day or time when the event was deleted.
+
+## Moving events
+
+Press M on an event. A frame shows the new place, and a screen reader says it after every step. Nothing is saved until you press Enter. The message after it has "Undo".
+
+- An event keeps its length, and stays in the days that are shown.
+- An app can refuse a place, such as a day off. Then the frame is red and says why.
+- An app can lock an event. It opens to read, but does not move.
+- On a phone or tablet, open the event and change its day and time there.
 
 ## Colours
 
@@ -71,4 +85,4 @@ All variables are in [`theme.ts`](../../packages/core/src/theme.ts). One event g
 
 ## What it doesn't do yet
 
-Drag and drop, repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).
+Moving events with the mouse, repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).

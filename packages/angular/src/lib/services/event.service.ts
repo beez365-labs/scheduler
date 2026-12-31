@@ -35,7 +35,8 @@ export class EventService {
     }
   }
 
-  updateEvent(updatedEvent: SchedulerEvent): void {
+  /** Changes an event. `notify: false` leaves the message to the caller. */
+  updateEvent(updatedEvent: SchedulerEvent, notify = true): void {
     const currentEvents = this.eventsSubject.value;
     const index = currentEvents.findIndex(event => event.id === updatedEvent.id);
     if (index !== -1) {
@@ -43,7 +44,7 @@ export class EventService {
       this.eventsSubject.next([...currentEvents]);
       
       // Show success notification
-      if (this.notificationService) {
+      if (notify && this.notificationService) {
         this.notificationService.showSuccessForOperation(
           SuccessType.EVENT_UPDATED,
           { 

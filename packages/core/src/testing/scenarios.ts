@@ -36,8 +36,19 @@ export interface TimelineNavigationScenario {
 export interface EventKeyScenario {
   name: string;
   key: NavigationKey;
-  /** `open` the event, go `back` to its day or time slot, or nothing (`null`). */
+  /** `open` the event, go `back` to its day or time slot, start to `move` it, or nothing (`null`). */
   expected: EventKeyAction | null;
+}
+
+/** An event is focused, M is pressed, and then these keys. Times are `yyyy-mm-ddTHH:mm`, in local time. */
+export interface MoveScenario {
+  name: string;
+  view: 'month' | TimelineView;
+  weekStart: WeekStart;
+  event: { start: string; end: string; allDay?: boolean };
+  keys: readonly NavigationKey[];
+  /** What is saved, or `null` when nothing changes. */
+  expected: { start: string; end: string } | null;
 }
 
 export interface ListNavigationScenario {
@@ -91,6 +102,8 @@ export const eventKeyScenarios: readonly EventKeyScenario[] = [
   { name: 'Enter on an event opens it', key: { key: 'Enter' }, expected: 'open' },
   { name: 'Space on an event opens it', key: { key: ' ' }, expected: 'open' },
   { name: 'Escape on an event goes back to its day or time', key: { key: 'Escape' }, expected: 'back' },
+  { name: 'M on an event starts to move it', key: { key: 'm' }, expected: 'move' },
+  { name: 'Ctrl + M belongs to the browser', key: { key: 'm', ctrlKey: true }, expected: null },
   { name: 'Holding Enter does not open the event again', key: { key: 'Enter', repeat: true }, expected: null },
   { name: 'Other keys on an event do nothing', key: { key: 'ArrowRight' }, expected: null },
 ];
@@ -113,4 +126,30 @@ export const barNavigationScenarios: readonly ListNavigationScenario[] = [
   { name: 'Right stops at the last long event', count: 3, focused: 2, key: { key: 'ArrowRight' }, expected: 2 },
   { name: 'End goes to the last long event', count: 3, focused: 0, key: { key: 'End' }, expected: 2 },
   { name: 'Home goes to the first long event', count: 3, focused: 2, key: { key: 'Home' }, expected: 0 },
+];
+
+const visit = { start: '2026-02-18T09:00', end: '2026-02-18T11:00' }; // A Wednesday
+const conference = { start: '2026-02-17T00:00', end: '2026-02-18T23:59', allDay: true };
+const [up, down, left, right] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].map(key => ({ key }));
+const shift = (key: NavigationKey) => ({ ...key, shiftKey: true });
+const enter = { key: 'Enter' };
+
+/** Moving an event with the keyboard: 15-minute steps, the week of Sunday 15 to Saturday 21 February 2026. */
+export const moveScenarios: readonly MoveScenario[] = [
+  { name: 'Down moves it 15 minutes later', view: 'week', weekStart: 0, event: visit, keys: [down, enter], expected: { start: '2026-02-18T09:15', end: '2026-02-18T11:15' } },
+  { name: 'Up moves it 15 minutes earlier', view: 'day', weekStart: 0, event: visit, keys: [up, up, enter], expected: { start: '2026-02-18T08:30', end: '2026-02-18T10:30' } },
+  { name: 'Right and Left move it by a day', view: 'week', weekStart: 0, event: visit, keys: [right, right, left, enter], expected: { start: '2026-02-19T09:00', end: '2026-02-19T11:00' } },
+  { name: 'Shift + Down makes it longer', view: 'week', weekStart: 0, event: visit, keys: [shift(down), enter], expected: { start: '2026-02-18T09:00', end: '2026-02-18T11:15' } },
+  { name: 'Shift + Up makes it shorter', view: 'week', weekStart: 0, event: visit, keys: [shift(up), enter], expected: { start: '2026-02-18T09:00', end: '2026-02-18T10:45' } },
+  { name: 'It stays in the week shown', view: 'week', weekStart: 0, event: visit, keys: [right, right, right, right, right, enter], expected: { start: '2026-02-21T09:00', end: '2026-02-21T11:00' } },
+  { name: 'It stays on the day shown', view: 'day', weekStart: 0, event: visit, keys: [right, enter], expected: null },
+  { name: 'Escape stops, and nothing changes', view: 'week', weekStart: 0, event: visit, keys: [down, right, { key: 'Escape' }], expected: null },
+  { name: 'Going back to its old place changes nothing', view: 'week', weekStart: 0, event: visit, keys: [down, up, enter], expected: null },
+  { name: 'Other keys do nothing', view: 'week', weekStart: 0, event: visit, keys: [{ key: 'PageDown' }, { key: 'x' }, down, enter], expected: { start: '2026-02-18T09:15', end: '2026-02-18T11:15' } },
+  { name: 'Right moves it by a day in the month', view: 'month', weekStart: 0, event: visit, keys: [right, enter], expected: { start: '2026-02-19T09:00', end: '2026-02-19T11:00' } },
+  { name: 'Down moves it by a week in the month', view: 'month', weekStart: 0, event: visit, keys: [down, enter], expected: { start: '2026-02-25T09:00', end: '2026-02-25T11:00' } },
+  { name: 'Shift does not change the length in the month', view: 'month', weekStart: 0, event: visit, keys: [shift(down), enter], expected: null },
+  { name: 'A long event moves by days', view: 'week', weekStart: 0, event: conference, keys: [right, down, enter], expected: { start: '2026-02-19T00:00', end: '2026-02-20T23:59' } },
+  { name: 'Shift + Right makes a long event a day longer', view: 'week', weekStart: 0, event: conference, keys: [shift(right), enter], expected: { start: '2026-02-17T00:00', end: '2026-02-19T23:59' } },
+  { name: 'Shift + Up makes a long event a day shorter', view: 'week', weekStart: 0, event: conference, keys: [shift(up), shift(up), enter], expected: { start: '2026-02-17T00:00', end: '2026-02-17T23:59' } },
 ];
