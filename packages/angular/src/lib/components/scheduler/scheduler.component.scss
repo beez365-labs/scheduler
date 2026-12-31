@@ -367,3 +367,9 @@ app-timeline-view {
     margin-bottom: 0.5rem;
   }
 }
+
+/* While the mouse carries an event */
+.is-dragging {
+  cursor: grabbing !important;
+  user-select: none;
+}

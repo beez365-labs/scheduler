@@ -99,10 +99,10 @@ export function TimelineView({
   /** For each day, the part of the moving event that is on it. */
   const ghosts = days.map(day => (moving ? daySegments([moving.event], day) : []));
 
-  // The new place stays in the part of the hours that is visible.
+  // With the keyboard, the new place stays in the part of the hours that is visible. The mouse scrolls by itself.
   useLayoutEffect(() => {
     const ghost = bodyRef.current?.querySelector<HTMLElement>('.beez-scheduler__ghost');
-    if (ghost) {
+    if (ghost && moving?.by === 'keyboard') {
       reveal(ghost, bodyRef.current!);
     }
   }, [moving]);

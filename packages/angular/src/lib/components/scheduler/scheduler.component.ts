@@ -5,6 +5,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 
 // Models and services
+import { MouseMove } from './mouse-move';
 import { EventMove, MovingEvent, SchedulerEvent } from '../../models/event.model';
 import { SchedulerConfig, SchedulerOptions, ViewType, DEFAULT_SCHEDULER_CONFIG } from '../../models/scheduler-config.model';
 import { SchedulerError, ErrorType } from '../../models/error.model';
@@ -111,6 +112,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
 
   /** The event that moves: as it was, and in the place it would get. */
   moving: (MovingEvent & { previous: SchedulerEvent }) | null = null;
+  private mouse?: MouseMove;
 
   /** The event in the Tab order of the list view, when it is still listed (otherwise the first). */
   focusedListEventId: string | null = null;
@@ -180,6 +182,17 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     // Before the views see the key: M on an event starts to move it, and then every key belongs to the move.
     this.host.nativeElement.addEventListener('keydown', this.onKeyDownFirst, true);
     this.host.nativeElement.addEventListener('focusout', this.onFocusOut);
+    this.mouse = new MouseMove(this.host.nativeElement, {
+      days: () => daysShown(this.currentDate, this.currentView, this.weekStart),
+      step: () => this.schedulerConfig.dragStep,
+      findMovable: id => (this.canMove && !this.moving ? this.schedulerEvents.find(event => event.id === id && event.editable !== false) : undefined),
+      onDrag: (event, period) => {
+        this.moving = { ...this.placed(event, period), by: 'mouse' };
+        this.cdr.markForCheck();
+      },
+      onDrop: (event, period) => this.endMove(this.placed(event, period)),
+      onCancel: () => this.stopMove(),
+    });
     this.initializeScheduler();
     this.subscribeToServices();
   }
@@ -223,6 +236,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   ngOnDestroy(): void {
     this.host.nativeElement.removeEventListener('keydown', this.onKeyDownFirst, true);
     this.host.nativeElement.removeEventListener('focusout', this.onFocusOut);
+    this.mouse?.destroy();
     if (this.focusTimer) {
       clearTimeout(this.focusTimer);
     }
@@ -512,6 +526,15 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private readonly onKeyDownFirst = (key: KeyboardEvent): void => {
+    if (this.moving?.by === 'mouse') {
+      // Only Escape has a meaning while the mouse carries an event.
+      key.stopPropagation();
+      if (key.key === 'Escape') {
+        key.preventDefault();
+        this.mouse?.cancel();
+      }
+      return;
+    }
     if (this.moving) {
       this.onMoveKey(this.moving, key);
       return;
@@ -531,17 +554,23 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   private readonly onFocusOut = (blur: FocusEvent): void => {
     // The user went on to something else. Not when only the window lost the focus.
     const target = blur.target as HTMLElement;
-    if (this.moving && target.dataset?.['eventId'] === this.moving.event.id && target.ownerDocument.hasFocus()) {
+    if (this.moving?.by === 'keyboard' && target.dataset?.['eventId'] === this.moving.event.id && target.ownerDocument.hasFocus()) {
       this.stopMove();
     }
   };
+
+  /** The event in another place, and why the app doesn't allow it there. */
+  private placed(previous: SchedulerEvent, period: Period): { event: SchedulerEvent; previous: SchedulerEvent; refusal: string | null } {
+    const event = { ...previous, ...period };
+    return { event, previous, refusal: isSamePeriod(event, previous) ? null : this.refusalFor(event) };
+  }
 
   private startMove(event: SchedulerEvent): void {
     if (event.editable === false) {
       this.announcementService.announce(lockedAnnouncement(event.title));
       return;
     }
-    this.moving = { event, previous: event, refusal: null };
+    this.moving = { event, previous: event, refusal: null, by: 'keyboard' };
     this.announcementService.announcePlace(moveStartAnnouncement(event.title, this.currentView));
     this.cdr.markForCheck();
   }
@@ -557,8 +586,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       key.preventDefault();
     }
     if (result.type === 'moved') {
-      const event = { ...moving.previous, ...result.period };
-      const refusal = isSamePeriod(event, moving.previous) ? null : this.refusalFor(event);
+      const { event, refusal } = this.placed(moving.previous, result.period);
       this.moving = { ...moving, event, refusal };
       this.announcementService.announcePlace(movePlaceAnnouncement(event, refusal));
       this.cdr.markForCheck();
@@ -581,7 +609,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     }
   }
 
-  private endMove({ event, previous, refusal }: MovingEvent & { previous: SchedulerEvent }): void {
+  private endMove({ event, previous, refusal }: { event: SchedulerEvent; previous: SchedulerEvent; refusal: string | null }): void {
     if (isSamePeriod(event, previous)) {
       this.stopMove();
       return;

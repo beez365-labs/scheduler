@@ -7,6 +7,7 @@ export interface MovingEvent {
   event: SchedulerEvent;
   /** Why the app doesn't allow this place, or `null`. */
   refusal: string | null;
+  by: 'keyboard' | 'mouse';
 }
 
 /** What the views need to know about events that move or wait. */

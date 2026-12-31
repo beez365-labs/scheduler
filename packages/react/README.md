@@ -65,7 +65,7 @@ export const Calendar = dynamic(() => import('./calendar').then(m => m.Calendar)
 
 - **Four views:** month, week, day and a list of the week.
 - **Add, change and delete events** in a dialog, with the mouse, a finger or the keyboard.
-- **Move events with the keyboard:** press M on an event, then the arrow keys. With Undo, and your app can refuse a place.
+- **Move events:** drag them in week and day, or press M on an event and use the arrow keys. With Undo, and your app can refuse a place.
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **No other packages:** only React and the scheduler's own core.
 

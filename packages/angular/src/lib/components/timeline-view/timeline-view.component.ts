@@ -388,6 +388,17 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
       opacity: 0.8;
     }
 
+    /* Events that the mouse can move */
+    .event-block[aria-keyshortcuts] {
+      cursor: grab;
+      user-select: none;
+    }
+
+    :host-context(.is-dragging) .day-slot,
+    :host-context(.is-dragging) .event-block {
+      cursor: grabbing;
+    }
+
     /* An event that moves: pale in its old place, and a frame in the new one */
     .event-block.is-moving,
     .long-event.is-moving {
@@ -541,8 +552,8 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   }
 
   ngAfterViewChecked(): void {
-    // The new place of a moving event stays in the part of the hours that is visible.
-    if (this.moving && this.moving !== this.revealedMove) {
+    // With the keyboard, the new place stays in the part of the hours that is visible. The mouse scrolls by itself.
+    if (this.moving?.by === 'keyboard' && this.moving !== this.revealedMove) {
       this.revealedMove = this.moving;
       const ghost = this.slotsGrid?.nativeElement.querySelector<HTMLElement>('.move-ghost');
       if (ghost) {

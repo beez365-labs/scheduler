@@ -15,7 +15,7 @@ const visit: SchedulerEvent = {
 };
 const later = { ...visit, start: new Date(2026, 1, 18, 9, 15), end: new Date(2026, 1, 18, 11, 15) };
 
-describe('SchedulerComponent moving events with the keyboard', () => {
+describe('SchedulerComponent moving events', () => {
   let fixture: ComponentFixture<SchedulerComponent>;
   let updates: SchedulerEvent[];
   let drops: EventMove[];
@@ -135,6 +135,118 @@ describe('SchedulerComponent moving events with the keyboard', () => {
     press({ key: 'ArrowUp', shiftKey: true }, 'Enter');
     expect(resizes.length).toBe(1);
     expect(drops.length).toBe(2);
+  });
+
+  describe('with the mouse', () => {
+    const column = () => find('[data-slot$="-0"]').getBoundingClientRect().width;
+
+    /** The mouse, in pixels from a place on the event. One day is a column, and an hour 120 pixels. */
+    function hand() {
+      event().scrollIntoView({ behavior: 'instant' });
+      const box = event().getBoundingClientRect();
+      const start = { x: box.left + box.width / 2, y: Math.max(box.top, find('.timeline-body').getBoundingClientRect().top) + 60 };
+      const send = (type: string, x: number, y: number, init: PointerEventInit = {}) => {
+        const target = type === 'pointerdown' ? event() : document.elementFromPoint(start.x + x, start.y + y) ?? document.body;
+        target.dispatchEvent(new PointerEvent(type, {
+          bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1,
+          clientX: start.x + x, clientY: start.y + y, ...init,
+        }));
+        fixture.detectChanges();
+      };
+      return {
+        down: (init?: PointerEventInit) => send('pointerdown', 0, 0, init),
+        move: (x: number, y: number, init?: PointerEventInit) => send('pointermove', x, y, init),
+        up: async (x: number, y: number) => {
+          send('pointerup', x, y);
+          (document.elementFromPoint(start.x + x, start.y + y) as HTMLElement | null)?.click();
+          await settle();
+        },
+      };
+    }
+
+    it('carries an event to another day and time, and opens and chooses nothing', async () => {
+      await show(visit);
+      const selected = jasmine.createSpy('dateSelect');
+      fixture.componentInstance.dateSelect.subscribe(selected);
+      const mouse = hand();
+      mouse.down();
+      mouse.move(column(), 70);
+      expect(ghost().textContent?.trim()).toBe('09:30 - 11:30');
+      expect(updates).toEqual([]);
+      await mouse.up(column(), 70);
+      const moved = { ...visit, start: new Date(2026, 1, 19, 9, 30), end: new Date(2026, 1, 19, 11, 30) };
+      expect(updates).toEqual([moved]);
+      expect(drops).toEqual([{ event: moved, previous: visit }]);
+      expect(find('.inline-notice').textContent).toContain('Undo');
+      expect(ghost()).toBeNull();
+      expect(fixture.componentInstance.showEventDialog).toBeFalse();
+      expect(selected).not.toHaveBeenCalled();
+    });
+
+    it('still opens an event with a click that moves a little', async () => {
+      await show(visit);
+      const mouse = hand();
+      mouse.down();
+      mouse.move(2, 3);
+      expect(ghost()).toBeNull();
+      await mouse.up(2, 3);
+      expect(fixture.componentInstance.showEventDialog).toBeTrue();
+      expect(updates).toEqual([]);
+    });
+
+    it('stops with Escape, and releasing the mouse then does nothing', async () => {
+      await show(visit);
+      event().focus();
+      const mouse = hand();
+      mouse.down();
+      mouse.move(column(), 0);
+      press('ArrowDown');
+      expect(ghost().textContent?.trim()).toBe('09:00 - 11:00');
+      press('Escape');
+      expect(ghost()).toBeNull();
+      mouse.move(column(), 60);
+      expect(ghost()).toBeNull();
+      await mouse.up(0, 0);
+      expect(updates).toEqual([]);
+      expect(fixture.componentInstance.showEventDialog).toBeFalse();
+    });
+
+    it('stops when the mouse was released outside the page', async () => {
+      await show(visit);
+      const mouse = hand();
+      mouse.down();
+      mouse.move(column(), 0);
+      mouse.move(column(), 40, { buttons: 0 });
+      expect(ghost()).toBeNull();
+      expect(updates).toEqual([]);
+    });
+
+    it('scrolls near the edge of the hours', async () => {
+      await show(visit);
+      const mouse = hand();
+      const body = find('.timeline-body');
+      mouse.down();
+      const before = body.scrollTop;
+      mouse.move(0, body.getBoundingClientRect().bottom - event().getBoundingClientRect().top - 60);
+      await new Promise(resolve => setTimeout(resolve, 600));
+      fixture.detectChanges();
+      expect(body.scrollTop).toBeGreaterThan(before + 100);
+      await mouse.up(0, 0);
+    });
+
+    for (const [name, init, shown] of [
+      ['a finger', { pointerType: 'touch' }, visit],
+      ['the right button', { button: 2, buttons: 2 }, visit],
+      ['a locked event', {}, { ...visit, editable: false }],
+    ] as [string, PointerEventInit, SchedulerEvent][]) {
+      it(`moves nothing with ${name}`, async () => {
+        await show(shown);
+        const mouse = hand();
+        mouse.down(init);
+        mouse.move(column(), 60, init);
+        expect(ghost()).toBeNull();
+      });
+    }
   });
 
   it('refuses a place that the app does not allow, also in the dialog', async () => {

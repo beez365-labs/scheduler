@@ -221,6 +221,18 @@
   color: var(--beez-scheduler-error);
 }
 
+/* Events that the mouse can move */
+.beez-scheduler__timeline-event[aria-keyshortcuts] {
+  cursor: grab;
+  user-select: none;
+}
+
+.beez-scheduler--dragging,
+.beez-scheduler--dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
 /* An event that moves: pale in its old place, and a frame in the new one */
 .beez-scheduler__event--pale,
 .beez-scheduler__event--pale:hover {

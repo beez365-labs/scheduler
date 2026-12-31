@@ -159,6 +159,149 @@ describe('Moving an event', () => {
   });
 });
 
+/** The mouse, in screen pixels from the middle of the top of an event. One day is a column, and an hour 120 pixels. */
+function mouse(id = 'visit') {
+  const box = event(id).getBoundingClientRect();
+  const start = { x: box.left + box.width / 2, y: Math.max(box.top, find('.beez-scheduler__timeline-body').getBoundingClientRect().top) + 60 };
+  const send = (type: string, x: number, y: number, init: PointerEventInit = {}) => act(async () => {
+    const target = type === 'pointerdown' ? event(id) : document.elementFromPoint(start.x + x, start.y + y) ?? document.body;
+    target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1,
+      clientX: start.x + x, clientY: start.y + y, ...init,
+    }));
+  });
+  return {
+    down: (init?: PointerEventInit) => send('pointerdown', 0, 0, init),
+    move: (x: number, y: number, init?: PointerEventInit) => send('pointermove', x, y, init),
+    up: async (x: number, y: number) => {
+      // The browser sends the click right after it.
+      const target = document.elementFromPoint(start.x + x, start.y + y) as HTMLElement | null;
+      await act(async () => {
+        target?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: start.x + x, clientY: start.y + y }));
+        target?.click();
+      });
+    },
+  };
+}
+const column = () => find('[data-slot$="-0"]').getBoundingClientRect().width;
+const dialog = () => document.querySelector('dialog[open]');
+
+describe('Moving with the mouse', () => {
+  test('carries an event to another day and time, and opens and chooses nothing', async () => {
+    const [onEventUpdate, onEventDrop, onDateSelect] = [vi.fn(), vi.fn(), vi.fn()];
+    await render(<App {...{ onEventUpdate, onEventDrop, onDateSelect }} />);
+    await act(async () => event().scrollIntoView());
+    const hand = mouse();
+    await hand.down();
+    await hand.move(column(), 70);
+    expect(ghost()!.textContent).toBe('09:30 - 11:30');
+    expect(find('.beez-scheduler').className).toContain('--dragging');
+    expect(onEventUpdate).not.toHaveBeenCalled();
+    await hand.up(column(), 70);
+    const moved = { ...visit, start: new Date(2026, 1, 19, 9, 30), end: new Date(2026, 1, 19, 11, 30) };
+    expect(onEventUpdate).toHaveBeenCalledExactlyOnceWith(moved);
+    expect(onEventDrop).toHaveBeenCalledExactlyOnceWith({ event: moved, previous: visit });
+    expect(message()).toContain('Undo');
+    expect(ghost()).toBeNull();
+    expect(dialog()).toBeNull();
+    expect(onDateSelect).not.toHaveBeenCalled();
+  });
+
+  test('a click that moves a little still opens the event', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<App onEventUpdate={onEventUpdate} />);
+    await act(async () => event().scrollIntoView());
+    const hand = mouse();
+    await hand.down();
+    await hand.move(2, 3);
+    expect(ghost()).toBeNull();
+    await hand.up(2, 3);
+    expect(dialog()).not.toBeNull();
+    expect(onEventUpdate).not.toHaveBeenCalled();
+  });
+
+  test('Escape stops it, and releasing the mouse then does nothing', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<App onEventUpdate={onEventUpdate} />);
+    await act(async () => { event().scrollIntoView(); event().focus(); });
+    const hand = mouse();
+    await hand.down();
+    await hand.move(column(), 0);
+    await press('ArrowDown'); // The keys belong to the mouse now.
+    expect(ghost()!.textContent).toBe('09:00 - 11:00');
+    await press('Escape');
+    expect(ghost()).toBeNull();
+    await hand.move(column(), 60);
+    expect(ghost()).toBeNull();
+    await hand.up(0, 0);
+    expect(onEventUpdate).not.toHaveBeenCalled();
+    expect(dialog()).toBeNull();
+  });
+
+  test('stops when the mouse was released outside the page', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<App onEventUpdate={onEventUpdate} />);
+    await act(async () => event().scrollIntoView());
+    const hand = mouse();
+    await hand.down();
+    await hand.move(column(), 0);
+    await hand.move(column(), 40, { buttons: 0 });
+    expect(ghost()).toBeNull();
+    expect(onEventUpdate).not.toHaveBeenCalled();
+  });
+
+  test('scrolls near the edge of the hours', async () => {
+    await render(<App height={420} />);
+    await act(async () => event().scrollIntoView());
+    const body = find('.beez-scheduler__timeline-body');
+    const hand = mouse();
+    await hand.down();
+    const before = body.scrollTop;
+    await hand.move(0, body.getBoundingClientRect().bottom - event().getBoundingClientRect().top - 60);
+    await expect.poll(() => body.scrollTop).toBeGreaterThan(before + 100);
+    expect(ghost()!.textContent).not.toContain('09:00');
+    await hand.up(0, 0);
+  });
+
+  test('shows a refused place, and leaves the event where it was', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<App allowChange={(_, { start }) => (start.getDay() === 4 ? 'This is a day off.' : true)} onEventUpdate={onEventUpdate} />);
+    await act(async () => event().scrollIntoView());
+    const hand = mouse();
+    await hand.down();
+    await hand.move(column(), 0);
+    expect(ghost()!.textContent).toBe('This is a day off.');
+    await hand.up(column(), 0);
+    expect(message()).toContain('"Site visit" stays where it was. This is a day off.');
+    expect(onEventUpdate).not.toHaveBeenCalled();
+  });
+
+  for (const [name, init, start] of [
+    ['a finger', { pointerType: 'touch' }, visit],
+    ['the right button', { button: 2, buttons: 2 }, visit],
+    ['a locked event', {}, { ...visit, editable: false }],
+  ] as [string, PointerEventInit, SchedulerEvent][]) {
+    test(`${name} moves nothing`, async () => {
+      await render(<App start={[start]} />);
+      await act(async () => event().scrollIntoView());
+      const hand = mouse();
+      await hand.down(init);
+      await hand.move(column(), 60, init);
+      expect(ghost()).toBeNull();
+    });
+  }
+
+  test('works with a real mouse', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<App onEventUpdate={onEventUpdate} />);
+    await act(async () => event().scrollIntoView({ block: 'nearest' }));
+    await userEvent.dragAndDrop(event(), find('[data-slot="2026-02-20-20"]'));
+    expect(onEventUpdate).toHaveBeenCalledTimes(1);
+    expect(onEventUpdate.mock.calls[0][0].start.getDate()).toBe(20);
+    expect(dialog()).toBeNull();
+  });
+});
+
 describe('What the app allows', () => {
   const noThursday: SchedulerProps['allowChange'] = (_, { start }) => (start.getDay() === 4 ? 'This is a day off.' : true);
 
