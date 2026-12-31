@@ -222,6 +222,10 @@ export function TimelineView({
                           onKeyDown={press => onGridEventKeyDown(press, () => onEventOpen(event))}>
                           <div className="beez-scheduler__timeline-event-title">{event.title}</div>
                           <div className="beez-scheduler__timeline-event-time">{formatTime24(event.start)} - {formatTime24(event.end)}</div>
+                          {/* Only where the event ends, not on the first day of one that goes past midnight. */}
+                          {moveShortcut(event, moves) && segment.end.getTime() === new Date(event.end).getTime() && (
+                            <div className="beez-scheduler__resize-handle" aria-hidden="true" />
+                          )}
                         </div>
                       );
                     })}

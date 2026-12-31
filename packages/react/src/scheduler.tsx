@@ -301,7 +301,7 @@ export function Scheduler({
     days: view === 'week' || view === 'day' ? daysShown(date, view, weekStart) : [],
     step: options?.dragStep,
     findMovable: id => (canMove && !moving && !isWaiting(id) ? events.find(event => event.id === id && event.editable !== false) : undefined),
-    onDrag: (event, period) => setMove({ ...placed(event, period), by: 'mouse' }),
+    onDrag: (event, period, isResizing) => setMove({ ...placed(event, period), by: 'mouse', isResizing }),
     onDrop: (event, period) => endMove(placed(event, period)),
     onCancel: stopMove,
   });
@@ -383,7 +383,7 @@ export function Scheduler({
   const contentStyle = height === 'auto' ? undefined : view === 'month' ? { minHeight: height } : { height };
 
   return (
-    <div className={`beez-scheduler${moving?.by === 'mouse' ? ' beez-scheduler--dragging' : ''}`} ref={rootRef}
+    <div className={`beez-scheduler${moving?.by === 'mouse' ? ` beez-scheduler--${moving.isResizing ? 'resizing' : 'dragging'}` : ''}`} ref={rootRef}
       onKeyDownCapture={onKeyDownCapture} onPointerDown={mouse.onPointerDown} onClickCapture={mouse.onClickCapture} onBlur={onBlur}
       onFocus={focus => {
         // The user went on to something else.

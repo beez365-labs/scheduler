@@ -233,6 +233,39 @@
   user-select: none;
 }
 
+/* The lower edge of an event: the mouse pulls it to change the end */
+.beez-scheduler__resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.beez-scheduler__resize-handle::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+}
+
+.beez-scheduler__timeline-event:hover .beez-scheduler__resize-handle::after,
+.beez-scheduler__timeline-event:focus .beez-scheduler__resize-handle::after {
+  opacity: 0.9;
+}
+
+.beez-scheduler--resizing,
+.beez-scheduler--resizing * {
+  cursor: ns-resize !important;
+  user-select: none;
+}
+
 /* An event that moves: pale in its old place, and a frame in the new one */
 .beez-scheduler__event--pale,
 .beez-scheduler__event--pale:hover {

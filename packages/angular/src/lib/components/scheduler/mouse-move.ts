@@ -1,4 +1,4 @@
-import { GridTime, HoursGrid, Period, Point, dragTo, edgeScroll, isDrag, isSamePeriod, timeAtPoint } from '@beez365/scheduler-core';
+import { GridTime, HoursGrid, Period, Point, dragEndTo, dragTo, edgeScroll, isDrag, isSamePeriod, timeAtPoint } from '@beez365/scheduler-core';
 import { SchedulerEvent } from '../../models/event.model';
 
 export interface MouseMoveOptions {
@@ -7,8 +7,8 @@ export interface MouseMoveOptions {
   step: () => number | undefined;
   /** The event with this id, when it may be moved now. */
   findMovable: (id: string) => SchedulerEvent | undefined;
-  /** The event would go to another place. */
-  onDrag: (event: SchedulerEvent, period: Period) => void;
+  /** The event would go to another place, or get another length. */
+  onDrag: (event: SchedulerEvent, period: Period, isResizing: boolean) => void;
   /** The mouse was released. */
   onDrop: (event: SchedulerEvent, period: Period) => void;
   /** Stopped, for example with Escape. */
@@ -21,6 +21,8 @@ interface Drag {
   from: Point;
   now: Point;
   taken: GridTime;
+  /** Its lower edge was taken: that changes the end. */
+  isResizing: boolean;
   body: HTMLElement;
   period: Period;
   /** `pressed` until the mouse moves, and `stopped` after Escape, until it is released. */
@@ -28,7 +30,7 @@ interface Drag {
 }
 
 /**
- * Moves events between the hours with the mouse. A finger scrolls the page, so touch is left alone.
+ * Moves events between the hours with the mouse, and makes them longer or shorter by their lower edge. A finger scrolls the page, so touch is left alone.
  * What a movement means comes from the core; here is only what needs the page.
  */
 export class MouseMove {
@@ -68,8 +70,9 @@ export class MouseMove {
       return;
     }
     const from = { x: press.clientX, y: press.clientY };
+    const isResizing = !!(press.target as HTMLElement).closest('.resize-handle');
     this.drag = {
-      pointerId: press.pointerId, event, from, now: from, taken: timeAtPoint(from, this.measure(body)), body,
+      pointerId: press.pointerId, event, from, now: from, taken: timeAtPoint(from, this.measure(body)), isResizing, body,
       period: { start: event.start, end: event.end }, state: 'pressed',
     };
     this.page.addEventListener('pointermove', this.onMove);
@@ -89,7 +92,7 @@ export class MouseMove {
     drag.now = { x: move.clientX, y: move.clientY };
     if (drag.state === 'pressed' && isDrag(drag.from, drag.now)) {
       drag.state = 'dragging';
-      this.options.onDrag(drag.event, drag.period);
+      this.options.onDrag(drag.event, drag.period, drag.isResizing);
       this.frame = this.page.requestAnimationFrame(this.scroll);
     }
     if (drag.state === 'dragging') {
@@ -142,10 +145,10 @@ export class MouseMove {
   };
 
   private update(drag: Drag): void {
-    const period = dragTo(drag.event, drag.taken, timeAtPoint(drag.now, this.measure(drag.body)), this.options.step());
+    const period = (drag.isResizing ? dragEndTo : dragTo)(drag.event, drag.taken, timeAtPoint(drag.now, this.measure(drag.body)), this.options.step());
     if (!isSamePeriod(period, drag.period)) {
       drag.period = period;
-      this.options.onDrag(drag.event, period);
+      this.options.onDrag(drag.event, period, drag.isResizing);
     }
   }
 

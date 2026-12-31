@@ -87,6 +87,7 @@ How to start a demo (after `npm install`):
 
 ### Moving with the mouse (week and day)
 - [ ] An event goes to another day and time, and its frame follows the mouse
+- [ ] Pulling the lower edge of an event makes it longer or shorter
 - [ ] Near the upper and lower edge the hours scroll
 - [ ] Escape stops it, and releasing the mouse then changes nothing
 - [ ] A click without dragging still opens the event

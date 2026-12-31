@@ -370,6 +370,11 @@ app-timeline-view {
 
 /* While the mouse carries an event */
 .is-dragging {
-  cursor: grabbing !important;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.is-resizing {
+  cursor: ns-resize;
   user-select: none;
 }
