@@ -48,12 +48,15 @@ One day or time is in the Tab order, with its own events, so nobody has to go th
 
 ## Moving events
 
-Press M on an event. A frame shows the new place, and a screen reader says it after every step. Nothing is saved until you press Enter. The message after it has "Undo".
+**With the mouse,** in week and day: drag an event to another day or time, in steps of 15 minutes. Near the upper or lower edge, the hours scroll. Escape stops. Long events, and events in the month, move with the keyboard or in the dialog for now.
+
+**With the keyboard:** press M on an event. A frame shows the new place, and a screen reader says it after every step. Nothing is saved until you press Enter. The message after it has "Undo".
 
 - An event keeps its length, and stays in the days that are shown.
 - An app can refuse a place, such as a day off. Then the frame is red and says why.
 - An app can lock an event. It opens to read, but does not move.
 - On a phone or tablet, open the event and change its day and time there.
+- **How many events:** give the scheduler the events of the period shown, about 300 at most. More work too, but moving them gets slower.
 
 ## Colours
 
@@ -85,4 +88,4 @@ All variables are in [`theme.ts`](../../packages/core/src/theme.ts). One event g
 
 ## What it doesn't do yet
 
-Moving events with the mouse, repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).
+Changing the length of an event with the mouse, repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).

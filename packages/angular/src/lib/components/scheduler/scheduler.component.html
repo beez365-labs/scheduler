@@ -1,4 +1,4 @@
-<div class="beez-scheduler">
+<div class="beez-scheduler" [class.is-dragging]="moving?.by === 'mouse'">
   <!-- Error Display -->
   @if (currentError && isInlineDisplayMode) {
     <beez-scheduler-error-display

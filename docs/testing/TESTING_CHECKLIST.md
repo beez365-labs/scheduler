@@ -85,6 +85,13 @@ How to start a demo (after `npm install`):
 - [ ] The locked event opens to read, and does not move
 - [ ] React demo: a place on Saturday is refused, with the reason
 
+### Moving with the mouse (week and day)
+- [ ] An event goes to another day and time, and its frame follows the mouse
+- [ ] Near the upper and lower edge the hours scroll
+- [ ] Escape stops it, and releasing the mouse then changes nothing
+- [ ] A click without dragging still opens the event
+- [ ] On a phone or tablet, a finger only scrolls
+
 ### Screen reader (VoiceOver on Mac, at least once)
 - [ ] Days and slots are read with their date and time, and with any events in them
 - [ ] Changing the view or period is announced

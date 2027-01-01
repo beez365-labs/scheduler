@@ -29,6 +29,7 @@ export interface MovingEvent {
   event: SchedulerEvent;
   /** Why the app doesn't allow this place, or `null`. */
   refusal: string | null;
+  by: 'keyboard' | 'mouse';
 }
 
 export interface RecurrencePattern {

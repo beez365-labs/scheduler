@@ -18,6 +18,7 @@ import type { MoveState, MovingEvent } from './moving.js';
 import { Theme } from './theme.js';
 import { TimelineView } from './timeline-view.js';
 import type { BusinessHours, Chosen, EventMove, SchedulerEvent, SchedulerOptions } from './types.js';
+import { useMouseMove } from './use-mouse-move.js';
 import { useControlled } from './use-controlled.js';
 
 export interface SchedulerProps {
@@ -219,29 +220,29 @@ export function Scheduler({
 
   // Moving an event
 
+  /** The event in another place, and why the app doesn't allow it there. */
+  function placed(previous: SchedulerEvent, period: Period): { event: SchedulerEvent; previous: SchedulerEvent; refusal: string | null } {
+    const event = { ...previous, ...period };
+    return { event, previous, refusal: isSamePeriod(event, previous) ? null : refusalFor(event) };
+  }
+
   function startMove(event: SchedulerEvent): void {
     if (event.editable === false) {
       announce(lockedAnnouncement(event.title));
     } else if (!isWaiting(event.id)) {
-      setMove({ event, previous: event, refusal: null });
+      setMove({ event, previous: event, refusal: null, by: 'keyboard' });
       announce(moveStartAnnouncement(event.title, view));
     }
   }
 
-  function stopMove(): void {
-    if (moving) {
-      setMove(null);
-      announce(moveStopAnnouncement(moving.event.title));
-    }
+  function stopMove(event: SchedulerEvent): void {
+    setMove(null);
+    announce(moveStopAnnouncement(event.title));
   }
 
-  function endMove(): void {
-    if (!moving) {
-      return;
-    }
-    const { event, previous, refusal } = moving;
+  function endMove({ event, previous, refusal }: Pick<NonNullable<typeof move>, 'event' | 'previous' | 'refusal'>): void {
     if (isSamePeriod(event, previous)) {
-      stopMove();
+      stopMove(event);
       return;
     }
     setMove(null);
@@ -296,8 +297,26 @@ export function Scheduler({
     };
   });
 
+  const mouse = useMouseMove({
+    days: view === 'week' || view === 'day' ? daysShown(date, view, weekStart) : [],
+    step: options?.dragStep,
+    findMovable: id => (canMove && !moving && !isWaiting(id) ? events.find(event => event.id === id && event.editable !== false) : undefined),
+    onDrag: (event, period) => setMove({ ...placed(event, period), by: 'mouse' }),
+    onDrop: (event, period) => endMove(placed(event, period)),
+    onCancel: stopMove,
+  });
+
   /** Before the views see the key. M on an event starts to move it, and then every key belongs to the move. */
   function onKeyDownCapture(key: KeyboardEvent<HTMLElement>): void {
+    if (moving?.by === 'mouse') {
+      // Only Escape has a meaning while the mouse carries an event.
+      key.stopPropagation();
+      if (key.key === 'Escape') {
+        key.preventDefault();
+        mouse.cancel();
+      }
+      return;
+    }
     if (moving) {
       const result = moveKeyResult(moving.event, key, { view, days: daysShown(date, view, weekStart), step: options?.dragStep });
       if (!result) {
@@ -308,14 +327,13 @@ export function Scheduler({
         key.preventDefault();
       }
       if (result.type === 'moved') {
-        const event = { ...moving.previous, ...result.period };
-        const refusal = isSamePeriod(event, moving.previous) ? null : refusalFor(event);
+        const { event, refusal } = placed(moving.previous, result.period);
         setMove({ ...moving, event, refusal });
         announce(movePlaceAnnouncement(event, refusal));
       } else if (result.type === 'save') {
-        endMove();
+        endMove(moving);
       } else if (result.type === 'cancel') {
-        stopMove();
+        stopMove(moving.event);
       }
       return;
     }
@@ -330,8 +348,8 @@ export function Scheduler({
 
   function onBlur(blur: FocusEvent<HTMLElement>): void {
     // The user went on to something else. Not when only the window lost the focus.
-    if (moving && (blur.target as HTMLElement).dataset['eventId'] === moving.event.id && blur.target.ownerDocument.hasFocus()) {
-      stopMove();
+    if (moving?.by === 'keyboard' && (blur.target as HTMLElement).dataset['eventId'] === moving.event.id && blur.target.ownerDocument.hasFocus()) {
+      stopMove(moving.event);
     }
   }
 
@@ -365,7 +383,8 @@ export function Scheduler({
   const contentStyle = height === 'auto' ? undefined : view === 'month' ? { minHeight: height } : { height };
 
   return (
-    <div className="beez-scheduler" ref={rootRef} onKeyDownCapture={onKeyDownCapture} onBlur={onBlur}
+    <div className={`beez-scheduler${moving?.by === 'mouse' ? ' beez-scheduler--dragging' : ''}`} ref={rootRef}
+      onKeyDownCapture={onKeyDownCapture} onPointerDown={mouse.onPointerDown} onClickCapture={mouse.onClickCapture} onBlur={onBlur}
       onFocus={focus => {
         // The user went on to something else.
         if (!editing && (focus.target as HTMLElement).dataset['eventId'] !== returnTo.current) {

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Move events with the keyboard,** in both versions: M on an event, then the arrow keys. Shift makes it longer or shorter, Enter saves, Escape stops ([decision 36](docs/decisions/DECISIONS.md#36-how-drag-and-drop-works))
+- **Move events with the mouse,** in week and day
 - "Undo" in the message after a move
 - `eventDrop` and `eventResize` (`onEventDrop`, `onEventResize`) are back, and now work. `eventUpdate` comes after a move too
 - `allowChange`: the app can refuse a place for an event, while it moves and in the dialog

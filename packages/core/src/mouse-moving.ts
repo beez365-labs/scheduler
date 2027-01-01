@@ -1,0 +1,63 @@
+/**
+ * Moving an event with the mouse, in numbers only: which day and time the mouse points at, and
+ * where the event goes. The packages measure the screen and draw; nothing here touches the page.
+ */
+import { addDays, startOfDay } from './dates.js';
+import { minutesOfDay } from './layout.js';
+import type { EventRange } from './long-events.js';
+import { DEFAULT_DRAG_STEP, moveToTime, Period } from './moving.js';
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** Where the days and hours are on the screen, in the same pixels as the mouse. */
+export interface HoursGrid {
+  days: readonly Date[];
+  /** The left and right edge of each day. */
+  columns: readonly { left: number; right: number }[];
+  /** Midnight at the start of the day. It can be above the visible part. */
+  top: number;
+  /** The height of 24 hours. */
+  height: number;
+}
+
+/** A time that the mouse points at: minutes since midnight, not on a step. */
+export interface GridTime {
+  day: Date;
+  minutes: number;
+}
+
+/** The day and time at a point. Outside the hours, the nearest one. */
+export function timeAtPoint({ x, y }: Point, { days, columns, top, height }: HoursGrid): GridTime {
+  const distances = columns.map(({ left, right }) => Math.max(left - x, x - right, 0));
+  const nearest = distances.indexOf(Math.min(...distances));
+  const minutes = ((y - top) / height) * 24 * 60;
+  return { day: days[nearest], minutes: Math.max(0, Math.min(24 * 60, minutes)) };
+}
+
+/** The mouse moved far enough to be a drag. Less is a click by a hand that isn't quite still. */
+export function isDrag(from: Point, to: Point): boolean {
+  return Math.hypot(to.x - from.x, to.y - from.y) >= 5;
+}
+
+/** Calendar days from one day to another, also when the clocks change in between. */
+function daysFrom(from: Date, to: Date): number {
+  return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / (24 * 60 * 60_000));
+}
+
+/** Where an event goes when it is taken at one time and carried to another: the mouse keeps its place on the event. */
+export function dragTo(event: EventRange, taken: GridTime, now: GridTime, step = DEFAULT_DRAG_STEP): Period {
+  const start = new Date(event.start);
+  const day = addDays(startOfDay(start), daysFrom(taken.day, now.day));
+  return moveToTime(event, day, minutesOfDay(start) + now.minutes - taken.minutes, step);
+}
+
+/** How far the hours scroll in one frame, in pixels, when the mouse is near their upper (negative) or lower edge. */
+export function edgeScroll(y: number, top: number, bottom: number): number {
+  // Less in a low window, so there is always a part in the middle that is still.
+  const zone = Math.min(40, (bottom - top) / 4);
+  const depth = y < top + zone ? y - (top + zone) : y > bottom - zone ? y - (bottom - zone) : 0;
+  return zone > 0 ? Math.max(-1, Math.min(1, depth / zone)) * 12 : 0;
+}
