@@ -48,7 +48,11 @@ One day or time is in the Tab order, with its own events, so nobody has to go th
 
 ## Moving events
 
-**With the mouse,** in week and day: drag an event to another day or time, in steps of 15 minutes. Pull its lower edge to make it longer or shorter. Near the upper or lower edge, the hours scroll. Escape stops. Long events, and events in the month, move with the keyboard or in the dialog for now.
+**With the mouse:** drag an event to another place. Escape stops.
+
+- Week and day: to another day or time, in steps of 15 minutes. Pull its lower edge to make it longer or shorter. Near the upper or lower edge, the hours scroll.
+- Long events above the hours: to other days. Pull the right edge to change the last day.
+- Month: to another day. The time stays. Change the length in the dialog.
 
 **With the keyboard:** press M on an event. A frame shows the new place, and a screen reader says it after every step. Nothing is saved until you press Enter. The message after it has "Undo".
 
@@ -88,4 +92,4 @@ All variables are in [`theme.ts`](../../packages/core/src/theme.ts). One event g
 
 ## What it doesn't do yet
 
-Dragging events in the month, repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).
+Repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).

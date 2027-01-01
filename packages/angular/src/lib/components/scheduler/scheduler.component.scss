@@ -378,3 +378,7 @@ app-timeline-view {
   cursor: ns-resize;
   user-select: none;
 }
+
+.is-resizing-days {
+  cursor: ew-resize;
+}

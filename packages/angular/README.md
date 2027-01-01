@@ -70,7 +70,7 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 - **Create and edit:** use the "Add event" button, or double-click a day or a time, to add an event, and click an event to change or delete it. Events that overlap sit side by side.
 - **Keyboard:** in the month, week and day views, arrow keys, Home and End, Page Up and Page Down move between days and times, and Enter adds an event. Tab goes to the events of that day or time, Enter opens one and Escape goes back. In the list, Up and Down move between events and Enter opens one.
 - **Long events:** in week and day, whole-day events and events of 24 hours or more are bars above the hours, over all their days. Tab reaches them before the hours, and the arrow keys move between them.
-- **Move events:** drag them in week and day, or press M on an event and use the arrow keys. With Undo, and your app can refuse a place.
+- **Move events:** drag them, pull their edge, or press M on an event and use the arrow keys. With Undo, and your app can refuse a place.
 - **Every key** is in the [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING_THE_SCHEDULER.md).
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **Light and dark:** follows the page's CSS `color-scheme`. The theme's text and background colours are tested for WCAG AA contrast.

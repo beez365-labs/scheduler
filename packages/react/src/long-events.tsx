@@ -67,6 +67,7 @@ export function LongEvents({ days, events, onEventOpen, moves }: LongEventsProps
               {times.start && <span className="beez-scheduler__long-event-time">{times.start} </span>}
               {event.title}
               {times.end && <span className="beez-scheduler__long-event-time"> {times.end}</span>}
+              {moveShortcut(event, moves) && !bar.continuesAfter && <div className="beez-scheduler__resize-handle" aria-hidden="true" />}
             </div>
           );
         })}

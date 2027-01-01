@@ -24,7 +24,7 @@ import { ErrorDisplayComponent } from '../error-display/error-display.component'
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
 import {
-  ChangeAnswer, Period, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isMove, isSamePeriod, itemsInPeriod,
+  ChangeAnswer, Period, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isLongEvent, isMove, isSamePeriod, itemsInPeriod,
   listEventLabel, lockedAnnouncement, moveFailedMessage, moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement,
   moveStopAnnouncement, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection,
   slotSelectionAnnouncement, stepPeriod
@@ -520,6 +520,11 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
 
 
   // Moving an event
+
+  /** The event that moves is a bar above the hours: its edge goes sideways. */
+  get isLongMove(): boolean {
+    return !!this.moving && isLongEvent(this.moving.event);
+  }
 
   get canMove(): boolean {
     return this.schedulerConfig.editable && this.schedulerConfig.dragging !== false;

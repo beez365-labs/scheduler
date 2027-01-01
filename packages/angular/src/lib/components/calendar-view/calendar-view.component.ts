@@ -226,6 +226,17 @@ export interface CalendarDay {
       opacity: 0.8;
     }
 
+    /* Events that the mouse can move */
+    .event-item[aria-keyshortcuts] {
+      cursor: grab;
+      user-select: none;
+    }
+
+    :host-context(.is-dragging) .day-cell,
+    :host-context(.is-dragging) .event-item {
+      cursor: grabbing;
+    }
+
     /* Pale in its old place while it moves */
     .event-item.is-moving {
       opacity: 0.45;
