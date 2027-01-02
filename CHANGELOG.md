@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Core: `occurrencesBetween`, `lastOccurrence` and `expandRepeating`, the rules for repeating events. The views and the dialog don't use them yet ([decision 37](docs/decisions/DECISIONS.md#37-how-repeating-events-work))
+
 ### Fixed
 - A click in the dialog in the first moment after a drag was ignored. A person is hardly that quick, an automatic test is
 

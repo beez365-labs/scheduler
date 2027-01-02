@@ -40,6 +40,7 @@ Decisions that shape the project, newest last. Each records what was decided, wh
 | 34 | Dec 2026 | Long events are bars above the hours | Accepted |
 | 35 | Dec 2026 | `mantle.css` follows Mantle UI 10 | Accepted |
 | 36 | Dec 2026 | How drag and drop works | Accepted |
+| 37 | Jan 2027 | How repeating events work | Accepted |
 
 ## 1. Build on PrimeNG, as standalone Angular components
 
@@ -268,3 +269,14 @@ Decision 17's rules stay: components use only `--beez-scheduler-*` variables (ch
 
 **Why.** Both versions behave the same, and nobody needs a mouse to plan.
 **Cost.** The mouse and scrolling code is ours to write and test in both versions. Not in 0.5.0: dragging between whole-day events and the hours, to a week that isn't shown, several events at once, or from outside the calendar.
+
+## 37. How repeating events work
+
+**Decision.** For release 0.6.0, in both versions:
+- **Every** 1, 2, 3 … days, weeks or months. For weeks, on one or more days of the week. It never ends, or ends on a day or after a number of times.
+- **The app keeps one event with its rule** (`repeat`), not a copy for every day. The core works out which ones are in the days shown, with no library.
+- **People choose what they change:** only this one, this one and all after it, or all of them. The same after a move and for a delete.
+- **The clock counts:** 09:00 stays 09:00 when the clocks change. On the 31st of every month, a shorter month uses its last day. Weeks are counted from Monday, as in calendar files, whatever day the view starts on.
+
+**Why.** One rule is easy to keep and to change, and an event can repeat without an end.
+**Cost.** The app stores the rule, and a change to one event of a series saves two things together. Not in 0.6.0: every year, "the last Friday of the month", public holidays, and reading or writing calendar files.

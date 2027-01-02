@@ -20,6 +20,7 @@ export * from './long-events.js';
 export * from './moving.js';
 export * from './moving-keys.js';
 export * from './mouse-moving.js';
+export * from './repeating.js';
 export * from './validation.js';
 export * from './labels.js';
 export * from './theme.js';
