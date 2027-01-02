@@ -40,6 +40,7 @@ Decisions that shape the project, newest last. Each records what was decided, wh
 | 34 | Dec 2026 | Long events are bars above the hours | Accepted |
 | 35 | Dec 2026 | `mantle.css` follows Mantle UI 10 | Accepted |
 | 36 | Dec 2026 | How drag and drop works | Accepted |
+| 37 | Jan 2027 | How repeating events work | Accepted |
 
 ## 1. Build on PrimeNG, as standalone Angular components
 
