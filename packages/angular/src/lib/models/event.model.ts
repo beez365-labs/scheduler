@@ -30,6 +30,8 @@ export interface MovingEvent {
   /** Why the app doesn't allow this place, or `null`. */
   refusal: string | null;
   by: 'keyboard' | 'mouse';
+  /** The mouse pulls its lower edge. */
+  isResizing?: boolean;
 }
 
 export interface RecurrencePattern {

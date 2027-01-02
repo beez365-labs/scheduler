@@ -160,11 +160,12 @@ describe('Moving an event', () => {
 });
 
 /** The mouse, in screen pixels from the middle of the top of an event. One day is a column, and an hour 120 pixels. */
-function mouse(id = 'visit') {
-  const box = event(id).getBoundingClientRect();
-  const start = { x: box.left + box.width / 2, y: Math.max(box.top, find('.beez-scheduler__timeline-body').getBoundingClientRect().top) + 60 };
+function mouse(id = 'visit', part?: string) {
+  const taken = part ? event(id).querySelector<HTMLElement>(part)! : event(id);
+  const box = taken.getBoundingClientRect();
+  const start = { x: box.left + box.width / 2, y: part ? box.top + 4 : Math.max(box.top, find('.beez-scheduler__timeline-body').getBoundingClientRect().top) + 60 };
   const send = (type: string, x: number, y: number, init: PointerEventInit = {}) => act(async () => {
-    const target = type === 'pointerdown' ? event(id) : document.elementFromPoint(start.x + x, start.y + y) ?? document.body;
+    const target = type === 'pointerdown' ? taken : document.elementFromPoint(start.x + x, start.y + y) ?? document.body;
     target.dispatchEvent(new PointerEvent(type, {
       bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1,
       clientX: start.x + x, clientY: start.y + y, ...init,
@@ -290,6 +291,32 @@ describe('Moving with the mouse', () => {
       expect(ghost()).toBeNull();
     });
   }
+
+  test('the lower edge makes it longer or shorter', async () => {
+    const [onEventUpdate, onEventDrop, onEventResize] = [vi.fn(), vi.fn(), vi.fn()];
+    await render(<App {...{ onEventUpdate, onEventDrop, onEventResize }} />);
+    await act(async () => event().scrollIntoView());
+    const hand = mouse('visit', '.beez-scheduler__resize-handle');
+    await hand.down();
+    await hand.move(column(), -60);
+    // The day stays, also when the mouse goes to the side.
+    expect(ghost()!.textContent).toBe('09:00 - 10:30');
+    expect(find('.beez-scheduler').className).toContain('--resizing');
+    await hand.up(column(), -60);
+    const shorter = { ...visit, end: new Date(2026, 1, 18, 10, 30) };
+    expect(onEventUpdate).toHaveBeenCalledExactlyOnceWith(shorter);
+    expect(onEventResize).toHaveBeenCalledExactlyOnceWith({ event: shorter, previous: visit });
+    expect(onEventDrop).not.toHaveBeenCalled();
+    expect(message()).toContain('Event Length Changed');
+    expect(dialog()).toBeNull();
+  });
+
+  test('the edge is only where the event ends, and only when it can change', async () => {
+    const night = { ...visit, id: 'night', start: new Date(2026, 1, 16, 22), end: new Date(2026, 1, 17, 6) };
+    await render(<App start={[night, { ...visit, editable: false }]} />);
+    const edges = Array.from(document.querySelectorAll('.beez-scheduler__resize-handle'), edge => edge.closest<HTMLElement>('[data-slot]')!.dataset['slot']);
+    expect(edges).toEqual(['2026-02-17-0']);
+  });
 
   test('works with a real mouse', async () => {
     const onEventUpdate = vi.fn();

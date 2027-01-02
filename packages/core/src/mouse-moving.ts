@@ -2,10 +2,10 @@
  * Moving an event with the mouse, in numbers only: which day and time the mouse points at, and
  * where the event goes. The packages measure the screen and draw; nothing here touches the page.
  */
-import { addDays, startOfDay } from './dates.js';
+import { addDays, isSameDay, startOfDay } from './dates.js';
 import { minutesOfDay } from './layout.js';
 import type { EventRange } from './long-events.js';
-import { DEFAULT_DRAG_STEP, moveToTime, Period } from './moving.js';
+import { DEFAULT_DRAG_STEP, moveToTime, Period, resizeToTime } from './moving.js';
 
 export interface Point {
   x: number;
@@ -52,6 +52,17 @@ export function dragTo(event: EventRange, taken: GridTime, now: GridTime, step =
   const start = new Date(event.start);
   const day = addDays(startOfDay(start), daysFrom(taken.day, now.day));
   return moveToTime(event, day, minutesOfDay(start) + now.minutes - taken.minutes, step);
+}
+
+/**
+ * Where an event ends when its lower edge is taken at one time and pulled to another. It stays on the
+ * day where the edge was taken, also when the mouse goes to the side.
+ */
+export function dragEndTo(event: EventRange, taken: GridTime, now: GridTime, step = DEFAULT_DRAG_STEP): Period {
+  const end = new Date(event.end);
+  // Midnight is the end of the day before.
+  const minutes = isSameDay(end, taken.day) ? minutesOfDay(end) : 24 * 60;
+  return resizeToTime(event, taken.day, Math.max(0, Math.min(24 * 60, minutes + now.minutes - taken.minutes)), step);
 }
 
 /** How far the hours scroll in one frame, in pixels, when the mouse is near their upper (negative) or lower edge. */

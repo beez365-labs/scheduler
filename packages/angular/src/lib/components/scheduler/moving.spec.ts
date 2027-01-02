@@ -141,12 +141,13 @@ describe('SchedulerComponent moving events', () => {
     const column = () => find('[data-slot$="-0"]').getBoundingClientRect().width;
 
     /** The mouse, in pixels from a place on the event. One day is a column, and an hour 120 pixels. */
-    function hand() {
+    function hand(part?: string) {
       event().scrollIntoView({ behavior: 'instant' });
-      const box = event().getBoundingClientRect();
-      const start = { x: box.left + box.width / 2, y: Math.max(box.top, find('.timeline-body').getBoundingClientRect().top) + 60 };
+      const taken = part ? event().querySelector<HTMLElement>(part)! : event();
+      const box = taken.getBoundingClientRect();
+      const start = { x: box.left + box.width / 2, y: part ? box.top + 4 : Math.max(box.top, find('.timeline-body').getBoundingClientRect().top) + 60 };
       const send = (type: string, x: number, y: number, init: PointerEventInit = {}) => {
-        const target = type === 'pointerdown' ? event() : document.elementFromPoint(start.x + x, start.y + y) ?? document.body;
+        const target = type === 'pointerdown' ? taken : document.elementFromPoint(start.x + x, start.y + y) ?? document.body;
         target.dispatchEvent(new PointerEvent(type, {
           bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1,
           clientX: start.x + x, clientY: start.y + y, ...init,
@@ -232,6 +233,30 @@ describe('SchedulerComponent moving events', () => {
       fixture.detectChanges();
       expect(body.scrollTop).toBeGreaterThan(before + 100);
       await mouse.up(0, 0);
+    });
+
+    it('makes an event longer or shorter by its lower edge', async () => {
+      await show(visit);
+      const mouse = hand('.resize-handle');
+      mouse.down();
+      mouse.move(column(), -60);
+      // The day stays, also when the mouse goes to the side.
+      expect(ghost().textContent?.trim()).toBe('09:00 - 10:30');
+      await mouse.up(column(), -60);
+      const shorter = { ...visit, end: new Date(2026, 1, 18, 10, 30) };
+      expect(updates).toEqual([shorter]);
+      expect(resizes).toEqual([{ event: shorter, previous: visit }]);
+      expect(drops).toEqual([]);
+      expect(fixture.componentInstance.showEventDialog).toBeFalse();
+    });
+
+    it('has the edge only where the event ends, and only when it can change', async () => {
+      await show({ ...visit, start: new Date(2026, 1, 17, 22), end: new Date(2026, 1, 18, 6) });
+      const edges = () => Array.from(fixture.nativeElement.querySelectorAll('.resize-handle') as NodeListOf<HTMLElement>, edge => edge.closest<HTMLElement>('[data-slot]')!.dataset['slot']);
+      expect(edges()).toEqual(['2026-02-18-0']);
+      fixture.componentRef.setInput('editable', false);
+      fixture.detectChanges();
+      expect(edges()).toEqual([]);
     });
 
     for (const [name, init, shown] of [

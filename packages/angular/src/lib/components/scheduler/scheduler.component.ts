@@ -186,8 +186,8 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       days: () => daysShown(this.currentDate, this.currentView, this.weekStart),
       step: () => this.schedulerConfig.dragStep,
       findMovable: id => (this.canMove && !this.moving ? this.schedulerEvents.find(event => event.id === id && event.editable !== false) : undefined),
-      onDrag: (event, period) => {
-        this.moving = { ...this.placed(event, period), by: 'mouse' };
+      onDrag: (event, period, isResizing) => {
+        this.moving = { ...this.placed(event, period), by: 'mouse', isResizing };
         this.cdr.markForCheck();
       },
       onDrop: (event, period) => this.endMove(this.placed(event, period)),

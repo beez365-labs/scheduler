@@ -8,6 +8,8 @@ export interface MovingEvent {
   /** Why the app doesn't allow this place, or `null`. */
   refusal: string | null;
   by: 'keyboard' | 'mouse';
+  /** The mouse pulls its lower edge. */
+  isResizing?: boolean;
 }
 
 /** What the views need to know about events that move or wait. */

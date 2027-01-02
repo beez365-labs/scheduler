@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragTo, edgeScroll, HoursGrid, isDrag, timeAtPoint } from './mouse-moving.js';
+import { dragEndTo, dragTo, edgeScroll, HoursGrid, isDrag, timeAtPoint } from './mouse-moving.js';
 
 const at = (day: number, h = 0, m = 0) => new Date(2026, 1, day, h, m);
 /** Three days of 100 pixels, one pixel for a minute, scrolled down by 500. */
@@ -53,6 +53,30 @@ describe('dragging an event', () => {
       const { start } = dragTo(event, { day: new Date(2027, 0, 1), minutes: 750 }, { day: new Date(2027, 0, 1 + days), minutes: 750 });
       expect(start).toEqual(new Date(2027, 0, 1 + days, 12));
     }
+  });
+});
+
+describe('pulling the lower edge of an event', () => {
+  const edge = { day: at(18), minutes: 11 * 60 - 3 };
+
+  it('changes the end, on the nearest step, and never the start', () => {
+    expect(dragEndTo(visit, edge, { day: at(18), minutes: 12 * 60 })).toEqual({ start: at(18, 9), end: at(18, 12) });
+    expect(dragEndTo(visit, edge, { day: at(18), minutes: 10 * 60 + 12 })).toEqual({ start: at(18, 9), end: at(18, 10, 15) });
+  });
+
+  it('stays on its day when the mouse goes to the side', () => {
+    expect(dragEndTo(visit, edge, { day: at(19), minutes: 12 * 60 })).toEqual({ start: at(18, 9), end: at(18, 12) });
+  });
+
+  it('keeps one step, and ends at midnight at the latest', () => {
+    expect(dragEndTo(visit, edge, { day: at(18), minutes: 0 })).toEqual({ start: at(18, 9), end: at(18, 9, 15) });
+    expect(dragEndTo(visit, edge, { day: at(18), minutes: 1440 })).toEqual({ start: at(18, 9), end: at(19) });
+  });
+
+  it('knows an event that ends at midnight, and one that ends the next day', () => {
+    const late = { start: at(18, 22), end: at(19) };
+    expect(dragEndTo(late, { day: at(18), minutes: 1437 }, { day: at(18), minutes: 1377 })).toEqual({ start: at(18, 22), end: at(18, 23) });
+    expect(dragEndTo(night, { day: at(18), minutes: 357 }, { day: at(18), minutes: 417 })).toEqual({ start: at(17, 22), end: at(18, 7) });
   });
 });
 

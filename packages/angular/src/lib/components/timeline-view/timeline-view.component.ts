@@ -118,6 +118,9 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                         <div class="event-time">
                           {{ formatTime(event.start) }} - {{ formatTime(event.end) }}
                         </div>
+                        @if (moveShortcut(event) && isLastPart(segment)) {
+                          <div class="resize-handle" aria-hidden="true"></div>
+                        }
                       </div>
                     }
                     @for (segment of getGhostsStartingInSlot(day.date, slot.time); track $index) {
@@ -397,6 +400,39 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
     :host-context(.is-dragging) .day-slot,
     :host-context(.is-dragging) .event-block {
       cursor: grabbing;
+    }
+
+    /* The lower edge of an event: the mouse pulls it to change the end */
+    .resize-handle {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 8px;
+      cursor: ns-resize;
+    }
+
+    .resize-handle::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      left: calc(50% - 12px);
+      width: 24px;
+      height: 3px;
+      border-radius: 2px;
+      background: currentColor;
+      opacity: 0;
+    }
+
+    .event-block:hover .resize-handle::after,
+    .event-block:focus .resize-handle::after {
+      opacity: 0.9;
+    }
+
+    :host-context(.is-resizing) .day-slot,
+    :host-context(.is-resizing) .event-block,
+    :host-context(.is-resizing) .time-label {
+      cursor: ns-resize;
     }
 
     /* An event that moves: pale in its old place, and a frame in the new one */
@@ -834,6 +870,11 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   /** The events drawn in a slot, each cut to the day: a night shift has a part on both days. */
   getSegmentsStartingInSlot(date: Date, time: string): DaySegment<SchedulerEvent>[] {
     return itemsStartingInSlot(Array.from(this.placementsOf(date).keys()), date, this.minutesOf(time), this.slotDuration);
+  }
+
+  /** The part where the event ends: not the first day of one that goes past midnight. */
+  isLastPart(segment: DaySegment<SchedulerEvent>): boolean {
+    return segment.end.getTime() === new Date(segment.item.end).getTime();
   }
 
   /** The parts of the moving event's new place, drawn in the slot they start in. */
