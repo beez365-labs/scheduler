@@ -4,7 +4,7 @@ A free, MIT-licensed scheduler component for Angular 22: month, week, day and li
 
 An early version used PrimeNG. We decided not to rely on it, so the scheduler no longer uses or needs it.
 
-> **Alpha.** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
+> **Beta.** Ready to be used in an app. Names in the API can still change before 1.0: see the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
 [Live demo](https://www.beez365.com/tools/scheduler-angular/demo/) · [Source](https://github.com/beez365-labs/scheduler) · [Roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md)
 
@@ -71,6 +71,7 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 - **Keyboard:** in the month, week and day views, arrow keys, Home and End, Page Up and Page Down move between days and times, and Enter adds an event. Tab goes to the events of that day or time, Enter opens one and Escape goes back. In the list, Up and Down move between events and Enter opens one.
 - **Long events:** in week and day, whole-day events and events of 24 hours or more are bars above the hours, over all their days. Tab reaches them before the hours, and the arrow keys move between them.
 - **Move events:** drag them, pull their edge, or press M on an event and use the arrow keys. With Undo, and your app can refuse a place.
+- **Repeating events:** every few days, weeks or months, on chosen days of the week, with an end or without. People change, move or delete only one, one and all after it, or all.
 - **Every key** is in the [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING_THE_SCHEDULER.md).
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **Light and dark:** follows the page's CSS `color-scheme`. The theme's text and background colours are tested for WCAG AA contrast.
@@ -105,6 +106,7 @@ What comes next is on the [roadmap](https://github.com/beez365-labs/scheduler/bl
 | `eventUpdate` | `SchedulerEvent` | An event is changed, in the dialog or by moving it |
 | `eventDrop`, `eventResize` | `{ event, previous }` | After `eventUpdate`, when an event was moved or got another length outside the dialog. Save in `eventUpdate`, not here. `previous` is the event before, to put it back when saving fails |
 | `eventDelete` | `string` | An event is deleted. Sends its `id` |
+| `seriesChange` | `SeriesChange` | Events that repeat are changed, moved or deleted. Save everything in `update`, `create` and `delete` together, or use `applySeriesChange(events, change)`. Without it, these events open to read |
 | `dateSelect` | `{ start: Date; end: Date }` | A day or a time is chosen, with one click or Space. A day is from midnight to midnight; a time has the length of a new event. It opens nothing |
 | `viewChange` | `'month' \| 'week' \| 'day' \| 'list'` | The view changes |
 | `dateChange` | `Date` | The date shown changes |
@@ -117,7 +119,7 @@ What comes next is on the [roadmap](https://github.com/beez365-labs/scheduler/bl
 | `dragging` | `true` | `false` switches off dragging, and moving events with the keyboard. People can still use the dialog |
 | `dragStep` | `15` | The step for dragging, in minutes |
 
-An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor`, `editable` and your own `data`. `editable: false` locks an event: it opens to read, and nothing else.
+An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor`, `editable`, `repeat` and your own `data`. `editable: false` locks an event: it opens to read, and nothing else. `repeat` is a rule, such as `{ unit: 'week', days: [1, 3], count: 12 }`: see the [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING_THE_SCHEDULER.md#repeating-events).
 
 ## Theme
 

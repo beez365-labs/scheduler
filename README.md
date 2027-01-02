@@ -1,17 +1,17 @@
 # Scheduler
 
-A lightweight, accessible scheduler for Angular and React: month, week, day and list views, event create, edit and delete, and full keyboard navigation.
+A lightweight, accessible scheduler for Angular and React: month, week, day and list views, add, move, change, repeat and delete events, with the mouse or only the keyboard.
 
 > [!IMPORTANT]
-> **Alpha.** Everything described here works, and we are still testing it with real use. The API may change before 1.0; the [changelog](CHANGELOG.md) lists every change. Please try it and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
+> **Beta.** It has what most apps need, and it is ready to be used in one. Names in the API can still change before 1.0; the [changelog](CHANGELOG.md) lists every change. Please try it and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
 One framework-free core holds the logic; thin Angular and React packages render it with their own controls, so no UI kit is needed. See the [package architecture](docs/architecture/PACKAGE_ARCHITECTURE.md) and the [decision log](docs/decisions/DECISIONS.md).
 
 | Package | For | Status |
 |---|---|---|
-| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Alpha, 0.5.0 |
-| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Alpha, 0.5.0 |
-| [`@beez365/scheduler-react`](packages/react) | React 19, no UI kit needed | Alpha, 0.5.0 |
+| [`@beez365/scheduler-core`](packages/core) | The logic shared by both frameworks: dates, grids, navigation, layout, labels | Beta, 0.6.0 |
+| [`@beez365/scheduler-angular`](packages/angular) | Angular 22, no UI kit needed | Beta, 0.6.0 |
+| [`@beez365/scheduler-react`](packages/react) | React 19, no UI kit needed | Beta, 0.6.0 |
 
 All three packages share one version number. Until 1.0 the public API may still change; see the [roadmap](docs/planning/PROJECT_ROADMAP.md).
 
@@ -35,7 +35,8 @@ scheduler/
 │   ├── angular/         @beez365/scheduler-angular   (ng-packagr, Karma)
 │   └── react/           @beez365/scheduler-react     (TypeScript, Vitest in Chrome)
 ├── demos/
-│   └── angular/         Angular demo app
+│   ├── angular/         Angular demo app
+│   └── react/           React demo app
 ├── docs/                architecture, decisions, planning, testing
 ├── scripts/             repository scripts (lockstep versioning)
 ├── angular.json         Angular CLI workspace: the Angular library and its demo
@@ -163,9 +164,9 @@ export class CalendarComponent {
 }
 ```
 
-**Inputs:** `events`, `view`, `currentDate`, `options`, `height`, `editable`, `selectable`. `config` is the old name of `options`, and works until 1.0.
-**Outputs:** `eventClick`, `eventCreate`, `eventUpdate`, `eventDelete`, `dateSelect`, `viewChange`, `dateChange`.
-**Options** (`options`): `defaultEventDuration` (minutes), `businessHours`, `firstDayOfWeek` (0 is Sunday, 1 is Monday).
+**Inputs:** `events`, `view`, `currentDate`, `options`, `height`, `editable`, `selectable`, `allowChange`. `config` is the old name of `options`, and works until 1.0.
+**Outputs:** `eventClick`, `eventCreate`, `eventUpdate`, `eventDrop`, `eventResize`, `eventDelete`, `seriesChange`, `dateSelect`, `viewChange`, `dateChange`.
+**Options** (`options`): `defaultEventDuration` (minutes), `businessHours`, `firstDayOfWeek` (0 is Sunday, 1 is Monday), `dragging`, `dragStep` (minutes).
 **Views:** `'month'`, `'week'`, `'day'`, `'list'`.
 
 **Theming:** the scheduler has its own theme, the BEEZ theme, in light and dark ([decision 19](docs/decisions/DECISIONS.md)). It follows the page's standard CSS `color-scheme`, so set it once for your app:
@@ -219,12 +220,13 @@ CI runs a separate job for each package on every pull request: see [`.github/wor
 All packages are released together, on one version ([decision 14, P6](docs/decisions/DECISIONS.md)). A workflow publishes them from a tag. The steps are in [Releasing](docs/development/RELEASING.md).
 
 ```bash
-npm run version:set -- 0.5.0   # set one version on every package
+npm run version:set -- 0.6.0   # set one version on every package
 npm run publish:dry            # build and check what would be published
 ```
 
 ## Documentation
 
+- [Using the scheduler](docs/guide/USING_THE_SCHEDULER.md): every key, repeating events, saving, colours
 - [Package architecture](docs/architecture/PACKAGE_ARCHITECTURE.md): the packages, what goes where, theming, the migration steps
 - [Decision log](docs/decisions/DECISIONS.md): what was decided and why
 - [Roadmap](docs/planning/PROJECT_ROADMAP.md): stages and their gates

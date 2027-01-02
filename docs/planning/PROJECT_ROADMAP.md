@@ -106,14 +106,14 @@ Gate: we commit to not breaking the public API without a major version.
   - [x] Longer and shorter with the mouse, in week and day
   - [x] Adding an event by dragging
   - [x] Demos, guide and testing checklist
-- [ ] **0.6:** repeating events, in both frameworks ([decision 37](../decisions/DECISIONS.md#37-how-repeating-events-work))
+- [x] **0.6, the beta:** repeating events, in both frameworks ([decision 37](../decisions/DECISIONS.md#37-how-repeating-events-work))
   - [x] The rules in the core
   - [x] Both versions show them
   - [x] "Repeat" in the dialog
   - [x] Change and delete: only this one, or all
   - [x] This one and all after it
   - [x] Moving with the mouse and the keyboard
-  - [ ] Demos, guide and testing checklist
+  - [x] Demos, guide and testing checklist
 - [ ] **0.7:** date and time formats and other languages, start and end hours, hide weekends
 - [ ] **0.8:** a column for each person or room in the day view, by the hour
 - [ ] Review and freeze the public API (inputs, outputs, event model, module and standalone use)

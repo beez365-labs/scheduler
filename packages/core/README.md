@@ -1,6 +1,6 @@
 # @beez365/scheduler-core
 
-> **Alpha (0.5.0).** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
+> **Beta (0.6.0).** Ready to be used in an app. Names in the API can still change before 1.0: see the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
 The framework-free logic behind `@beez365/scheduler-angular` and `@beez365/scheduler-react`: dates, grids, keyboard navigation, event layout, validation and accessibility text. Plain TypeScript, no DOM, no dependencies.
 
@@ -18,6 +18,8 @@ See the [package architecture](../../docs/architecture/PACKAGE_ARCHITECTURE.md).
 | Keyboard navigation | `nextMonthFocus`, `monthFocusAfterChange`, `nextTimelineFocus`, `timelineFocusAfterChange`: where focus goes for each key, and whether the view has to change period |
 | Periods and state | `stepPeriod`, `periodRange`, `periodTitle`, `periodStepLabel` (toolbar titles and buttons), `schedulerReducer` (view and date, for Angular services and React `useReducer`) |
 | Timeline layout | `itemsStartingInSlot`, `itemsInSlot`, `eventBox` (top and height in pixels), `isBusinessSlot`, `isCurrentSlot`, `roundToNearestMinutes` |
+| Moving | `moveByDays`, `moveToTime`, `resizeToTime`, `timesBetween`, `daysBetween`, and what a key or a place of the mouse means |
+| Repeating events | `occurrencesBetween`, `lastOccurrence`, `expandRepeating`, `repeatSentence`, `changeSeries`, `deleteFromSeries`, `undoSeriesChange`, `applySeriesChange` |
 | Validation | `validateEvent` (issues with a code, the fields and a message), `isEventValid` |
 | Labels and announcements | `dayLabel`, `eventLabel`, `slotLabel`, `monthGridLabel`, `timelineGridLabel`, `eventCountLabel`, time and date formats, and the announcement texts. Each takes a locale for dates and times (English, US, by default) |
 | `@beez365/scheduler-core/testing` | The shared behaviour scenarios that the Angular and React tests run ([decision 16](../../docs/decisions/DECISIONS.md)) |

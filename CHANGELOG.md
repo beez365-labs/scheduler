@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-02
+
+**Repeating events,** in both versions, and the scheduler is now a **beta** ([decision 38](docs/decisions/DECISIONS.md#38-beta-with-060)).
+
+**If your app has events already:** nothing changes until you give an event a `repeat` rule, or people choose "Repeat" in the dialog. New and changed events can then have a `repeat` field, so store it. Without `seriesChange` (`onSeriesChange`), events that repeat open to read.
+
 ### Added
 - Core: `occurrencesBetween`, `lastOccurrence` and `expandRepeating`, the rules for repeating events ([decision 37](docs/decisions/DECISIONS.md#37-how-repeating-events-work))
 - **Repeating events are shown,** in every view of both versions: give one event a rule, `repeat`. A sign marks them, and screen readers hear "repeats"

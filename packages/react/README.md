@@ -1,6 +1,6 @@
 # Scheduler for React
 
-> **Alpha (0.5.0).** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
+> **Beta (0.6.0).** Ready to be used in an app. Names in the API can still change before 1.0: see the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
 The same scheduler as [`@beez365/scheduler-angular`](https://github.com/beez365-labs/scheduler/tree/main/packages/angular#readme), for React 19, on the same core: `@beez365/scheduler-core`. It needs no UI kit. It is part of beez365 UI.
 
@@ -66,6 +66,7 @@ export const Calendar = dynamic(() => import('./calendar').then(m => m.Calendar)
 - **Four views:** month, week, day and a list of the week.
 - **Add, change and delete events** in a dialog, with the mouse, a finger or the keyboard. Drag over empty times or days to add one.
 - **Move events:** drag them, pull their edge, or press M on an event and use the arrow keys. With Undo, and your app can refuse a place.
+- **Repeating events:** every few days, weeks or months, on chosen days of the week, with an end or without. People change, move or delete only one, one and all after it, or all.
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **No other packages:** only React and the scheduler's own core.
 
@@ -92,6 +93,7 @@ The [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING
 | `onEventUpdate` | `SchedulerEvent` | An event is changed, in the dialog or by moving it. Return a promise, and the event waits for it. If it fails, the event goes back |
 | `onEventDrop`, `onEventResize` | `{ event, previous }` | After `onEventUpdate`, when an event was moved or got another length outside the dialog. Save in `onEventUpdate`, not here |
 | `onEventDelete` | `string` | An event is deleted. Gets its `id` |
+| `onSeriesChange` | `SeriesChange` | Events that repeat are changed, moved or deleted. Save everything in `update`, `create` and `delete` together, or use `applySeriesChange(events, change)`. Without it, these events open to read |
 | `onEventClick` | `SchedulerEvent` | An event is opened: with one click, or with Enter or Space |
 | `onDateSelect` | `{ start: Date; end: Date }` | A day or a time is chosen, with one click or Space. It opens nothing |
 | `onViewChange`, `onDateChange` | The view, the date | The user changes it |
@@ -105,7 +107,7 @@ The [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING
 | `dragging` | `true` | `false` switches off dragging, and moving events with the keyboard. People can still use the dialog |
 | `dragStep` | `15` | The step for dragging, in minutes |
 
-An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor`, `editable` and your own `data`. `editable: false` locks an event: it opens to read, and nothing else.
+An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor`, `editable`, `repeat` and your own `data`. `editable: false` locks an event: it opens to read, and nothing else. `repeat` is a rule, such as `{ unit: 'week', days: [1, 3], count: 12 }`: see the [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING_THE_SCHEDULER.md#repeating-events).
 
 ## Colours
 

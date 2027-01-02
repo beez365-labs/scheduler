@@ -41,6 +41,7 @@ Decisions that shape the project, newest last. Each records what was decided, wh
 | 35 | Dec 2026 | `mantle.css` follows Mantle UI 10 | Accepted |
 | 36 | Dec 2026 | How drag and drop works | Accepted |
 | 37 | Jan 2027 | How repeating events work | Accepted |
+| 38 | Jan 2027 | Beta with 0.6.0 | Accepted |
 
 ## 1. Build on PrimeNG, as standalone Angular components
 
@@ -280,3 +281,10 @@ Decision 17's rules stay: components use only `--beez-scheduler-*` variables (ch
 
 **Why.** One rule is easy to keep and to change, and an event can repeat without an end.
 **Cost.** The app stores the rule, and a change to one event of a series saves two things together. Not in 0.6.0: every year, "the last Friday of the month", public holidays, and reading or writing calendar files.
+
+## 38. Beta with 0.6.0
+
+**Decision.** The scheduler is a beta from 0.6.0 on, when it has drag and drop and repeating events. The version stays a plain number, not `0.6.0-beta`, so `npm install` gives it to everybody. Before the release, a person goes through the testing checklist in Chrome, Edge, Firefox and Safari.
+
+**Why.** It has what most apps need: four views, adding, moving, repeating, and everything with the keyboard. "Alpha" says less than that.
+**Cost.** People expect more care with changes. Names can still change before 1.0. [Decision 23](#23-the-first-release-030-is-an-alpha) waited for use by others; now what it can do decides, and we don't know yet how many apps use it. Other languages and a column for each person or room come after the beta.
