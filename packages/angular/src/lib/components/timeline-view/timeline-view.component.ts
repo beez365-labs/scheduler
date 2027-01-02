@@ -343,6 +343,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
     }
 
     .day-slot {
+      user-select: none;
       flex: 1;
       box-sizing: border-box;
       min-width: 0;

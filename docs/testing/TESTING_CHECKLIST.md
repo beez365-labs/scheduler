@@ -93,6 +93,11 @@ How to start a demo (after `npm install`):
 - [ ] In the month, an event goes to another day and keeps its time
 - [ ] Escape stops it, and releasing the mouse then changes nothing
 - [ ] A click without dragging still opens the event
+- [ ] Dragging over empty times, down and up, opens "Create Event" with that start and end
+- [ ] Dragging over days of the month opens it for those whole days
+- [ ] Cancel in that dialog adds nothing, and Escape while dragging opens no dialog
+- [ ] A click on an empty time still only chooses it
+- [ ] React demo: dragging over times on Saturday is refused, with the reason
 - [ ] On a phone or tablet, a finger only scrolls
 
 ### Screen reader (VoiceOver on Mac, at least once)

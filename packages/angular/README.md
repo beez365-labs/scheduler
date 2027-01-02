@@ -67,7 +67,7 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 ## What it does
 
 - **Four views:** month, week, day and a list of the week, with previous, next and today.
-- **Create and edit:** use the "Add event" button, or double-click a day or a time, to add an event, and click an event to change or delete it. Events that overlap sit side by side.
+- **Create and edit:** use the "Add event" button, double-click a day or a time, or drag over empty times or days, to add an event, and click an event to change or delete it. Events that overlap sit side by side.
 - **Keyboard:** in the month, week and day views, arrow keys, Home and End, Page Up and Page Down move between days and times, and Enter adds an event. Tab goes to the events of that day or time, Enter opens one and Escape goes back. In the list, Up and Down move between events and Enter opens one.
 - **Long events:** in week and day, whole-day events and events of 24 hours or more are bars above the hours, over all their days. Tab reaches them before the hours, and the arrow keys move between them.
 - **Move events:** drag them, pull their edge, or press M on an event and use the arrow keys. With Undo, and your app can refuse a place.
@@ -77,13 +77,12 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 
 ## What it doesn't do yet
 
-- Drag and drop, or resizing an event with the mouse
 - Two schedulers on one page that show different things: they share the date, view and events
 - Repeating events. `SchedulerEvent` has `recurring` and `recurrencePattern`, but the views don't use them
 - Rows for people, rooms or equipment
 - Time zones other than the browser's, or languages other than English
 
-Drag and drop is on the [roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md).
+What comes next is on the [roadmap](https://github.com/beez365-labs/scheduler/blob/main/docs/planning/PROJECT_ROADMAP.md).
 
 ## API
 
@@ -116,8 +115,8 @@ Drag and drop is on the [roadmap](https://github.com/beez365-labs/scheduler/blob
 | `defaultEventDuration` | `30` | Length of a new event, in minutes |
 | `firstDayOfWeek` | `0` | 0 is Sunday, 1 is Monday |
 | `businessHours` | Monday to Friday, `09:00` to `17:00` | Highlighted in the week and day views: `{ daysOfWeek, startTime, endTime }` |
-| `dragging` | `true` | `false` stops people moving events, and changing their length outside the dialog |
-| `dragStep` | `15` | The step for moving, in minutes |
+| `dragging` | `true` | `false` switches off dragging, and moving events with the keyboard. People can still use the dialog |
+| `dragStep` | `15` | The step for dragging, in minutes |
 
 An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor`, `editable` and your own `data`. `editable: false` locks an event: it opens to read, and nothing else.
 

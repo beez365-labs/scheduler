@@ -24,7 +24,7 @@ import { ErrorDisplayComponent } from '../error-display/error-display.component'
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
 import {
-  ChangeAnswer, Period, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isLongEvent, isMove, isSamePeriod, itemsInPeriod,
+  ChangeAnswer, Period, addRefusedMessage, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isLongEvent, isMove, isSamePeriod, itemsInPeriod,
   listEventLabel, lockedAnnouncement, moveFailedMessage, moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement,
   moveStopAnnouncement, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection,
   slotSelectionAnnouncement, stepPeriod
@@ -186,12 +186,20 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       days: () => daysShown(this.currentDate, this.currentView, this.weekStart),
       step: () => this.schedulerConfig.dragStep,
       findMovable: id => (this.canMove && !this.moving ? this.schedulerEvents.find(event => event.id === id && event.editable !== false) : undefined),
-      onDrag: (event, period, isResizing) => {
-        this.moving = { ...this.placed(event, period), by: 'mouse', isResizing };
+      newEvent: ({ start, end }, allDay) => (this.canMove ? { id: '', title: '', start, end, ...(allDay ? { allDay } : {}) } : undefined),
+      onDrag: (event, period, action) => {
+        this.moving = { ...(action === 'draw' ? this.drawn(event, period) : this.placed(event, period)), by: 'mouse', action };
         this.cdr.markForCheck();
       },
-      onDrop: (event, period) => this.endMove(this.placed(event, period)),
-      onCancel: () => this.stopMove(),
+      onDrop: (event, period, action) => (action === 'draw' ? this.endDraw(this.drawn(event, period)) : this.endMove(this.placed(event, period))),
+      onCancel: (_, action) => {
+        if (action === 'draw') {
+          this.moving = null;
+          this.cdr.markForCheck();
+        } else {
+          this.stopMove();
+        }
+      },
     });
     this.initializeScheduler();
     this.subscribeToServices();
@@ -328,7 +336,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       .pipe(takeUntil(this.destroy$))
       .subscribe((events: SchedulerEvent[]) => {
         this.schedulerEvents = events;
-        if (this.moving && !events.some(event => event.id === this.moving?.event.id)) {
+        if (this.moving && this.moving.action !== 'draw' && !events.some(event => event.id === this.moving?.event.id)) {
           this.moving = null; // The app took the event away while it moved.
         }
         this.cdr.markForCheck();
@@ -570,6 +578,24 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     return { event, previous, refusal: isSamePeriod(event, previous) ? null : this.refusalFor(event) };
   }
 
+  /** A new event that is drawn. The app is asked about its first place too. */
+  private drawn(previous: SchedulerEvent, period: Period): { event: SchedulerEvent; previous: SchedulerEvent; refusal: string | null } {
+    const event = { ...previous, ...period };
+    return { event, previous, refusal: this.refusalFor(event) };
+  }
+
+  /** The dialog opens with the start and end that were drawn. */
+  private endDraw({ event, refusal }: { event: SchedulerEvent; refusal: string | null }): void {
+    this.moving = null;
+    this.cdr.markForCheck();
+    if (refusal) {
+      const { summary, detail } = addRefusedMessage(refusal);
+      this.notificationService.showWarning(summary, detail);
+    } else {
+      this.openEventDialog(false, event);
+    }
+  }
+
   private startMove(event: SchedulerEvent): void {
     if (event.editable === false) {
       this.announcementService.announce(lockedAnnouncement(event.title));
@@ -685,7 +711,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   // Dialog methods
-  openEventDialog(editMode: boolean, dateInfo?: { start: Date; end: Date } | null, event?: SchedulerEvent): void {
+  openEventDialog(editMode: boolean, dateInfo?: { start: Date; end: Date; allDay?: boolean } | null, event?: SchedulerEvent): void {
     this.isEditMode = editMode;
     
     if (editMode && event) {
@@ -698,7 +724,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
         start: dateInfo.start,
         end: dateInfo.end,
         description: '',
-        allDay: false
+        allDay: dateInfo.allDay ?? false
       };
     }
     

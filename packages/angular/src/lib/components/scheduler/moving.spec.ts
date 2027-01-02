@@ -145,7 +145,11 @@ describe('SchedulerComponent moving events', () => {
       event().scrollIntoView({ behavior: 'instant' });
       const taken = part ? event().querySelector<HTMLElement>(part)! : event();
       const box = taken.getBoundingClientRect();
-      const start = { x: box.left + box.width / 2, y: part ? box.top + 4 : Math.max(box.top, find('.timeline-body').getBoundingClientRect().top) + 60 };
+      return handFrom(taken, { x: box.left + box.width / 2, y: part ? box.top + 4 : Math.max(box.top, find('.timeline-body').getBoundingClientRect().top) + 60 });
+    }
+
+    /** The mouse, pressed on an element at a point. Its moves are counted from there. */
+    function handFrom(taken: HTMLElement, start: { x: number; y: number }) {
       const send = (type: string, x: number, y: number, init: PointerEventInit = {}) => {
         const target = type === 'pointerdown' ? taken : document.elementFromPoint(start.x + x, start.y + y) ?? document.body;
         target.dispatchEvent(new PointerEvent(type, {
@@ -301,6 +305,117 @@ describe('SchedulerComponent moving events', () => {
       fixture.detectChanges();
       expect(edges()).toEqual([]);
     });
+
+    /** The mouse on an empty time or day. */
+    function empty(selector: string) {
+      find(selector).scrollIntoView({ behavior: 'instant', block: 'center' });
+      // A real press gives focus too.
+      find(selector).focus({ preventScroll: true });
+      const box = find(selector).getBoundingClientRect();
+      return handFrom(find(selector), { x: box.left + box.width / 2, y: box.top + 5 });
+    }
+    const draft = () => fixture.componentInstance.selectedEvent!;
+
+    for (const [name, slots, start, end] of [
+      ['down', 1.25, new Date(2026, 1, 19, 13), new Date(2026, 1, 19, 13, 45)],
+      ['up', -1.25, new Date(2026, 1, 19, 12, 15), new Date(2026, 1, 19, 13, 15)],
+    ] as [string, number, Date, Date][]) {
+      it(`draws a new event over empty times, ${name}`, async () => {
+        await show(visit);
+        const [created, selected] = [jasmine.createSpy('eventCreate'), jasmine.createSpy('dateSelect')];
+        fixture.componentInstance.eventCreate.subscribe(created);
+        fixture.componentInstance.dateSelect.subscribe(selected);
+        const mouse = empty('[data-slot="2026-02-19-26"]');
+        const y = slots * find('[data-slot="2026-02-19-26"]').getBoundingClientRect().height;
+        mouse.down();
+        mouse.move(0, y);
+        // The day stays, also when the mouse goes to the side.
+        mouse.move(column(), y);
+        expect(ghost().closest<HTMLElement>('[data-slot]')!.dataset['slot']).toContain('2026-02-19');
+        expect(fixture.componentInstance.showEventDialog).toBeFalse();
+        await mouse.up(0, y);
+        expect(ghost()).toBeNull();
+        expect(fixture.componentInstance.showEventDialog).toBeTrue();
+        expect(fixture.componentInstance.isEditMode).toBeFalse();
+        expect(draft()).toEqual(jasmine.objectContaining({ title: '', start, end, allDay: false }));
+        // Nothing is saved until Save.
+        expect(created).not.toHaveBeenCalled();
+        expect(selected).not.toHaveBeenCalled();
+      });
+    }
+
+    it('draws a whole-day event over the days of the month', async () => {
+      await show(visit, 'month');
+      const mouse = empty('[data-date="2026-02-12"]');
+      const x = find('[data-date="2026-02-10"]').getBoundingClientRect().left - find('[data-date="2026-02-12"]').getBoundingClientRect().left;
+      mouse.down();
+      mouse.move(20, 0);
+      expect(find('.move-target')).toBeNull();
+      mouse.move(x, 0);
+      expect(fixture.nativeElement.querySelectorAll('.move-target').length).toBe(3);
+      await mouse.up(x, 0);
+      expect(draft()).toEqual(jasmine.objectContaining({ start: new Date(2026, 1, 10), end: new Date(2026, 1, 12, 23, 59, 59), allDay: true }));
+      expect((document.querySelector('#allDayStartDate') as HTMLInputElement).value).toBe('2026-02-10');
+      expect((document.querySelector('#allDayEndDate') as HTMLInputElement).value).toBe('2026-02-12');
+    });
+
+    it('still chooses the time with a click that moves a little', async () => {
+      await show(visit);
+      const selected = jasmine.createSpy('dateSelect');
+      fixture.componentInstance.dateSelect.subscribe(selected);
+      const mouse = empty('[data-slot="2026-02-19-26"]');
+      mouse.down();
+      mouse.move(4, 6);
+      await mouse.up(4, 6);
+      expect(fixture.componentInstance.showEventDialog).toBeFalse();
+      expect(selected).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops drawing with Escape, and releasing the mouse then opens nothing', async () => {
+      await show(visit);
+      const mouse = empty('[data-slot="2026-02-19-26"]');
+      mouse.down();
+      mouse.move(0, 60);
+      press('Escape');
+      expect(ghost()).toBeNull();
+      await mouse.up(0, 60);
+      expect(fixture.componentInstance.showEventDialog).toBeFalse();
+    });
+
+    it('says why a new event is not allowed, and opens no dialog', async () => {
+      await show(visit);
+      fixture.componentRef.setInput('allowChange', (change: EventMove['event']) => (change.start.getHours() >= 12 ? 'The afternoon is closed.' : true));
+      const mouse = empty('[data-slot="2026-02-19-26"]');
+      mouse.down();
+      mouse.move(0, 60);
+      expect(ghost().textContent?.trim()).toBe('The afternoon is closed.');
+      await mouse.up(0, 60);
+      expect(find('.inline-notice').textContent).toContain('The afternoon is closed.');
+      expect(fixture.componentInstance.showEventDialog).toBeFalse();
+    });
+
+    it('draws nothing in a scheduler to read', async () => {
+      await show(visit);
+      fixture.componentRef.setInput('editable', false);
+      fixture.detectChanges();
+      const mouse = empty('[data-slot="2026-02-19-26"]');
+      mouse.down();
+      mouse.move(0, 60);
+      expect(ghost()).toBeNull();
+    });
+
+    for (const [name, init, options] of [
+      ['a finger', { pointerType: 'touch' }, {}],
+      ['dragging switched off', {}, { dragging: false }],
+    ] as [string, PointerEventInit, Partial<SchedulerOptions>][]) {
+      it(`draws nothing with ${name}`, async () => {
+        await show(visit, 'week', options);
+        const mouse = empty('[data-slot="2026-02-19-26"]');
+        mouse.down(init);
+        mouse.move(0, 60, init);
+        expect(ghost()).toBeNull();
+      });
+    }
 
     for (const [name, init, shown] of [
       ['a finger', { pointerType: 'touch' }, visit],

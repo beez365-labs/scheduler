@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayAtPoint, dragEndTo, dragEndToDay, dragTo, dragToDay, edgeScroll, HoursGrid, isDrag, timeAtPoint } from './mouse-moving.js';
+import { DRAW_DISTANCE, dayAtPoint, dragEndTo, dragEndToDay, dragTo, dragToDay, drawDays, drawTimes, edgeScroll, HoursGrid, isDrag, timeAtPoint } from './mouse-moving.js';
 
 const at = (day: number, h = 0, m = 0) => new Date(2026, 1, day, h, m);
 /** Three days of 100 pixels, one pixel for a minute, scrolled down by 500. */
@@ -25,6 +25,7 @@ describe('where the mouse points', () => {
   it('knows a drag from a click', () => {
     expect(isDrag({ x: 10, y: 10 }, { x: 13, y: 12 })).toBe(false);
     expect(isDrag({ x: 10, y: 10 }, { x: 13, y: 14 })).toBe(true);
+    expect(isDrag({ x: 10, y: 10 }, { x: 13, y: 14 }, DRAW_DISTANCE)).toBe(false);
   });
 });
 
@@ -99,6 +100,18 @@ describe('dragging over days', () => {
   it('changes the last day of a long event, which keeps one day', () => {
     expect(dragEndToDay(conference, at(18), at(20))).toEqual({ start: at(17), end: at(20, 23, 59) });
     expect(dragEndToDay(conference, at(18), at(10))).toEqual({ start: at(17), end: at(17, 23, 59) });
+  });
+});
+
+describe('drawing a new event', () => {
+  it('takes whole steps between two times, on the day where it began', () => {
+    expect(drawTimes({ day: at(18), minutes: 545 }, { day: at(19), minutes: 620 })).toEqual({ start: at(18, 9), end: at(18, 10, 30) });
+    expect(drawTimes({ day: at(18), minutes: 620 }, { day: at(18), minutes: 545 }, 30)).toEqual({ start: at(18, 9), end: at(18, 10, 30) });
+  });
+
+  it('takes whole days, in either direction, from two days on', () => {
+    expect(drawDays(at(18), at(18, 15))).toBeNull();
+    expect(drawDays(at(20), at(18))).toEqual({ start: at(18), end: new Date(2026, 1, 20, 23, 59, 59) });
   });
 });
 
