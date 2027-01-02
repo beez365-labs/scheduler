@@ -540,6 +540,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         description: 'Only the office can move it',
         editable: false
       },
+      // The first one is on the Monday of this week.
+      {
+        id: `${baseId}-training`,
+        title: 'Training',
+        start: new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7, 7, 0),
+        end: new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7, 8, 0),
+        repeat: { unit: 'week', days: [1, 3], count: 12 }
+      },
       {
         id: `${baseId}-2`,
         title: 'Project Review',

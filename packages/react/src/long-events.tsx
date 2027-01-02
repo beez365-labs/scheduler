@@ -2,7 +2,7 @@
 
 import { eventKeyAction, layoutLongEvents, longEventLabel, longEventsLabel, longEventTimes, nextBarFocus } from '@beez365/scheduler-core';
 import { useMemo, useState, type KeyboardEvent } from 'react';
-import { eventClass, ghostClass, moveShortcut, type MoveState } from './moving.js';
+import { EventTitle, eventClass, ghostClass, moveShortcut, type MoveState } from './moving.js';
 import type { SchedulerEvent } from './types.js';
 
 export interface LongEventsProps {
@@ -65,7 +65,7 @@ export function LongEvents({ days, events, onEventOpen, moves }: LongEventsProps
               onClick={() => onEventOpen(event)}
               onKeyDown={press => onKeyDown(event, index, press)}>
               {times.start && <span className="beez-scheduler__long-event-time">{times.start} </span>}
-              {event.title}
+              <EventTitle event={event} />
               {times.end && <span className="beez-scheduler__long-event-time"> {times.end}</span>}
               {moveShortcut(event, moves) && !bar.continuesAfter && <div className="beez-scheduler__resize-handle" aria-hidden="true" />}
             </div>

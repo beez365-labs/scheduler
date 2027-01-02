@@ -7,7 +7,7 @@ import {
 } from '@beez365/scheduler-core';
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { onGridEventKeyDown } from './event-keys.js';
-import { eventClass, moveShortcut, type MoveState } from './moving.js';
+import { EventTitle, eventClass, moveShortcut, type MoveState } from './moving.js';
 import type { Chosen, SchedulerEvent } from './types.js';
 
 export interface MonthViewProps {
@@ -161,7 +161,7 @@ export function MonthView({ date, events, weekStart, onNavigate, onDaySelect, on
                         }}
                         onDoubleClick={mouse => mouse.stopPropagation()}
                         onKeyDown={press => onGridEventKeyDown(press, () => onEventOpen(event))}>
-                        <span className="beez-scheduler__month-event-title">{event.title}</span>
+                        <span className="beez-scheduler__month-event-title"><EventTitle event={event} /></span>
                         {!event.allDay && <span className="beez-scheduler__month-event-time">{formatTime24(event.start)}</span>}
                       </div>
                     ))}

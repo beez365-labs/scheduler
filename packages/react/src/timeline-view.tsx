@@ -9,7 +9,7 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { onGridEventKeyDown } from './event-keys.js';
 import { LongEvents } from './long-events.js';
-import { eventClass, ghostClass, moveShortcut, type MoveState } from './moving.js';
+import { EventTitle, eventClass, ghostClass, moveShortcut, type MoveState } from './moving.js';
 import type { BusinessHours, Chosen, SchedulerEvent } from './types.js';
 
 const SLOT_MINUTES = 30;
@@ -220,7 +220,7 @@ export function TimelineView({
                           }}
                           onDoubleClick={mouse => mouse.stopPropagation()}
                           onKeyDown={press => onGridEventKeyDown(press, () => onEventOpen(event))}>
-                          <div className="beez-scheduler__timeline-event-title">{event.title}</div>
+                          <div className="beez-scheduler__timeline-event-title"><EventTitle event={event} /></div>
                           <div className="beez-scheduler__timeline-event-time">{formatTime24(event.start)} - {formatTime24(event.end)}</div>
                           {/* Only where the event ends, not on the first day of one that goes past midnight. */}
                           {moveShortcut(event, moves) && segment.end.getTime() === new Date(event.end).getTime() && (

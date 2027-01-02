@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dateKey } from './dates.js';
+import { eventLabel, longEventLabel } from './labels.js';
 import { expandRepeating, lastOccurrence, occurrencesBetween, RepeatRule } from './repeating.js';
 
 const at = (month: number, day: number, h = 0, m = 0, year = 2027) => new Date(year, month - 1, day, h, m);
@@ -106,5 +107,10 @@ it('gives every event of a series its own id', () => {
   const [first, second, third] = expandRepeating([one, series], at(1, 1), at(2, 1));
   expect(first).toBe(one);
   expect(second).toMatchObject({ id: 'training@2027-01-04', seriesId: 'training', title: 'Training', occurrence: at(1, 4, 9) });
+  expect(eventLabel(series)).toBe('Event: Training from 09:00 to 10:00, repeats');
+  expect(eventLabel({ ...one, title: 'Visit' })).toBe('Event: Visit from 09:00 to 10:00');
+  expect(longEventLabel({ ...one, title: 'Course', allDay: true, seriesId: 'course' } as never)).toBe('Event: Course, all day, Monday, January 4, 2027, repeats');
+  const alone = [one];
+  expect(expandRepeating(alone, at(1, 1), at(2, 1))).toBe(alone);
   expect(third).toMatchObject({ id: 'training@2027-01-05', start: at(1, 5, 9), end: at(1, 5, 10), occurrence: at(1, 5, 9) });
 });

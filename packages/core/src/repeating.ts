@@ -37,6 +37,12 @@ export interface Occurrence {
   occurrence: Date;
 }
 
+/** True for the event with the rule, for each event of its series, and for one that was changed alone. */
+export function isRepeating(event: object): boolean {
+  const { repeat, seriesId } = event as { repeat?: RepeatRule; seriesId?: string };
+  return !!repeat || !!seriesId;
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Calendar days from one day to another, also when the clocks change in between. */
@@ -132,7 +138,10 @@ export function lastOccurrence(event: RepeatingRange): Period | null {
  * The events between two moments, with every event of each series. An event of a series has its
  * own `id`, and knows which series it belongs to. Events without a rule are given back as they are.
  */
-export function expandRepeating<T extends RepeatingRange & { id: string }>(events: readonly T[], from: Date, to: Date): (T & Partial<Occurrence>)[] {
+export function expandRepeating<T extends RepeatingRange & { id: string }>(events: readonly T[], from: Date, to: Date): readonly (T & Partial<Occurrence>)[] {
+  if (!events.some(event => event.repeat)) {
+    return events;
+  }
   return events.flatMap(event => (event.repeat
     ? occurrencesBetween(event, from, to).map(period => ({
       ...event, ...period, id: `${event.id}@${dateKey(period.start)}`, seriesId: event.id, occurrence: period.start,

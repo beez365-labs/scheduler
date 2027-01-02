@@ -1,3 +1,7 @@
+import type { RepeatRule } from '@beez365/scheduler-core';
+
+export type { RepeatRule, RepeatUnit } from '@beez365/scheduler-core';
+
 export interface SchedulerEvent {
   id: string;
   title: string;
@@ -11,7 +15,18 @@ export interface SchedulerEvent {
   allDay?: boolean;
   /** `false` locks this event: people can open it, but not move, change or delete it. */
   editable?: boolean;
+  /**
+   * It repeats: give the scheduler one event with this rule, and it shows all of them. `start` and
+   * `end` are those of the first one. For now, people can read them, and not change them.
+   */
+  repeat?: RepeatRule;
+  /** On an event of a series, in `eventClick`: the `id` of the event with the rule. */
+  seriesId?: string;
+  /** On an event of a series: the start that the rule gives it. */
+  occurrence?: Date;
+  /** @deprecated It never did anything. Use `repeat`. */
   recurring?: boolean;
+  /** @deprecated It never did anything. Use `repeat`. */
   recurrencePattern?: RecurrencePattern;
   data?: any;
 }
@@ -37,6 +52,7 @@ export interface MovingEvent {
 /** What the mouse does: carry an event, pull its edge, or draw a new one on empty times or days. */
 export type MouseAction = 'move' | 'resize' | 'draw';
 
+/** @deprecated It never did anything. Use `RepeatRule`. */
 export interface RecurrencePattern {
   type: 'daily' | 'weekly' | 'monthly' | 'yearly';
   interval: number;

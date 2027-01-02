@@ -8,4 +8,4 @@ export { Scheduler } from './scheduler.js';
 export type { SchedulerProps } from './scheduler.js';
 export type { MessageMode, SchedulerMessage } from './message.js';
 export type { BusinessHours, EventMove, SchedulerEvent, SchedulerOptions } from './types.js';
-export type { ChangeAnswer, DateSelection, Period, SchedulerView } from '@beez365/scheduler-core';
+export type { ChangeAnswer, DateSelection, Period, RepeatRule, RepeatUnit, SchedulerView } from '@beez365/scheduler-core';

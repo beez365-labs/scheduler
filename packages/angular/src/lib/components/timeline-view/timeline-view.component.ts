@@ -1,3 +1,5 @@
+import { isRepeating } from '@beez365/scheduler-core';
+import { BeezIconComponent } from '../../ui';
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, ChangeDetectorRef, AfterViewInit, AfterViewChecked, ViewChild, ElementRef } from '@angular/core';
 
 import { MovingEvent, SchedulerEvent } from '../../models/event.model';
@@ -13,7 +15,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
 @Component({
   selector: 'app-timeline-view',
   standalone: true,
-  imports: [],
+  imports: [BeezIconComponent],
   template: `
     <div class="timeline-view">
       <div class="timeline-header">
@@ -55,6 +57,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                 (keydown)="onLongEventKeyDown(bar.item, index, $event)">
                 @if (longEventTimes(bar); as times) {
                   @if (times.start) { <span class="long-event-time">{{ times.start }}</span> }
+                  @if (isRepeating(bar.item)) { <beez-icon name="repeat" /> }
                   {{ bar.item.title }}
                   @if (times.end) { <span class="long-event-time">{{ times.end }}</span> }
                 }
@@ -117,7 +120,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                         (click)="onEventClick(event, $event)"
                         (keydown)="onEventKeyDown(event, $event)"
                         (dblclick)="onEventDoubleClick(event, $event)">
-                        <div class="event-title">{{ event.title }}</div>
+                        <div class="event-title">@if (isRepeating(event)) {<beez-icon name="repeat" />&ngsp;}{{ event.title }}</div>
                         <div class="event-time">
                           {{ formatTime(event.start) }} - {{ formatTime(event.end) }}
                         </div>
@@ -342,6 +345,10 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
       flex: 1;
     }
 
+    beez-icon {
+      vertical-align: -0.125em;
+    }
+
     .day-slot {
       user-select: none;
       flex: 1;
@@ -561,7 +568,8 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
   private readonly themeInstalled = installSchedulerTheme();
 
   @Input() currentDate: Date = new Date();
-  @Input() events: SchedulerEvent[] = [];
+  @Input() events: readonly SchedulerEvent[] = [];
+  readonly isRepeating = isRepeating;
   @Input() viewType: 'week' | 'day' = 'week';
   /** The day a week starts on: 0 is Sunday, 1 is Monday. */
   @Input() firstDayOfWeek: WeekStart = 0;

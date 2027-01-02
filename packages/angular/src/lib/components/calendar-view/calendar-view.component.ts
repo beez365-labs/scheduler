@@ -1,3 +1,5 @@
+import { isRepeating } from '@beez365/scheduler-core';
+import { BeezIconComponent } from '../../ui';
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, ChangeDetectorRef, AfterViewChecked, ViewChild, ElementRef } from '@angular/core';
 
 import { MovingEvent, SchedulerEvent } from '../../models/event.model';
@@ -19,7 +21,7 @@ export interface CalendarDay {
 @Component({
   selector: 'app-calendar-view',
   standalone: true,
-  imports: [],
+  imports: [BeezIconComponent],
   template: `
     <div class="calendar-view"
       role="grid"
@@ -80,7 +82,7 @@ export interface CalendarDay {
                       (click)="onEventClick(event, $event)"
                       (keydown)="onEventKeyDown(event, $event)"
                       (dblclick)="onEventDoubleClick(event, $event)">
-                      <span class="event-title">{{ event.title }}</span>
+                      <span class="event-title">@if (isRepeating(event)) {<beez-icon name="repeat" />&ngsp;}{{ event.title }}</span>
                       @if (!event.allDay) {
                         <span class="event-time">
                           {{ formatTime(event.start) }}
@@ -138,6 +140,10 @@ export interface CalendarDay {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       min-height: 120px;
+    }
+
+    beez-icon {
+      vertical-align: -0.125em;
     }
 
     .day-cell {
@@ -286,7 +292,8 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
   private readonly themeInstalled = installSchedulerTheme();
 
   @Input() currentDate: Date = new Date();
-  @Input() events: SchedulerEvent[] = [];
+  @Input() events: readonly SchedulerEvent[] = [];
+  readonly isRepeating = isRepeating;
   @Input() firstDayOfWeek: WeekStart = 0;
   /** The event that moves, in the place it would get. */
   @Input() moving: MovingEvent | null = null;

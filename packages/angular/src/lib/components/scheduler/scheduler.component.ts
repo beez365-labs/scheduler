@@ -24,7 +24,7 @@ import { ErrorDisplayComponent } from '../error-display/error-display.component'
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
 import {
-  ChangeAnswer, Period, addRefusedMessage, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isLongEvent, isMove, isSamePeriod, itemsInPeriod,
+  ChangeAnswer, Period, addRefusedMessage, expandRepeating, isRepeating, rangeShown, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isLongEvent, isMove, isSamePeriod, itemsInPeriod,
   listEventLabel, lockedAnnouncement, moveFailedMessage, moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement,
   moveStopAnnouncement, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection,
   slotSelectionAnnouncement, stepPeriod
@@ -104,6 +104,20 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   currentDate: Date = new Date();
   schedulerConfig: SchedulerConfig = DEFAULT_SCHEDULER_CONFIG as SchedulerConfig;
   schedulerEvents: SchedulerEvent[] = [];
+  readonly isRepeating = isRepeating;
+  private shown: { events: SchedulerEvent[]; from: number; to: number; result: readonly SchedulerEvent[] } | null = null;
+
+  /** What the views show: the events of the app, with every event of a series that is in the days shown. */
+  get shownEvents(): readonly SchedulerEvent[] {
+    const { from, to } = rangeShown(this.currentDate, this.currentView, this.weekStart);
+    const events = this.schedulerEvents;
+    if (this.shown?.events !== events || this.shown.from !== from.getTime() || this.shown.to !== to.getTime()) {
+      // People can't change a series yet, so its events open to read.
+      const locked = events.map(event => (event.repeat ? { ...event, editable: false } : event));
+      this.shown = { events, from: from.getTime(), to: to.getTime(), result: expandRepeating(locked, from, to) };
+    }
+    return this.shown.result;
+  }
   selectedEvent: SchedulerEvent | null = null;
   
   // Dialog state
@@ -556,7 +570,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     if (!id || !this.canMove || this.currentView === 'list' || eventKeyAction(key) !== 'move') {
       return;
     }
-    const event = this.schedulerEvents.find(other => other.id === id);
+    const event = this.shownEvents.find(other => other.id === id);
     if (event) {
       key.preventDefault();
       key.stopPropagation();
@@ -837,7 +851,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   getWeekEvents(): SchedulerEvent[] {
-    return itemsInPeriod(this.schedulerEvents, periodRange(this.currentDate, 'list', this.weekStart));
+    return itemsInPeriod(this.shownEvents, periodRange(this.currentDate, 'list', this.weekStart));
   }
 
 

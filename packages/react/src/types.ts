@@ -1,4 +1,4 @@
-import type { WeekStart } from '@beez365/scheduler-core';
+import type { RepeatRule, WeekStart } from '@beez365/scheduler-core';
 
 /** An event in the scheduler. The app owns the list; the scheduler never changes it. */
 export interface SchedulerEvent {
@@ -14,6 +14,15 @@ export interface SchedulerEvent {
   textColor?: string;
   /** `false` locks this event: people can open it, but not move, change or delete it. */
   editable?: boolean;
+  /**
+   * It repeats: give the scheduler one event with this rule, and it shows all of them. `start` and
+   * `end` are those of the first one. For now, people can read them, and not change them.
+   */
+  repeat?: RepeatRule;
+  /** On an event of a series, in `onEventClick`: the `id` of the event with the rule. */
+  seriesId?: string;
+  /** On an event of a series: the start that the rule gives it. */
+  occurrence?: Date;
   /** The app's own data. The scheduler gives it back and never reads it. */
   data?: unknown;
 }

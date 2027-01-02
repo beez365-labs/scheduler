@@ -4,6 +4,7 @@ import {
   eventKeyAction, eventListLabel, formatTime24, itemsInPeriod, listEventLabel, nextListFocus, periodRange, periodTitle, type WeekStart,
 } from '@beez365/scheduler-core';
 import { useState, type KeyboardEvent } from 'react';
+import { EventTitle } from './moving.js';
 import type { SchedulerEvent } from './types.js';
 
 export interface ListViewProps {
@@ -50,7 +51,7 @@ export function ListView({ date, events, weekStart, onEventOpen }: ListViewProps
               {!event.allDay && <span> - {formatTime24(event.end)}</span>}
             </div>
             <div className="beez-scheduler__list-event-details">
-              <div className="beez-scheduler__list-event-title">{event.title}</div>
+              <div className="beez-scheduler__list-event-title"><EventTitle event={event} /></div>
               {event.description && <div className="beez-scheduler__list-event-description">{event.description}</div>}
             </div>
           </div>

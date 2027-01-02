@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  addRefusedMessage, changeRefusal, daySelection, daysShown, eventChangeMessage, eventKeyAction, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
+  addRefusedMessage, changeRefusal, daySelection, daysShown, eventChangeMessage, eventKeyAction, expandRepeating, rangeShown, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
   moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement, moveStopAnnouncement, periodStepLabel, periodTitle,
   schedulerReducer, showingAnnouncement, slotSelection,
   type ChangeAnswer, type DateSelection, type Period, type SchedulerAction, type SchedulerView,
@@ -97,6 +97,11 @@ const VIEWS: ReadonlyArray<{ id: SchedulerView; label: string }> = [
   { id: 'list', label: 'List' },
 ];
 
+/** People can't change a series yet, so its events open to read. */
+function lockSeries(event: SchedulerEvent): SchedulerEvent {
+  return event.repeat ? { ...event, editable: false } : event;
+}
+
 /** The cursor says what the mouse does. */
 function mouseClass({ action, event }: MovingEvent): string {
   return action === 'move' ? 'dragging' : action === 'draw' ? 'drawing' : isLongEvent(event) ? 'resizing-days' : 'resizing';
@@ -125,10 +130,11 @@ export function Scheduler({
   /** The event whose dialog has just closed: focus stays with it, or with its day or time when it is gone. */
   const returnTo = useRef<string | null>(null);
 
-  const shownEvents = useMemo(
-    () => (waiting.length ? events.map(event => waiting.find(other => other.id === event.id) ?? event) : events),
-    [events, waiting]
-  );
+  const shownEvents = useMemo(() => {
+    const { from, to } = rangeShown(date, view, weekStart);
+    const placed = waiting.length ? events.map(event => waiting.find(other => other.id === event.id) ?? event) : events;
+    return expandRepeating(placed.some(event => event.repeat) ? placed.map(lockSeries) : placed, from, to);
+  }, [events, waiting, date, view, weekStart]);
   // The app can take an event away while it moves.
   const moving = move && (move.action === 'draw' || events.some(event => event.id === move.previous.id)) ? move : null;
   const canMove = editable && !!onEventUpdate && options?.dragging !== false;
@@ -362,7 +368,7 @@ export function Scheduler({
       return;
     }
     const id = (key.target as HTMLElement).dataset['eventId'];
-    const event = canMove && view !== 'list' && eventKeyAction(key) === 'move' && events.find(other => other.id === id);
+    const event = canMove && view !== 'list' && eventKeyAction(key) === 'move' && shownEvents.find(other => other.id === id);
     if (event) {
       key.preventDefault();
       key.stopPropagation();
