@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A click in the dialog in the first moment after a drag was ignored. A person is hardly that quick, an automatic test is
+
 ## [0.5.0] - 2027-01-02
 
 **Drag and drop,** in both versions: move events, make them longer or shorter, and drag to add one. Moving works with the keyboard too. Still an alpha.

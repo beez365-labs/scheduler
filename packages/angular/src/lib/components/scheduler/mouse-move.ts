@@ -137,9 +137,9 @@ export class MouseMove {
     this.end();
   };
 
-  /** The click that comes after a drag opens and chooses nothing. */
+  /** The click that comes after a drag opens and chooses nothing. One in a dialog is never that click. */
   private readonly onClick = (click: MouseEvent): void => {
-    if (this.ignoreClick) {
+    if (this.ignoreClick && !(click.target as HTMLElement).closest('dialog, [role="dialog"]')) {
       click.stopPropagation();
       click.preventDefault();
     }
