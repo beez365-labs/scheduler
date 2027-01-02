@@ -205,9 +205,9 @@ export function useMouseMove(options: MouseMoveOptions) {
     drag.current = { event, from, now: from, action, periodAt, period: { start: event.start, end: event.end }, state: 'pressed', end };
   }
 
-  /** The click that comes after a drag opens and chooses nothing. */
+  /** The click that comes after a drag opens and chooses nothing. One in a dialog is never that click. */
   function onClickCapture(click: MouseEvent<HTMLElement>): void {
-    if (ignoreClick.current) {
+    if (ignoreClick.current && !(click.target as HTMLElement).closest('dialog')) {
       click.stopPropagation();
       click.preventDefault();
     }

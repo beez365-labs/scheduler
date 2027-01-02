@@ -426,6 +426,16 @@ describe('Moving with the mouse', () => {
     });
   });
 
+  test('the dialog can be used at once after drawing', async () => {
+    await render(<App onEventCreate={vi.fn()} />);
+    const hand = await empty('[data-slot="2026-02-19-26"]');
+    await hand.down();
+    await hand.move(0, 60);
+    await hand.up(0, 60);
+    await act(async () => dialog()!.querySelector<HTMLElement>('[type="submit"]')!.click());
+    expect(dialog()!.querySelector('[role="alert"]')!.textContent).toContain('Title');
+  });
+
   test('a click that moves a little still chooses the time', async () => {
     const onDateSelect = vi.fn();
     await render(<App onEventCreate={vi.fn()} onDateSelect={onDateSelect} />);
