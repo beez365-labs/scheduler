@@ -94,7 +94,7 @@
       <div class="calendar-container">
         <app-calendar-view
           [currentDate]="currentDate"
-          [events]="schedulerEvents"
+          [events]="shownEvents"
           [moving]="moving"
           [canMove]="canMove"
           [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
@@ -110,7 +110,7 @@
     @if (currentView === 'week') {
       <app-timeline-view
         [currentDate]="currentDate"
-        [events]="schedulerEvents"
+        [events]="shownEvents"
         [moving]="moving"
         [canMove]="canMove"
         viewType="week"
@@ -128,7 +128,7 @@
     @if (currentView === 'day') {
       <app-timeline-view
         [currentDate]="currentDate"
-        [events]="schedulerEvents"
+        [events]="shownEvents"
         [moving]="moving"
         [canMove]="canMove"
         viewType="day"
@@ -166,7 +166,7 @@
                 }
               </div>
               <div class="event-details">
-                <div class="event-title">{{ event.title }}</div>
+                <div class="event-title">@if (isRepeating(event)) {<beez-icon name="repeat" />&ngsp;}{{ event.title }}</div>
                 @if (event.description) {
                   <div class="event-description">
                     {{ event.description }}
@@ -190,10 +190,14 @@
     [visible]="showEventDialog"
     [isEditMode]="isEditMode"
     [event]="selectedEvent"
+    [series]="selectedSeries"
+    [weekStart]="weekStart"
     [allowChange]="allowChange"
     [defaultEventDuration]="schedulerConfig.defaultEventDuration"
     (save)="onEventSave($event)"
     (delete)="onEventDeleteConfirm($event)"
+    (seriesSave)="onSeriesSave($event.event, $event.scope)"
+    (seriesDelete)="onSeriesDelete($event)"
     (close)="closeEventDialog()">
   </app-event-dialog>
 

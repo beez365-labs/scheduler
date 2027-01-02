@@ -18,6 +18,12 @@ export function daysShown(date: Date, view: SchedulerView, weekStart: WeekStart 
   return view === 'month' ? buildMonthGrid(date, { weekStart }).flat().map(day => day.date) : timelineDays(date, view, weekStart);
 }
 
+/** From the first moment a view shows to the end of its last day, also for the list. */
+export function rangeShown(date: Date, view: SchedulerView, weekStart: WeekStart = 0): { from: Date; to: Date } {
+  const days = daysShown(date, view === 'list' ? 'week' : view, weekStart);
+  return { from: days[0], to: addDays(days[days.length - 1], 1) };
+}
+
 /** What a key does while an event moves: a new place, or save it, or stop. `none` for a key that does nothing then. */
 export type MoveKeyResult = { type: 'moved'; period: Period } | { type: 'save' | 'cancel' | 'none' };
 

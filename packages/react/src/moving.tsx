@@ -1,5 +1,7 @@
 'use client';
 
+import { isRepeating } from '@beez365/scheduler-core';
+import { Icon } from './icon.js';
 import type { SchedulerEvent } from './types.js';
 import type { MouseAction } from './use-mouse-move.js';
 
@@ -30,7 +32,12 @@ export function eventClass(base: string, event: SchedulerEvent, { moving, waitin
 
 /** For screen readers: the key that moves this event. */
 export function moveShortcut(event: SchedulerEvent, { canMove }: MoveState): string | undefined {
-  return canMove && event.editable !== false ? 'M' : undefined;
+  return canMove && event.editable !== false && !event.repeat ? 'M' : undefined;
+}
+
+/** The title of an event, with the sign of one that repeats. Its label says it in words. */
+export function EventTitle({ event }: { event: SchedulerEvent }) {
+  return <>{isRepeating(event) && <><Icon name="repeat" /> </>}{event.title}</>;
 }
 
 export function ghostClass({ refusal }: MovingEvent): string {

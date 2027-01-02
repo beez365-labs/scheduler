@@ -34,6 +34,13 @@
   flex-shrink: 0;
 }
 
+.beez-scheduler__month-event .beez-scheduler__icon,
+.beez-scheduler__timeline-event .beez-scheduler__icon,
+.beez-scheduler__long-event .beez-scheduler__icon,
+.beez-scheduler__list-event-title .beez-scheduler__icon {
+  vertical-align: -0.125em;
+}
+
 .beez-scheduler__icon--spin {
   animation: beez-scheduler-spin 0.8s linear infinite;
 }
@@ -1062,6 +1069,112 @@ textarea.beez-scheduler__input {
 
 .beez-scheduler__times--all-day {
   grid-template-columns: auto minmax(0, 1fr);
+}
+
+.beez-scheduler__repeat-row,
+.beez-scheduler__repeat-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.beez-scheduler__repeat-end {
+  min-width: 5rem;
+  font-weight: 400;
+}
+
+.beez-scheduler__repeat-row .beez-scheduler__input {
+  width: auto;
+}
+
+.beez-scheduler__repeat-row .beez-scheduler__input--number {
+  width: 5.5rem;
+}
+
+.beez-scheduler__repeat-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.beez-scheduler__repeat-days button {
+  min-width: 3rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--beez-scheduler-border);
+  border-radius: 6px;
+  background: var(--beez-scheduler-surface);
+  color: var(--beez-scheduler-text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.beez-scheduler__repeat-days button[aria-pressed="true"] {
+  border-color: var(--beez-scheduler-primary);
+  background: var(--beez-scheduler-primary);
+  color: var(--beez-scheduler-primary-contrast);
+  font-weight: 600;
+}
+
+.beez-scheduler__repeat-days button:focus-visible {
+  outline: 2px solid var(--beez-scheduler-focus-ring);
+  outline-offset: 2px;
+}
+
+.beez-scheduler__repeat-ends {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.beez-scheduler__repeat-ends legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.beez-scheduler__repeat-sentence {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-left: 3px solid var(--beez-scheduler-primary);
+  background: var(--beez-scheduler-surface);
+  font-size: 0.875rem;
+}
+
+.beez-scheduler__summary--series h3 .beez-scheduler__icon {
+  color: inherit;
+}
+
+.beez-scheduler__scopes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 0.875rem;
+}
+
+.beez-scheduler__scopes legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.beez-scheduler__scopes label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
 }
 
 .beez-scheduler__colours {

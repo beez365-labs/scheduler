@@ -1,4 +1,4 @@
-import { Scheduler, type MessageMode, type SchedulerEvent } from '@beez365/scheduler-react';
+import { applySeriesChange, Scheduler, type MessageMode, type SchedulerEvent } from '@beez365/scheduler-react';
 import { Button } from '@mantle-ui/react/button';
 import { Toast } from '@mantle-ui/react/toast';
 import { useRef, useState, type ReactNode } from 'react';
@@ -100,6 +100,11 @@ export function App() {
               await save();
               setEvents(last => last.filter(e => e.id !== id));
               hear('onEventDelete');
+            }}
+            onSeriesChange={async change => {
+              await save();
+              setEvents(last => applySeriesChange(last, change));
+              hear(`onSeriesChange: ${change.action} ${change.scope}`);
             }}
             onMessage={({ type, summary, detail }) => {
               if (messages === 'none' && withMantle) {

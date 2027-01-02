@@ -4,6 +4,7 @@
  * formatted for the locale given (English, US, by default); the words around
  * them are English.
  */
+import { isRepeating } from './repeating.js';
 import { isSameDay } from './dates.js';
 import { EventRange, eventDays, isLongEvent } from './long-events.js';
 import { DateRange } from './month-grid.js';
@@ -75,9 +76,14 @@ export function dayLabel(
   return label;
 }
 
+/** Said after an event of a series. The sign next to its title is only for the eye. */
+function repeats(event: object): string {
+  return isRepeating(event) ? ', repeats' : '';
+}
+
 /** An event in the month, week and day views: "Event: Team meeting from 09:00 to 10:00". */
 export function eventLabel(event: DateRange & { title: string }, locale = DEFAULT_LOCALE): string {
-  return `Event: ${event.title} from ${formatTime24(new Date(event.start), locale)} to ${formatTime24(new Date(event.end), locale)}`;
+  return `Event: ${event.title} from ${formatTime24(new Date(event.start), locale)} to ${formatTime24(new Date(event.end), locale)}${repeats(event)}`;
 }
 
 /** An event in the list, with its day: "Event: Team meeting from 09:00 to 10:00, Tuesday, December 15, 2026". */
@@ -94,11 +100,11 @@ export function longEventLabel(event: EventRange & { title: string }, locale = D
   const end = new Date(event.end);
   if (!event.allDay) {
     const moment = (date: Date) => `${formatLongDate(date, locale)}, ${formatTime24(date, locale)}`;
-    return `Event: ${event.title} from ${moment(start)} to ${moment(end)}`;
+    return `Event: ${event.title} from ${moment(start)} to ${moment(end)}${repeats(event)}`;
   }
   const { first, last } = eventDays(event);
   const until = isSameDay(first, last) ? '' : ` to ${formatLongDate(last, locale)}`;
-  return `Event: ${event.title}, all day, ${formatLongDate(first, locale)}${until}`;
+  return `Event: ${event.title}, all day, ${formatLongDate(first, locale)}${until}${repeats(event)}`;
 }
 
 /** The times written on a long event's bar, "14:00" and "until Wed 11:00": only what is in the days shown. */
@@ -178,7 +184,7 @@ export function eventChangeMessage(change: 'created' | 'updated' | 'deleted', ti
 }
 
 /** "Form has 2 validation errors. Title is required. End date must be after start date". */
-export function validationAnnouncement(issues: readonly ValidationIssue[]): string {
+export function validationAnnouncement(issues: readonly Pick<ValidationIssue, 'message'>[]): string {
   if (issues.length === 0) {
     return '';
   }

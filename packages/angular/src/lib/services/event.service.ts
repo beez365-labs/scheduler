@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { SchedulerEvent } from '../models/event.model';
+import { applySeriesChange } from '@beez365/scheduler-core';
+import { SchedulerEvent, SeriesChange } from '../models/event.model';
 import { NotificationService } from './notification.service';
 import { SuccessType } from '../models/notification.model';
 
@@ -76,6 +77,15 @@ export class EventService {
         }
       );
     }
+  }
+
+  /** Changes, adds and deletes the events of a series in one step, with one message. */
+  applySeriesChange(change: SeriesChange, title: string): void {
+    this.eventsSubject.next(applySeriesChange(this.eventsSubject.value, change));
+    this.notificationService?.showSuccessForOperation(
+      change.action === 'delete' ? SuccessType.EVENT_DELETED : SuccessType.EVENT_UPDATED,
+      { action: 'applySeriesChange', component: 'EventService', eventId: title, data: { eventId: change.seriesId } }
+    );
   }
 
   getEventById(id: string): SchedulerEvent | undefined {

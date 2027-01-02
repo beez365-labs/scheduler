@@ -1,11 +1,16 @@
 'use client';
 
-import { eventPlaceLabel, formatLongDate, formatSlotTime, minutesOfDay, validateEvent, type EventField } from '@beez365/scheduler-core';
+import {
+  changeSeries, eventPlaceLabel, formatLongDate, formatSlotTime, fromRepeatDraft, minutesOfDay, repeatSentence, toRepeatDraft, validateEvent, validateRepeat,
+  type EventField, type SeriesScope, type WeekStart,
+} from '@beez365/scheduler-core';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { Button } from './button.js';
 import { Dialog } from './dialog.js';
 import { draftRange, fromDraft, toDraft, withAllDay, type EventDraft } from './event-draft.js';
 import { Icon } from './icon.js';
+import { RepeatFields } from './repeat-fields.js';
+import { SeriesDialog } from './series-dialog.js';
 import type { SchedulerEvent } from './types.js';
 
 type Answer = void | Promise<unknown>;
@@ -15,31 +20,50 @@ export interface EventDialogProps {
   isNew: boolean;
   /** Length of a new event, in minutes. */
   duration: number;
+  weekStart: WeekStart;
   /** Saves the event. The dialog stays open until it has answered. Left out: it can't be changed. */
   onSave?: (event: SchedulerEvent) => Answer;
   /** Deletes the event. Left out: there is no delete button. */
   onDelete?: (event: SchedulerEvent) => Answer;
+  /** The event with the rule, when `event` is one of its series: then people choose what they change. */
+  series?: SchedulerEvent;
+  onSeriesSave?: (event: SchedulerEvent, scope: SeriesScope) => Answer;
+  onSeriesDelete?: (scope: SeriesScope) => Answer;
   onClose: () => void;
 }
 
 const FALLBACK_ERROR = 'This did not work. Please try again.';
 
 /** Adds an event, or changes or deletes one. */
-export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose }: EventDialogProps) {
+export function EventDialog({ event, isNew, duration, weekStart, onSave, onDelete, series, onSeriesSave, onSeriesDelete, onClose }: EventDialogProps) {
   const id = useId();
   const errorsId = `${id}-errors`;
   const formRef = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState(() => toDraft(event));
+  const [repeat, setRepeat] = useState(() => (series ? toRepeatDraft(series.repeat, series.start) : toRepeatDraft(event.repeat)));
   /** True after the first try to save: from then on, the errors follow what is typed. */
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  /** An event of a series as it was changed, while the user chooses what to change. */
+  const [changing, setChanging] = useState<SchedulerEvent | null>(null);
   const themeColours = useThemeColours(formRef);
 
   const range = draftRange(draft);
   const issues = checked ? validateEvent({ title: draft.title, ...range }) : [];
-  const errors = failure ? [...issues.map(issue => issue.message), failure] : issues.map(issue => issue.message);
+  // The rule is that of the series, which begins with its first event.
+  const ruleStart = series ? series.start : range.start;
+  const repeatIssues = validateRepeat(repeat, ruleStart);
+  const shownRepeatIssues = checked ? repeatIssues : [];
+  const errors = [...issues, ...shownRepeatIssues].map(issue => issue.message).concat(failure ?? []);
+  const sentence = range.start && range.end && !repeatIssues.length ? sentenceFor(range.start, range.end) : '';
+
+  /** The rule in words. For a series: as it is when all of it is changed. */
+  function sentenceFor(start: Date, end: Date): string {
+    const changed = { ...event, start, end, allDay: draft.allDay, repeat: fromRepeatDraft(repeat, ruleStart ?? start, event.repeat) };
+    return repeatSentence(series ? changeSeries(series, changed, 'all', '').update[0] : changed);
+  }
 
   const change = (changes: Partial<EventDraft>) => setDraft(last => ({ ...last, ...changes }));
 
@@ -63,7 +87,7 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
 
   function save(submit: FormEvent): void {
     submit.preventDefault();
-    if (busy || !onSave) {
+    if (busy || !(series ? onSeriesSave : onSave)) {
       return;
     }
     setChecked(true);
@@ -73,7 +97,18 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
       formRef.current?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus();
       return;
     }
-    void ask('save', () => onSave(fromDraft(event, draft, { start: range.start!, end: range.end! })));
+    if (repeatIssues.length) {
+      formRef.current?.querySelector<HTMLElement>(`[name="${repeatIssues[0].field === 'days' ? 'day' : repeatIssues[0].field}"]`)?.focus();
+      return;
+    }
+    const { repeat: previous, ...changed } = fromDraft(event, draft, { start: range.start!, end: range.end! });
+    const rule = fromRepeatDraft(repeat, ruleStart ?? changed.start, previous);
+    const next = rule ? { ...changed, repeat: rule } : changed;
+    if (series) {
+      setChanging(next);
+    } else {
+      void ask('save', () => onSave!(next));
+    }
   }
 
   const dateInput = (name: 'startDate' | 'endDate', label: string) => (
@@ -123,6 +158,12 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
               </div>
             </div>
 
+            {/* An event that was changed alone does not repeat itself. */}
+            {(series || !event.seriesId) && (
+              <RepeatFields draft={repeat} start={ruleStart} weekStart={weekStart} issues={shownRepeatIssues} errorsId={errorsId}
+                sentence={sentence} onChange={setRepeat} />
+            )}
+
             <div className="beez-scheduler__section">
               <h3 className="beez-scheduler__section-title">Appearance</h3>
               <div className="beez-scheduler__colours">
@@ -160,7 +201,7 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
           </div>
 
           <footer className="beez-scheduler__dialog-footer">
-            {!isNew && onDelete && (
+            {!isNew && (series ? onSeriesDelete : onDelete) && (
               <Button variant="danger" busy={!!busy} onClick={() => setConfirming(true)}>
                 <Icon name={busy === 'delete' ? 'spinner' : 'trash'} />
                 Delete
@@ -171,7 +212,7 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
                 <Icon name="close" />
                 Cancel
               </Button>
-              {onSave && (
+              {(series ? onSeriesSave : onSave) && (
                 <Button type="submit" variant="primary" busy={!!busy}>
                   <Icon name={busy === 'save' ? 'spinner' : 'check'} />
                   Save
@@ -181,7 +222,19 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
           </footer>
         </form>
       </Dialog>
-      {confirming && onDelete && (
+      {series && (changing || confirming) && (
+        <SeriesDialog series={series} event={event} changed={changing ?? undefined}
+          onClose={() => {
+            setChanging(null);
+            setConfirming(false);
+          }}
+          onConfirm={scope => {
+            setChanging(null);
+            setConfirming(false);
+            void (changing ? ask('save', () => onSeriesSave!(changing, scope)) : ask('delete', () => onSeriesDelete!(scope)));
+          }} />
+      )}
+      {!series && confirming && onDelete && (
         <DeleteDialog event={event} onClose={() => setConfirming(false)} onConfirm={() => {
           setConfirming(false);
           void ask('delete', () => onDelete(event));
@@ -192,13 +245,14 @@ export function EventDialog({ event, isNew, duration, onSave, onDelete, onClose 
 }
 
 /** An event that the app has locked: people can read it, and nothing else. */
-export function LockedDialog({ event, onClose }: { event: SchedulerEvent; onClose: () => void }) {
+export function LockedDialog({ event, series, onClose }: { event: SchedulerEvent; series?: SchedulerEvent; onClose: () => void }) {
   return (
     <Dialog title="Event" width="450px" onClose={onClose}>
       <div className="beez-scheduler__dialog-content">
         <div className="beez-scheduler__summary">
           <h3>{event.title}</h3>
           <div><Icon name="clock" /> {eventPlaceLabel(event)}</div>
+          {series?.repeat && <div><Icon name="repeat" /> {repeatSentence(series)}</div>}
           {event.description && <div><Icon name="edit" /> {event.description}</div>}
         </div>
         <p className="beez-scheduler__note">This event is locked. It can not be changed here.</p>

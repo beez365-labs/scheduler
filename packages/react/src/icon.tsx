@@ -10,6 +10,7 @@ const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
   edit: 'M14.5 5.5l4 4L9 19H5v-4zM12.5 7.5l4 4',
   plus: 'M12 5v14M5 12h14',
+  repeat: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.5M20 4.5v5h-5',
   spinner: 'M12 3.5a8.5 8.5 0 1 1-8.5 8.5',
   trash: 'M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5',
   warning: 'M12 4l9 16H3zM12 10v4.5M12 17.2v.3',

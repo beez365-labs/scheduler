@@ -100,6 +100,14 @@ How to start a demo (after `npm install`):
 - [ ] React demo: dragging over times on Saturday is refused, with the reason
 - [ ] On a phone or tablet, a finger only scrolls
 
+### Repeating events
+- [ ] An event with "Repeat" shows on all its days, with the sign, in every view
+- [ ] The sentence under "Repeat" changes with every choice, and names the right last day
+- [ ] "Save" without a day of the week, or with a wrong number, says what is wrong
+- [ ] After a change, and for a delete, the dialog asks: only this one, this one and all after it, or all of them. Each does what it says
+- [ ] Cancel in that question goes back to the dialog, and nothing is lost
+- [ ] After a change of the rule, "Only this one" is not there
+
 ### Screen reader (VoiceOver on Mac, at least once)
 - [ ] Days and slots are read with their date and time, and with any events in them
 - [ ] Changing the view or period is announced
