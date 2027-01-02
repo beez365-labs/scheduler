@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Core: `occurrencesBetween`, `lastOccurrence` and `expandRepeating`, the rules for repeating events. The views and the dialog don't use them yet ([decision 37](docs/decisions/DECISIONS.md#37-how-repeating-events-work))
+
 ## [0.5.0] - 2027-01-02
 
 **Drag and drop,** in both versions: move events, make them longer or shorter, and drag to add one. Moving works with the keyboard too. Still an alpha.
