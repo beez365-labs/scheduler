@@ -3,7 +3,7 @@
  * ones are in the days it shows. Everything goes by the calendar and the clock: an event at
  * 09:00 stays at 09:00 when the clocks change.
  */
-import { addDays, addMonths, dateKey, startOfDay, startOfWeek } from './dates.js';
+import { addDays, addMonths, dateKey, daysInMonth, startOfDay, startOfWeek } from './dates.js';
 import { EventRange } from './long-events.js';
 import { moveByDays, Period } from './moving.js';
 
@@ -16,6 +16,8 @@ export interface RepeatRule {
   every?: number;
   /** For weeks: the days of the week, 0 is Sunday. Without them, the day of the week it starts on. */
   days?: readonly number[];
+  /** For months: the day, when `start` is on the last day of a month that is too short for it. Without it, the day of `start`. */
+  dayOfMonth?: number;
   /** The last day it may start on. */
   until?: Date;
   /** How many times, with those in `except`. With `until` too, the one that comes first ends it. */
@@ -64,6 +66,8 @@ function readRule(event: RepeatingRange, rule: RepeatRule) {
   const until = rule.until ? startOfDay(new Date(rule.until)) : null;
   const except = new Set((rule.except ?? []).map(day => dateKey(new Date(day))));
   const perTurn = rule.unit === 'week' ? weekdays.length : 1;
+  const dayOfMonth = (day: Date) =>
+    (rule.dayOfMonth ? new Date(day.getFullYear(), day.getMonth(), Math.min(rule.dayOfMonth, daysInMonth(day))) : day);
 
   return {
     /** The turn (a day, week or month of the rule) that a day is in, or the last one before it. */
@@ -77,11 +81,22 @@ function readRule(event: RepeatingRange, rule: RepeatRule) {
     daysIn(turn: number): Date[] {
       const days = rule.unit === 'day' ? [addDays(first, turn * every)]
         : rule.unit === 'week' ? weekdays.map(column => addDays(week, turn * every * 7 + column))
-        : [addMonths(first, turn * every)];
+        : [dayOfMonth(addMonths(first, turn * every))];
       return days.filter((day, i) => {
         const index = turn * perTurn + i - before;
         return index >= 0 && index < count && (!until || day <= until) && !except.has(dateKey(day));
       });
+    },
+    /** How many of the series come before a day, with those that are left out. */
+    countBefore(date: Date): number {
+      const turn = this.turnOf(date);
+      if (turn < 0) {
+        return 0;
+      }
+      const inTurn = rule.unit === 'week' ? weekdays.filter(column => addDays(week, turn * every * 7 + column) < startOfDay(date)).length
+        : rule.unit === 'month' && dayOfMonth(addMonths(first, turn * every)) >= startOfDay(date) ? 0
+        : rule.unit === 'day' && addDays(first, turn * every) >= startOfDay(date) ? 0 : 1;
+      return Math.max(0, turn * perTurn + inTurn - before);
     },
     /** The last turn that can have a day, or `null` when it never ends. */
     lastTurn(): number | null {
@@ -91,6 +106,11 @@ function readRule(event: RepeatingRange, rule: RepeatRule) {
     },
     first,
   };
+}
+
+/** How many of a series come before a day, with those that are left out. */
+export function occurrencesBefore(event: RepeatingRange, day: Date): number {
+  return event.repeat ? readRule(event, event.repeat).countBefore(day) : 0;
 }
 
 /**

@@ -35,12 +35,12 @@ export const REPEAT_CHOICES: readonly { unit: RepeatDraft['unit']; label: string
   { unit: 'month', label: 'Monthly' },
 ];
 
-/** The fields for a rule, or for an event that doesn't repeat. */
-export function toRepeatDraft(rule?: RepeatRule | null): RepeatDraft {
+/** The fields for a rule, or for an event that doesn't repeat. With the start of a series, its day of the week counts as chosen. */
+export function toRepeatDraft(rule?: RepeatRule | null, start?: Date): RepeatDraft {
   return {
     unit: rule?.unit ?? 'never',
     every: String(rule?.every ?? 1),
-    days: rule?.days?.length ? [...rule.days] : null,
+    days: rule?.days?.length ? [...rule.days] : rule?.unit === 'week' && start ? [start.getDay()] : null,
     ends: rule?.until ? 'until' : rule?.count ? 'count' : 'never',
     until: rule?.until ? dateKey(new Date(rule.until)) : '',
     count: String(rule?.count ?? 10),
@@ -108,7 +108,11 @@ function toRule(draft: RepeatDraft, start: Date): RepeatRule {
 
 /** The rule that the fields describe, or `undefined` when the event doesn't repeat. Days that were left out stay left out. */
 export function fromRepeatDraft(draft: RepeatDraft, start: Date, previous?: RepeatRule): RepeatRule | undefined {
-  return draft.unit === 'never' ? undefined : { ...toRule(draft, start), ...(previous?.except?.length ? { except: previous.except } : {}) };
+  return draft.unit === 'never' ? undefined : {
+    ...toRule(draft, start),
+    ...(draft.unit === 'month' && previous?.dayOfMonth ? { dayOfMonth: previous.dayOfMonth } : {}),
+    ...(previous?.except?.length ? { except: previous.except } : {}),
+  };
 }
 
 /** "day", or "days" for more than one: the word after "Every 2". */
@@ -134,7 +138,8 @@ export function repeatSentence(event: RepeatingRange, locale = 'en-US'): string 
     const days = repeatDayChoices(1, locale).filter(({ day }) => (repeat.days?.length ? repeat.days : [start.getDay()]).includes(day));
     text += ` on ${new Intl.ListFormat(locale, { type: 'conjunction' }).format(days.map(day => day.long))}`;
   } else if (repeat.unit === 'month') {
-    text += ` on day ${start.getDate()}${start.getDate() > 28 ? ', or on the last day of a shorter month' : ''}`;
+    const day = repeat.dayOfMonth ?? start.getDate();
+    text += ` on day ${day}${day > 28 ? ', or on the last day of a shorter month' : ''}`;
   }
   if (!event.allDay) {
     text += `, ${formatTime24(start, locale)} to ${formatTime24(new Date(event.end), locale)}`;
