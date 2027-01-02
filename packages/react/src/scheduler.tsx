@@ -1,10 +1,11 @@
 'use client';
 
 import {
-  addRefusedMessage, changedId, changeRefusal, changeSeries, deleteFromSeries, daySelection, daysShown, eventChangeMessage, eventKeyAction, expandRepeating, rangeShown, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
-  moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement, moveStopAnnouncement, periodStepLabel, periodTitle,
-  schedulerReducer, showingAnnouncement, slotSelection,
-  type ChangeAnswer, type DateSelection, type Period, type SchedulerAction, type SchedulerView,
+  addRefusedMessage, changedId, changeRefusal, changeSeries, daySelection, daysShown, deleteFromSeries, eventChangeMessage, eventKeyAction,
+  expandRepeating, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage, moveKeyResult, moveMessage, movePlaceAnnouncement,
+  moveStartAnnouncement, moveStopAnnouncement, periodStepLabel, periodTitle, rangeShown, schedulerReducer, showingAnnouncement, slotSelection,
+  undoFailedMessage, undoSeriesChange,
+  type ChangeAnswer, type DateSelection, type Period, type SchedulerAction, type SchedulerView, type SeriesScope,
 } from '@beez365/scheduler-core';
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { Button } from './button.js';
@@ -15,6 +16,7 @@ import { ListView } from './list-view.js';
 import { Message, type MessageMode, type SchedulerMessage } from './message.js';
 import { MonthView } from './month-view.js';
 import type { MoveState, MovingEvent } from './moving.js';
+import { SeriesDialog } from './series-dialog.js';
 import { Theme } from './theme.js';
 import { TimelineView } from './timeline-view.js';
 import type { BusinessHours, Chosen, EventMove, SchedulerEvent, SchedulerOptions, SeriesChange } from './types.js';
@@ -126,6 +128,8 @@ export function Scheduler({
   const [editing, setEditing] = useState<{ event: SchedulerEvent; isNew: boolean } | null>(null);
   /** The event that moves: as it was, and in the place it would get. */
   const [move, setMove] = useState<(MovingEvent & { previous: SchedulerEvent }) | null>(null);
+  /** An event of a series in its new place, while the user chooses what to change, and while the app saves it. */
+  const [asking, setAsking] = useState<(MovingEvent & { previous: SchedulerEvent; isSaving?: boolean }) | null>(null);
   /** Events in their new place, while the app saves them. */
   const [waiting, setWaiting] = useState<readonly SchedulerEvent[]>([]);
   const [message, setMessage] = useState<SchedulerMessage | null>(null);
@@ -134,6 +138,8 @@ export function Scheduler({
   const chosen = useRef<Chosen | null>(null);
   /** The event whose dialog has just closed: focus stays with it, or with its day or time when it is gone. */
   const returnTo = useRef<string | null>(null);
+  /** An event of a series that is being saved: focus on it, in its old place, is not yet somewhere else. */
+  const savingId = useRef<string | null>(null);
 
   const canChangeSeries = !!onSeriesChange;
   const shownEvents = useMemo(() => {
@@ -142,9 +148,11 @@ export function Scheduler({
     return expandRepeating(!canChangeSeries && placed.some(event => event.repeat) ? placed.map(lockSeries) : placed, from, to);
   }, [events, waiting, date, view, weekStart, canChangeSeries]);
   // The app can take an event away while it moves.
-  const moving = move && (move.action === 'draw' || events.some(event => event.id === move.previous.id)) ? move : null;
+  const isThere = ({ previous }: { previous: SchedulerEvent }) => events.some(event => event.id === (previous.repeat ? previous.seriesId : previous.id));
+  const moving = move && (move.action === 'draw' || isThere(move)) ? move : null;
+  const asked = asking && isThere(asking) ? asking : null;
   const canMove = editable && !!onEventUpdate && options?.dragging !== false;
-  const moves: MoveState = { moving, waiting, canMove };
+  const moves: MoveState = { moving: moving ?? asked, waiting, canMove };
 
   /** Read by screen readers. A new element each time, so the same words are read again. */
   function announce(text: string): void {
@@ -177,7 +185,7 @@ export function Scheduler({
     }
   }
 
-  const isWaiting = (id: string) => waiting.some(other => other.id === id);
+  const isWaiting = (id: string) => asked?.event.id === id || waiting.some(other => other.id === id);
 
   function openEvent(event: SchedulerEvent): void {
     if (isWaiting(event.id)) {
@@ -288,9 +296,41 @@ export function Scheduler({
     setMove(null);
     if (refusal) {
       tell({ type: 'error', ...moveFailedMessage(event.title, refusal) });
+    } else if (event.repeat) {
+      // Shown by the mouse or not: here nothing scrolls any more.
+      setAsking({ event, previous, refusal: null, by: 'mouse' });
     } else {
       void place(event, previous, isMove(previous, event) ? 'moved' : 'resized');
     }
+  }
+
+  /** The user has chosen which events of a series move. The event waits in its new place until the app has answered. */
+  async function placeSeries({ event, previous }: NonNullable<typeof asking>, scope: SeriesScope): Promise<void> {
+    const series = events.find(other => other.id === event.seriesId);
+    if (!series) {
+      setAsking(null);
+      return;
+    }
+    const change = changeSeries(series, event, scope, newEvent(event.start, duration).id, events);
+    setAsking({ event, previous, refusal: null, by: 'mouse', isSaving: true });
+    savingId.current = event.id;
+    returnTo.current = changedId(change, event.start);
+    try {
+      await onSeriesChange!(change);
+    } catch (error) {
+      returnTo.current = null;
+      const reason = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+      tell({ type: 'error', ...moveFailedMessage(event.title, reason) });
+      return;
+    } finally {
+      savingId.current = null;
+      setAsking(null);
+    }
+    tell({
+      type: 'success',
+      ...moveMessage(isMove(previous, event) ? 'moved' : 'resized', event),
+      undo: () => undoSeries.current(change, events, previous),
+    });
   }
 
   /** Shows the event in its new place, and asks the app to save it. Puts it back when that fails. */
@@ -324,6 +364,26 @@ export function Scheduler({
     });
   }
 
+  const undoSeries = useRef<(change: SeriesChange, before: readonly SchedulerEvent[], previous: SchedulerEvent) => void>(() => {});
+  useEffect(() => {
+    undoSeries.current = async (change, before, previous) => {
+      const back = undoSeriesChange(change, before, events);
+      setMessage(null);
+      if (!back) {
+        tell({ type: 'error', ...undoFailedMessage(previous.title) });
+        return;
+      }
+      returnTo.current = previous.id;
+      try {
+        await onSeriesChange?.(back);
+      } catch (error) {
+        tell({ type: 'error', ...moveFailedMessage(previous.title, error instanceof Error ? error.message : '') });
+        return;
+      }
+      tell({ type: 'success', ...moveMessage('undone', previous) });
+    };
+  });
+
   /** Always with the newest events and callbacks: the message can be there for a while. */
   const undo = useRef<(id: string, period: Period) => void>(() => {});
   useEffect(() => {
@@ -343,7 +403,7 @@ export function Scheduler({
   const mouse = useMouseMove({
     days: daysShown(date, view, weekStart),
     step: options?.dragStep,
-    findMovable: id => (canMove && !moving && !isWaiting(id) ? events.find(event => event.id === id && event.editable !== false) : undefined),
+    findMovable: id => (canMove && !moving && !isWaiting(id) ? shownEvents.find(event => event.id === id && event.editable !== false) : undefined),
     newEvent: ({ start, end }, allDay) => (
       canAdd && options?.dragging !== false ? { ...newEvent(start, duration), end, ...(allDay ? { allDay } : {}) } : undefined
     ),
@@ -385,8 +445,7 @@ export function Scheduler({
     }
     const id = (key.target as HTMLElement).dataset['eventId'];
     const event = canMove && view !== 'list' && eventKeyAction(key) === 'move' && shownEvents.find(other => other.id === id);
-    // One of a series is changed in the dialog.
-    if (event && !(event.repeat && canChangeSeries)) {
+    if (event) {
       key.preventDefault();
       key.stopPropagation();
       startMove(event);
@@ -434,7 +493,8 @@ export function Scheduler({
       onKeyDownCapture={onKeyDownCapture} onPointerDown={mouse.onPointerDown} onClickCapture={mouse.onClickCapture} onBlur={onBlur}
       onFocus={focus => {
         // The user went on to something else.
-        if (!editing && (focus.target as HTMLElement).dataset['eventId'] !== returnTo.current) {
+        if (!editing && (focus.target as HTMLElement).dataset['eventId'] !== returnTo.current
+          && (focus.target as HTMLElement).dataset['eventId'] !== (savingId.current ?? '')) {
           returnTo.current = null;
         }
       }}>
@@ -483,6 +543,14 @@ export function Scheduler({
         )}
         {view === 'list' && <ListView date={date} events={shownEvents} weekStart={weekStart} onEventOpen={openEvent} />}
       </div>
+      {asked && !asked.isSaving && (
+        <SeriesDialog series={events.find(event => event.id === asked.event.seriesId)!} event={asked.previous} changed={asked.event}
+          onConfirm={scope => void placeSeries(asked, scope)}
+          onClose={() => {
+            setAsking(null);
+            announce(moveStopAnnouncement(asked.event.title));
+          }} />
+      )}
       {editing && !editing.isNew && editing.event.editable === false && (
         <LockedDialog event={editing.event} series={editingSeries} onClose={() => closeDialog(editing.event.id)} />
       )}

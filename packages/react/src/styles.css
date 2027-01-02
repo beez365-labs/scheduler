@@ -1149,7 +1149,7 @@ textarea.beez-scheduler__input {
   font-size: 0.875rem;
 }
 
-.beez-scheduler__summary--series h3 .beez-scheduler__icon {
+.beez-scheduler__summary.beez-scheduler__summary--series h3 .beez-scheduler__icon {
   color: inherit;
 }
 

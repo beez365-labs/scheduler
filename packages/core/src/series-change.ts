@@ -175,6 +175,24 @@ function isFinite({ repeat }: RepeatingRange): boolean {
   return !!repeat?.count || !!repeat?.until;
 }
 
+/**
+ * The change that takes a change back. `before` is the app's list before it, and `now` its list now. `null` when
+ * that is not possible: an event that was added has another `id` by now, or is gone.
+ */
+export function undoSeriesChange<T extends { id: string }>(change: SeriesChange<T>, before: readonly T[], now: readonly T[]): SeriesChange<T> | null {
+  const has = (events: readonly { id: string }[], id: string) => events.some(event => event.id === id);
+  if (![...change.create, ...change.update].every(event => has(now, event.id))) {
+    return null;
+  }
+  return {
+    ...change,
+    action: 'update',
+    update: before.filter(event => has(change.update, event.id)),
+    create: before.filter(event => change.delete.includes(event.id)),
+    delete: change.create.map(event => event.id),
+  };
+}
+
 /** The `id` in the views of the event that was changed, for the focus. Of a deleted one there is none. */
 export function changedId(change: SeriesChange<SeriesItem>, start: Date): string {
   const event = change.create[0] ?? change.update[0];

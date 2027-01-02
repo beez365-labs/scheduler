@@ -512,7 +512,7 @@ export class CalendarViewComponent implements OnInit, OnChanges, AfterViewChecke
 
   /** For screen readers: the key that moves this event. */
   moveShortcut(event: SchedulerEvent): string | null {
-    return this.canMove && event.editable !== false && !event.repeat ? 'M' : null;
+    return this.canMove && event.editable !== false ? 'M' : null;
   }
 
   formatTime(date: Date): string {

@@ -79,9 +79,12 @@ export class EventService {
     }
   }
 
-  /** Changes, adds and deletes the events of a series in one step, with one message. */
-  applySeriesChange(change: SeriesChange, title: string): void {
+  /** Changes, adds and deletes the events of a series in one step. With a title, there is one message. */
+  applySeriesChange(change: SeriesChange, title?: string): void {
     this.eventsSubject.next(applySeriesChange(this.eventsSubject.value, change));
+    if (!title) {
+      return;
+    }
     this.notificationService?.showSuccessForOperation(
       change.action === 'delete' ? SuccessType.EVENT_DELETED : SuccessType.EVENT_UPDATED,
       { action: 'applySeriesChange', component: 'EventService', eventId: title, data: { eventId: change.seriesId } }

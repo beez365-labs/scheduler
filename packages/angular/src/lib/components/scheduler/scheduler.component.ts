@@ -20,14 +20,16 @@ import { NotificationType, SchedulerNotification } from '../../models/notificati
 import { CalendarViewComponent } from '../calendar-view/calendar-view.component';
 import { TimelineViewComponent } from '../timeline-view/timeline-view.component';
 import { EventDialogComponent } from '../event-dialog/event-dialog.component';
+import { SeriesDialogComponent } from '../event-dialog/series-dialog.component';
 import { ErrorDisplayComponent } from '../error-display/error-display.component';
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
 import {
-  ChangeAnswer, Period, SeriesScope, addRefusedMessage, changeSeries, changedId, deleteFromSeries, expandRepeating, isRepeating, rangeShown, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isLongEvent, isMove, isSamePeriod, itemsInPeriod,
-  listEventLabel, lockedAnnouncement, moveFailedMessage, moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement,
-  moveStopAnnouncement, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection,
-  slotSelectionAnnouncement, stepPeriod
+  ChangeAnswer, Period, SeriesScope, addRefusedMessage, changeRefusal, changeSeries, changedId, daySelection, daysShown, deleteFromSeries,
+  eventKeyAction, eventListLabel, expandRepeating, isLongEvent, isMove, isRepeating, isSamePeriod, itemsInPeriod, listEventLabel,
+  lockedAnnouncement, moveFailedMessage, moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement, moveStopAnnouncement,
+  nextListFocus, periodRange, periodStepLabel, periodTitle, rangeShown, roundToNearestMinutes, slotSelection, slotSelectionAnnouncement,
+  stepPeriod, undoFailedMessage, undoSeriesChange
 } from '@beez365/scheduler-core';
 
 @Component({
@@ -38,6 +40,7 @@ import {
     BeezButtonComponent,
     BeezIconComponent,
     BeezTooltipDirective,
+    SeriesDialogComponent,
     SchedulerToastsComponent,
     CalendarViewComponent,
     TimelineViewComponent,
@@ -210,7 +213,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     this.mouse = new MouseMove(this.host.nativeElement, {
       days: () => daysShown(this.currentDate, this.currentView, this.weekStart),
       step: () => this.schedulerConfig.dragStep,
-      findMovable: id => (this.canMove && !this.moving ? this.schedulerEvents.find(event => event.id === id && event.editable !== false) : undefined),
+      findMovable: id => (this.canMove && !this.moving ? this.shownEvents.find(event => event.id === id && event.editable !== false) : undefined),
       newEvent: ({ start, end }, allDay) => (this.canMove ? { id: '', title: '', start, end, ...(allDay ? { allDay } : {}) } : undefined),
       onDrag: (event, period, action) => {
         this.moving = { ...(action === 'draw' ? this.drawn(event, period) : this.placed(event, period)), by: 'mouse', action };
@@ -361,8 +364,11 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       .pipe(takeUntil(this.destroy$))
       .subscribe((events: SchedulerEvent[]) => {
         this.schedulerEvents = events;
-        if (this.moving && this.moving.action !== 'draw' && !events.some(event => event.id === this.moving?.event.id)) {
+        if (this.moving && this.moving.action !== 'draw' && !this.isThere(this.moving, events)) {
           this.moving = null; // The app took the event away while it moved.
+        }
+        if (this.asking && !this.isThere(this.asking, events)) {
+          this.asking = null;
         }
         this.cdr.markForCheck();
       });
@@ -582,8 +588,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       return;
     }
     const event = this.shownEvents.find(other => other.id === id);
-    // One of a series is changed in the dialog.
-    if (event && !(event.repeat && event.editable !== false)) {
+    if (event) {
       key.preventDefault();
       key.stopPropagation();
       this.startMove(event);
@@ -676,9 +681,62 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     if (refusal) {
       const { summary, detail } = moveFailedMessage(event.title, refusal);
       this.notificationService.showWarning(summary, detail);
+    } else if (event.repeat) {
+      this.asking = { event, previous, refusal: null, by: 'mouse' };
     } else {
       this.place(event, previous, isMove(previous, event) ? 'moved' : 'resized');
     }
+  }
+
+  /** An event of a series in its new place, while the user chooses what to change. */
+  asking: (MovingEvent & { previous: SchedulerEvent }) | null = null;
+
+  get askingSeries(): SchedulerEvent | null {
+    return this.schedulerEvents.find(event => event.id === this.asking?.event.seriesId) ?? null;
+  }
+
+  private isThere({ event }: MovingEvent, events: readonly SchedulerEvent[]): boolean {
+    return events.some(other => other.id === (event.repeat ? event.seriesId : event.id));
+  }
+
+  stopAsking(): void {
+    if (this.asking) {
+      this.announcementService.announcePlace(moveStopAnnouncement(this.asking.event.title));
+      this.asking = null;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** The user has chosen which events of a series move. */
+  placeSeries(scope: SeriesScope): void {
+    const [asking, series] = [this.asking, this.askingSeries];
+    this.asking = null;
+    if (!asking || !series) {
+      return;
+    }
+    const { event, previous } = asking;
+    const before = this.schedulerEvents;
+    const change = changeSeries(series, event, scope, this.eventService.generateEventId(), before);
+    const { summary, detail } = moveMessage(isMove(previous, event) ? 'moved' : 'resized', event);
+    this.eventService.applySeriesChange(change);
+    this.notificationService.showSuccessWithAction(summary, detail, { label: 'Undo', action: () => this.undoSeries(change, before, previous) });
+    this.keepFocus(changedId(change, event.start));
+    this.seriesChange.emit(change);
+  }
+
+  private undoSeries(change: SeriesChange, before: readonly SchedulerEvent[], previous: SchedulerEvent): void {
+    const back = undoSeriesChange(change, before, this.schedulerEvents);
+    this.dismissNotice();
+    if (!back) {
+      const { summary, detail } = undoFailedMessage(previous.title);
+      this.notificationService.showWarning(summary, detail);
+      return;
+    }
+    const { summary, detail } = moveMessage('undone', previous);
+    this.eventService.applySeriesChange(back);
+    this.notificationService.showSuccess(summary, detail);
+    this.keepFocus(previous.id);
+    this.seriesChange.emit(back);
   }
 
   /** Puts an event in its new place, tells the app, and offers to undo it. */
