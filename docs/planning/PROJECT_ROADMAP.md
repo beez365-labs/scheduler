@@ -112,7 +112,7 @@ Gate: we commit to not breaking the public API without a major version.
   - [x] "Repeat" in the dialog
   - [x] Change and delete: only this one, or all
   - [x] This one and all after it
-  - [ ] Moving with the mouse and the keyboard
+  - [x] Moving with the mouse and the keyboard
   - [ ] Demos, guide and testing checklist
 - [ ] **0.7:** date and time formats and other languages, start and end hours, hide weekends
 - [ ] **0.8:** a column for each person or room in the day view, by the hour

@@ -246,4 +246,61 @@ describe('Changing a series', () => {
     await expect.poll(() => top().querySelector('[role="alert"]')!.textContent).toBe('This is a day off.');
     expect(onSeriesChange).not.toHaveBeenCalled();
   });
+
+  /** Moves the one of 10 February to the 11th, with the keyboard, and saves. */
+  async function moveOne(): Promise<void> {
+    await act(async () => event('training@2027-02-10').focus());
+    await userEvent.keyboard('m{ArrowRight}{Enter}');
+  }
+  const ids = () => titles().map(text => text.slice(0, 2));
+  const messageText = () => document.querySelector('.beez-scheduler__message')?.textContent ?? '';
+
+  for (const [scope, label, result] of [
+    ['one', 'Only this one', ['01', '03', '08', '11', '15', '17']],
+    ['following', 'This one and all after it', ['01', '03', '08', '11', '16', '18']],
+    ['all', 'All of them', ['02', '04', '09', '11', '16', '18']],
+  ] as const) {
+    test(`moves ${scope} with the keyboard, and back with Undo`, async () => {
+      const onSeriesChange = vi.fn();
+      await render(<App onSeriesChange={onSeriesChange} />);
+      await moveOne();
+      expect(onSeriesChange).not.toHaveBeenCalled();
+      // It is shown in its new place while the user chooses.
+      expect(document.querySelector<HTMLElement>('.beez-scheduler__day--target')!.dataset['date']).toBe('2027-02-11');
+      await userEvent.click(page.getByLabelText(label));
+      await press('Save');
+      await expect.poll(ids).toEqual(result);
+      expect(onSeriesChange.mock.calls[0][0]).toMatchObject({ scope, seriesId: 'training' });
+      expect(document.querySelector('.beez-scheduler__day--target')).toBeNull();
+      expect(messageText()).toContain('Event Moved');
+      await expect.poll(() => document.activeElement?.closest<HTMLElement>('[data-date]')?.dataset['date']).toBe('2027-02-11');
+      await userEvent.click(page.getByRole('button', { name: 'Undo' }));
+      await expect.poll(ids).toEqual(['01', '03', '08', '10', '15', '17']);
+      expect(messageText()).toContain('Change Undone');
+    });
+  }
+
+  test('stays where it was after Cancel, and when saving fails', async () => {
+    const onSeriesChange = vi.fn().mockRejectedValue(new Error('The server is away.'));
+    await render(<App onSeriesChange={onSeriesChange} />);
+    await moveOne();
+    await press('Cancel');
+    expect(dialogs()).toBe(0);
+    expect(document.querySelector('.beez-scheduler__day--target')).toBeNull();
+    expect(onSeriesChange).not.toHaveBeenCalled();
+    expect((document.activeElement as HTMLElement).dataset['eventId']).toBe('training@2027-02-10');
+    await moveOne();
+    await press('Save');
+    await expect.poll(messageText).toContain('The server is away.');
+    expect(ids()).toEqual(['01', '03', '08', '10', '15', '17']);
+    expect(document.querySelector('.beez-scheduler__day--target')).toBeNull();
+  });
+
+  test('moves with a real mouse, and gets longer in the week', async () => {
+    await render(<App />);
+    await userEvent.dragAndDrop(event('training@2027-02-10'), document.querySelector('[data-date="2027-02-12"]')!);
+    expect(choices()).toHaveLength(3);
+    await press('Save');
+    await expect.poll(ids).toEqual(['01', '03', '08', '12', '15', '17']);
+  });
 });

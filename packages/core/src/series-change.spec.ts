@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dateKey } from './dates.js';
 import { expandRepeating, occurrencesBefore, RepeatRule } from './repeating.js';
 import { repeatSentence } from './repeat-draft.js';
-import { applySeriesChange, changeSeries, deleteFromSeries, isSameRule, SeriesItem, seriesScopes } from './series-change.js';
+import { applySeriesChange, changeSeries, deleteFromSeries, isSameRule, SeriesItem, seriesScopes, undoSeriesChange } from './series-change.js';
 
 type Item = SeriesItem & { title: string };
 const at = (month: number, day: number, h = 0, m = 0) => new Date(2027, month - 1, day, h, m);
@@ -97,6 +97,27 @@ describe('this one and all after it', () => {
 
   it('is deleted, and the ones before it stay', () => {
     expect(show(applySeriesChange([training], deleteFromSeries(training, at(1, 13, 9), 'following')))).toEqual(days('01-04', '01-06', '01-11'));
+  });
+});
+
+describe('taking a change back', () => {
+  const alone: Item = { id: 'alone', title: 'Alone', start: at(1, 19, 9), end: at(1, 19, 10), seriesId: 'training', occurrence: at(1, 18, 9) };
+  const before = [training, alone];
+
+  it('gives the list from before, whatever was chosen', () => {
+    for (const scope of ['one', 'following', 'all'] as const) {
+      for (const day of [at(1, 4), at(1, 13)]) {
+        const moved = changeSeries(training, one(day, { start: at(1, 14, 14), end: at(1, 14, 15) }), scope, 'new', before);
+        const now = applySeriesChange(before, moved);
+        expect(now).not.toEqual(before);
+        expect(applySeriesChange(now, undoSeriesChange(moved, before, now)!)).toEqual(before);
+      }
+    }
+  });
+
+  it('is not possible when the added event is not there', () => {
+    const moved = changeSeries(training, one(at(1, 13), { start: at(1, 14, 9) }), 'one', 'new', before);
+    expect(undoSeriesChange(moved, before, before)).toBeNull();
   });
 });
 

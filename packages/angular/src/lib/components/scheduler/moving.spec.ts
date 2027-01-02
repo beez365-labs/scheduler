@@ -365,7 +365,7 @@ describe('SchedulerComponent moving events', () => {
       mouse.down();
       mouse.move(0, 60);
       await mouse.up(0, 60);
-      (Array.from(document.querySelectorAll('app-event-dialog button, dialog button, .cdk-overlay-container button')) as HTMLElement[])
+      (Array.from(document.querySelectorAll('dialog[open] button')) as HTMLElement[])
         .find(button => button.textContent?.trim() === 'Cancel')!.click();
       await settle();
       expect(fixture.componentInstance.showEventDialog).toBeFalse();

@@ -240,6 +240,11 @@ export function moveFailedMessage(title: string, reason?: string): { summary: st
   return { summary: 'Event Not Changed', detail: `"${title}" stays where it was. ${reason || 'Please try again.'}` };
 }
 
+/** The message when a change of a series can't be taken back. */
+export function undoFailedMessage(title: string): { summary: string; detail: string } {
+  return { summary: 'Change Not Undone', detail: `"${title}" was changed again in the meantime. Please change it by hand.` };
+}
+
 /** The message when the app refuses a new event where it was drawn. */
 export function addRefusedMessage(reason: string): { summary: string; detail: string } {
   return { summary: 'Event Not Added', detail: reason };

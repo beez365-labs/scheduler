@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Repeating events are shown,** in every view of both versions: give one event a rule, `repeat`. A sign marks them, and screen readers hear "repeats"
 - **"Repeat" in the dialog,** for a new event and for one that doesn't repeat yet: every few days, weeks or months, on chosen days of the week, with an end or without. A sentence says the rule, with the last day
 - **Change or delete a series:** the dialog asks "Only this one", "This one and all after it" or "All of them". Your app gets everything to save together in `seriesChange` (`onSeriesChange`), and `applySeriesChange` puts it in your list. Without it, these events open to read
+- **Move a series** with the mouse or the keyboard, and change its length: the same question comes after it, with "Undo" in the message
 - Core: `changeSeries` and `deleteFromSeries`, for only one event of a series, one and all after it, or all. They say everything that an app saves together
 - Angular: `recurring` and `recurrencePattern` are marked as old. They never did anything
 

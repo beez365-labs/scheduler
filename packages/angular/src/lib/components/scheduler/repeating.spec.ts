@@ -242,5 +242,52 @@ describe('SchedulerComponent repeating events', () => {
       await press('Save');
       expect(titles()).toEqual(['01 Training', '03 Training', '08 Training', '10 Training', '11 Training', '12 Training', '13 Training', '14 Training', '15 Training']);
     });
+
+    /** Moves the one of 10 February to the 11th, with the keyboard, and saves. */
+    async function moveOne(): Promise<void> {
+      await open();
+      fixture.componentInstance.closeEventDialog();
+      await settle();
+      await settle();
+      event('training@2027-02-10').focus();
+      for (const key of ['m', 'ArrowRight', 'Enter']) {
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        await settle();
+      }
+    }
+    const ids = () => titles().map(text => text.slice(0, 2));
+
+    for (const [scope, result] of [
+      ['one', ['01', '03', '08', '11', '15', '17']],
+      ['following', ['01', '03', '08', '11', '16', '18']],
+      ['all', ['02', '04', '09', '11', '16', '18']],
+    ] as [string, string[]][]) {
+      it(`moves ${scope} with the keyboard, and back with Undo`, async () => {
+        await moveOne();
+        expect(changed).not.toHaveBeenCalled();
+        // It is shown in its new place while the user chooses.
+        expect(fixture.nativeElement.querySelector('.move-target').dataset['date']).toBe('2027-02-11');
+        await choose(scope);
+        await press('Save');
+        expect(changed).toHaveBeenCalledOnceWith(jasmine.objectContaining({ scope, seriesId: 'training' }));
+        expect(ids()).toEqual(result);
+        expect(fixture.nativeElement.querySelector('.move-target')).toBeNull();
+        await settle();
+        expect(document.activeElement!.closest<HTMLElement>('[data-date]')?.dataset['date']).toBe('2027-02-11');
+        (Array.from(document.querySelectorAll('button')).find(button => button.textContent?.trim() === 'Undo')!).click();
+        await settle();
+        expect(ids()).toEqual(['01', '03', '08', '10', '15', '17']);
+        expect(changed).toHaveBeenCalledTimes(2);
+      });
+    }
+
+    it('stays where it was after Cancel', async () => {
+      await moveOne();
+      await press('Cancel');
+      expect(ids()).toEqual(['01', '03', '08', '10', '15', '17']);
+      expect(fixture.nativeElement.querySelector('.move-target')).toBeNull();
+      expect(changed).not.toHaveBeenCalled();
+      expect((document.activeElement as HTMLElement).dataset['eventId']).toBe('training@2027-02-10');
+    });
   });
 });

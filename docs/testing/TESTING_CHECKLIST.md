@@ -105,6 +105,7 @@ How to start a demo (after `npm install`):
 - [ ] The sentence under "Repeat" changes with every choice, and names the right last day
 - [ ] "Save" without a day of the week, or with a wrong number, says what is wrong
 - [ ] After a change, and for a delete, the dialog asks: only this one, this one and all after it, or all of them. Each does what it says
+- [ ] Moving one with the mouse, and with M and the arrow keys, asks the same. Cancel puts it back, and "Undo" takes the move back
 - [ ] Cancel in that question goes back to the dialog, and nothing is lost
 - [ ] After a change of the rule, "Only this one" is not there
 

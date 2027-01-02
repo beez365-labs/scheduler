@@ -95,7 +95,7 @@
         <app-calendar-view
           [currentDate]="currentDate"
           [events]="shownEvents"
-          [moving]="moving"
+          [moving]="moving ?? asking"
           [canMove]="canMove"
           [firstDayOfWeek]="schedulerConfig.firstDayOfWeek || 0"
           (daySelect)="onDaySelect($event)"
@@ -111,7 +111,7 @@
       <app-timeline-view
         [currentDate]="currentDate"
         [events]="shownEvents"
-        [moving]="moving"
+        [moving]="moving ?? asking"
         [canMove]="canMove"
         viewType="week"
         [slotDuration]="30"
@@ -129,7 +129,7 @@
       <app-timeline-view
         [currentDate]="currentDate"
         [events]="shownEvents"
-        [moving]="moving"
+        [moving]="moving ?? asking"
         [canMove]="canMove"
         viewType="day"
         [slotDuration]="30"
@@ -186,6 +186,15 @@
   </div>
 
   <!-- Event Dialog -->
+  <!-- After a move of an event of a series -->
+  <app-series-dialog
+    [visible]="!!asking"
+    [series]="askingSeries"
+    [event]="asking?.previous ?? null"
+    [changed]="asking?.event ?? null"
+    (confirm)="placeSeries($event)"
+    (cancel)="stopAsking()" />
+
   <app-event-dialog
     [visible]="showEventDialog"
     [isEditMode]="isEditMode"

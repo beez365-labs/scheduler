@@ -96,9 +96,8 @@ Give the scheduler **one** event with a rule. `start` and `end` are those of the
 - `eventClick` (`onEventClick`) gives the one that was opened, with its own `id`. `seriesId` is the `id` of your event, and `occurrence` its start by the rule.
 - People choose the rule under "Repeat" in the dialog. Your app gets one event with `repeat` in `eventCreate` or `eventUpdate`, and saves it like every other event.
 - `allowChange` is asked about the first event of a series, not about each one.
-- For now people change the day and time of these events in the dialog, not by moving them.
 
-**When people change or delete one,** the dialog asks: only this one, this one and all after it, or all of them. Your app then gets one `seriesChange` (`onSeriesChange` in React) with everything to save together:
+**When people change, move or delete one,** the scheduler asks: only this one, this one and all after it, or all of them. Your app then gets one `seriesChange` (`onSeriesChange` in React) with everything to save together:
 
 | In the change | |
 | --- | --- |
@@ -112,6 +111,7 @@ onSeriesChange(change: SeriesChange) {
 }
 ```
 
+- `eventUpdate`, `eventDrop` and `eventResize` don't come for these events. "Undo" after a move sends a second `seriesChange`, which takes the first one back. It needs the `id` of the added event, so save that `id`, or people see that it can't be undone.
 - Without `seriesChange`, events that repeat open to read.
 - "Only this one" leaves the day out of the series, and adds an event of its own with `seriesId` and `occurrence`. Keep both fields: "All of them" deletes these events too. If your app gives only the events of some weeks, delete the others by their `seriesId`.
 - Events that were changed alone stay as they are when people change all the others.
@@ -147,4 +147,4 @@ All variables are in [`theme.ts`](../../packages/core/src/theme.ts). One event g
 
 ## What it doesn't do yet
 
-Moving repeating events with the mouse or the keyboard, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).
+Rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).
