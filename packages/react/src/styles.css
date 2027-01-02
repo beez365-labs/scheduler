@@ -222,7 +222,9 @@
 }
 
 /* Events that the mouse can move */
-.beez-scheduler__timeline-event[aria-keyshortcuts] {
+.beez-scheduler__timeline-event[aria-keyshortcuts],
+.beez-scheduler__long-event[aria-keyshortcuts],
+.beez-scheduler__month-event[aria-keyshortcuts] {
   cursor: grab;
   user-select: none;
 }
@@ -233,7 +235,7 @@
   user-select: none;
 }
 
-/* The lower edge of an event: the mouse pulls it to change the end */
+/* The edge of an event, the lower one between the hours: the mouse pulls it to change the end */
 .beez-scheduler__resize-handle {
   position: absolute;
   right: 0;
@@ -255,9 +257,33 @@
   opacity: 0;
 }
 
+.beez-scheduler__long-event:hover .beez-scheduler__resize-handle::after,
+.beez-scheduler__long-event:focus .beez-scheduler__resize-handle::after,
 .beez-scheduler__timeline-event:hover .beez-scheduler__resize-handle::after,
 .beez-scheduler__timeline-event:focus .beez-scheduler__resize-handle::after {
   opacity: 0.9;
+}
+
+.beez-scheduler__long-event .beez-scheduler__resize-handle {
+  top: 0;
+  left: auto;
+  width: 8px;
+  height: auto;
+  cursor: ew-resize;
+}
+
+.beez-scheduler__long-event .beez-scheduler__resize-handle::after {
+  top: 6px;
+  bottom: 6px;
+  left: 3px;
+  width: 3px;
+  height: auto;
+}
+
+.beez-scheduler--resizing-days,
+.beez-scheduler--resizing-days * {
+  cursor: ew-resize !important;
+  user-select: none;
 }
 
 .beez-scheduler--resizing,
@@ -458,12 +484,12 @@
 }
 
 /* Where the event that moves would go */
-.beez-scheduler__day--target {
+.beez-scheduler__day.beez-scheduler__day--target {
   background-color: var(--beez-scheduler-primary-soft);
   box-shadow: inset 0 0 0 2px var(--beez-scheduler-primary);
 }
 
-.beez-scheduler__day--refused {
+.beez-scheduler__day.beez-scheduler__day--refused {
   background-color: var(--beez-scheduler-error-soft);
   box-shadow: inset 0 0 0 2px var(--beez-scheduler-error);
 }
@@ -617,6 +643,7 @@
 }
 
 .beez-scheduler__long-event {
+  position: relative;
   min-width: 0;
   margin: 0 2px;
   padding: 4px 8px;

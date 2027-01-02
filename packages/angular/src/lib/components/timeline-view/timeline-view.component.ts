@@ -58,6 +58,9 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
                   {{ bar.item.title }}
                   @if (times.end) { <span class="long-event-time">{{ times.end }}</span> }
                 }
+                @if (moveShortcut(bar.item) && !bar.continuesAfter) {
+                  <div class="resize-handle" aria-hidden="true"></div>
+                }
               </div>
             }
             @if (moving && longGhost; as ghost) {
@@ -228,6 +231,7 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
     }
 
     .long-event {
+      position: relative;
       box-sizing: border-box;
       min-width: 0;
       margin: 0 2px;
@@ -392,17 +396,19 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
     }
 
     /* Events that the mouse can move */
-    .event-block[aria-keyshortcuts] {
+    .event-block[aria-keyshortcuts],
+    .long-event[aria-keyshortcuts] {
       cursor: grab;
       user-select: none;
     }
 
     :host-context(.is-dragging) .day-slot,
-    :host-context(.is-dragging) .event-block {
+    :host-context(.is-dragging) .event-block,
+    :host-context(.is-dragging) .long-event {
       cursor: grabbing;
     }
 
-    /* The lower edge of an event: the mouse pulls it to change the end */
+    /* The edge of an event, the lower one between the hours: the mouse pulls it to change the end */
     .resize-handle {
       position: absolute;
       right: 0;
@@ -424,9 +430,32 @@ import { installSchedulerTheme } from '../../theme/scheduler-theme';
       opacity: 0;
     }
 
+    .long-event:hover .resize-handle::after,
+    .long-event:focus .resize-handle::after,
     .event-block:hover .resize-handle::after,
     .event-block:focus .resize-handle::after {
       opacity: 0.9;
+    }
+
+    .long-event .resize-handle {
+      top: 0;
+      left: auto;
+      width: 8px;
+      height: auto;
+      cursor: ew-resize;
+    }
+
+    .long-event .resize-handle::after {
+      top: 6px;
+      bottom: 6px;
+      left: 3px;
+      width: 3px;
+      height: auto;
+    }
+
+    :host-context(.is-resizing-days) .long-event,
+    :host-context(.is-resizing-days) .long-events-bars {
+      cursor: ew-resize;
     }
 
     :host-context(.is-resizing) .day-slot,

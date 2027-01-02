@@ -1,9 +1,12 @@
-import { dragEndTo, dragTo, edgeScroll, isDrag, isSamePeriod, timeAtPoint, type GridTime, type HoursGrid, type Period, type Point } from '@beez365/scheduler-core';
+import {
+  dayAtPoint, dragEndTo, dragEndToDay, dragTo, dragToDay, edgeScroll, isDrag, isSamePeriod, timeAtPoint,
+  type DayBox, type HoursGrid, type Period, type Point,
+} from '@beez365/scheduler-core';
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import type { SchedulerEvent } from './types.js';
 
 export interface MouseMoveOptions {
-  /** The days with hours that are shown, or none. */
+  /** The days that are shown. */
   days: readonly Date[];
   step: number | undefined;
   /** The event with this id, when it may be moved now. */
@@ -20,25 +23,40 @@ interface Drag {
   event: SchedulerEvent;
   from: Point;
   now: Point;
-  taken: GridTime;
-  /** Its lower edge was taken: that changes the end. */
+  /** Its lower or right edge was taken: that changes the end. */
   isResizing: boolean;
-  body: HTMLElement;
+  /** The new start and end when the mouse is at a point. */
+  periodAt: (point: Point) => Period;
   period: Period;
   /** `pressed` until the mouse moves, and `stopped` after Escape, until it is released. */
   state: 'pressed' | 'dragging' | 'stopped';
   end: () => void;
 }
 
-/** Measured again for each step, because the hours can scroll. */
-function measure(body: HTMLElement, days: readonly Date[]): HoursGrid {
+// Measured again for each step, because the page and the hours can scroll.
+
+function measureHours(body: HTMLElement, days: readonly Date[]): HoursGrid {
   const { top, height } = body.querySelector('[role="grid"]')!.getBoundingClientRect();
   const columns = Array.from(body.querySelectorAll('[data-slot$="-0"]'), cell => cell.getBoundingClientRect());
   return { days, columns, top, height };
 }
 
+/** The days of the month are boxes on the page. The long events are in one box for all days, each as wide. */
+function measureDays(element: HTMLElement, days: readonly Date[]): DayBox[] {
+  if (element.matches('.beez-scheduler__month')) {
+    return Array.from(element.querySelectorAll('[data-date]'), (cell, index) => {
+      const { left, right, top, bottom } = cell.getBoundingClientRect();
+      return { day: days[index], left, right, top, bottom };
+    });
+  }
+  const { left, width, top, bottom } = element.getBoundingClientRect();
+  return days.map((day, index) => ({
+    day, left: left + (width * index) / days.length, right: left + (width * (index + 1)) / days.length, top, bottom,
+  }));
+}
+
 /**
- * Moves events between the hours with the mouse, and makes them longer or shorter by their lower edge. A finger scrolls the page, so touch is left alone.
+ * Moves events with the mouse, and makes them longer or shorter by their edge. A finger scrolls the page, so touch is left alone.
  * What a movement means comes from the core; here is only what needs the page.
  */
 export function useMouseMove(options: MouseMoveOptions) {
@@ -51,11 +69,10 @@ export function useMouseMove(options: MouseMoveOptions) {
   useEffect(() => () => drag.current?.end(), []);
 
   function update(current: Drag): void {
-    const { days, step, onDrag } = latest.current;
-    const period = (current.isResizing ? dragEndTo : dragTo)(current.event, current.taken, timeAtPoint(current.now, measure(current.body, days)), step);
+    const period = current.periodAt(current.now);
     if (!isSamePeriod(period, current.period)) {
       current.period = period;
-      onDrag(current.event, period, current.isResizing);
+      latest.current.onDrag(current.event, period, current.isResizing);
     }
   }
 
@@ -66,20 +83,40 @@ export function useMouseMove(options: MouseMoveOptions) {
     }
   }
 
+  /** What a place of the mouse means for an event: a time between the hours, and a day everywhere else. */
+  function planFor(hours: HTMLElement | null | undefined, daysElement: HTMLElement | null | undefined, event: SchedulerEvent, from: Point, isResizing: boolean) {
+    if (hours) {
+      const timeAt = (point: Point) => timeAtPoint(point, measureHours(hours, latest.current.days));
+      const taken = timeAt(from);
+      return (point: Point) => (isResizing ? dragEndTo : dragTo)(event, taken, timeAt(point), latest.current.step);
+    }
+    if (daysElement) {
+      const dayAt = (point: Point) => dayAtPoint(point, measureDays(daysElement, latest.current.days));
+      const taken = dayAt(from);
+      return (point: Point) => (isResizing ? dragEndToDay : dragToDay)(event, taken, dayAt(point));
+    }
+    return null;
+  }
+
   function onPointerDown(press: PointerEvent<HTMLElement>): void {
     // Ctrl and a click open a menu on a Mac.
     if (press.pointerType !== 'mouse' || press.button !== 0 || press.ctrlKey || drag.current) {
       return;
     }
-    const element = (press.target as HTMLElement).closest<HTMLElement>('.beez-scheduler__timeline-event');
-    const body = element?.closest<HTMLElement>('.beez-scheduler__timeline-body');
+    const element = (press.target as HTMLElement).closest<HTMLElement>('[data-event-id]');
+    const hours = element?.closest<HTMLElement>('.beez-scheduler__timeline-body');
+    const days = element?.closest<HTMLElement>('.beez-scheduler__month, .beez-scheduler__long-events-bars');
     const event = element && latest.current.findMovable(element.dataset['eventId'] ?? '');
-    const page = body?.ownerDocument.defaultView;
-    if (!body || !event || !page) {
+    const page = element?.ownerDocument.defaultView;
+    if (!event || !page) {
       return;
     }
     const from = { x: press.clientX, y: press.clientY };
     const isResizing = !!(press.target as HTMLElement).closest('.beez-scheduler__resize-handle');
+    const periodAt = planFor(hours, days, event, from, isResizing);
+    if (!periodAt) {
+      return; // In the list nothing moves.
+    }
     let frame = 0;
 
     const scroll = () => {
@@ -87,10 +124,12 @@ export function useMouseMove(options: MouseMoveOptions) {
       if (current?.state !== 'dragging') {
         return;
       }
-      const { top, bottom } = body.getBoundingClientRect();
-      const distance = edgeScroll(current.now.y, top, bottom);
-      if (distance) {
-        body.scrollBy({ top: distance, behavior: 'instant' });
+      if (hours) {
+        const { top, bottom } = hours.getBoundingClientRect();
+        const distance = edgeScroll(current.now.y, top, bottom);
+        if (distance) {
+          hours.scrollBy({ top: distance, behavior: 'instant' });
+        }
       }
       update(current); // The user can scroll too, with the wheel.
       frame = page.requestAnimationFrame(scroll);
@@ -145,8 +184,7 @@ export function useMouseMove(options: MouseMoveOptions) {
     page.addEventListener('pointermove', onMove);
     page.addEventListener('pointerup', onUp);
     page.addEventListener('pointercancel', onLost);
-    const taken = timeAtPoint(from, measure(body, latest.current.days));
-    drag.current = { event, from, now: from, taken, isResizing, body, period: { start: event.start, end: event.end }, state: 'pressed', end };
+    drag.current = { event, from, now: from, isResizing, periodAt, period: { start: event.start, end: event.end }, state: 'pressed', end };
   }
 
   /** The click that comes after a drag opens and chooses nothing. */

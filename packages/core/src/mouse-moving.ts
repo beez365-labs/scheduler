@@ -1,11 +1,11 @@
 /**
- * Moving an event with the mouse, in numbers only: which day and time the mouse points at, and
+ * Moving an event with the mouse, in numbers only: which day or time the mouse points at, and
  * where the event goes. The packages measure the screen and draw; nothing here touches the page.
  */
 import { addDays, isSameDay, startOfDay } from './dates.js';
 import { minutesOfDay } from './layout.js';
 import type { EventRange } from './long-events.js';
-import { DEFAULT_DRAG_STEP, moveToTime, Period, resizeToTime } from './moving.js';
+import { DEFAULT_DRAG_STEP, moveByDays, moveToTime, Period, resizeByDays, resizeToTime } from './moving.js';
 
 export interface Point {
   x: number;
@@ -63,6 +63,31 @@ export function dragEndTo(event: EventRange, taken: GridTime, now: GridTime, ste
   // Midnight is the end of the day before.
   const minutes = isSameDay(end, taken.day) ? minutesOfDay(end) : 24 * 60;
   return resizeToTime(event, taken.day, Math.max(0, Math.min(24 * 60, minutes + now.minutes - taken.minutes)), step);
+}
+
+/** Where a day is on the screen, in the same pixels as the mouse. */
+export interface DayBox {
+  day: Date;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** The day at a point, in the month or in the row of long events. Outside them, the nearest one. */
+export function dayAtPoint({ x, y }: Point, boxes: readonly DayBox[]): Date {
+  const distances = boxes.map(box => Math.hypot(Math.max(box.left - x, x - box.right, 0), Math.max(box.top - y, y - box.bottom, 0)));
+  return boxes[distances.indexOf(Math.min(...distances))].day;
+}
+
+/** Where an event goes when it is taken on one day and carried to another. It keeps its time of day. */
+export function dragToDay(event: EventRange, taken: Date, now: Date): Period {
+  return moveByDays(event, daysFrom(taken, now));
+}
+
+/** Where a long event ends when its last day is taken and pulled to another day. */
+export function dragEndToDay(event: EventRange, taken: Date, now: Date): Period {
+  return resizeByDays(event, daysFrom(taken, now));
 }
 
 /** How far the hours scroll in one frame, in pixels, when the mouse is near their upper (negative) or lower edge. */

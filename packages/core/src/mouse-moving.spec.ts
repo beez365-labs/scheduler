@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragEndTo, dragTo, edgeScroll, HoursGrid, isDrag, timeAtPoint } from './mouse-moving.js';
+import { dayAtPoint, dragEndTo, dragEndToDay, dragTo, dragToDay, edgeScroll, HoursGrid, isDrag, timeAtPoint } from './mouse-moving.js';
 
 const at = (day: number, h = 0, m = 0) => new Date(2026, 1, day, h, m);
 /** Three days of 100 pixels, one pixel for a minute, scrolled down by 500. */
@@ -77,6 +77,28 @@ describe('pulling the lower edge of an event', () => {
     const late = { start: at(18, 22), end: at(19) };
     expect(dragEndTo(late, { day: at(18), minutes: 1437 }, { day: at(18), minutes: 1377 })).toEqual({ start: at(18, 22), end: at(18, 23) });
     expect(dragEndTo(night, { day: at(18), minutes: 357 }, { day: at(18), minutes: 417 })).toEqual({ start: at(17, 22), end: at(18, 7) });
+  });
+});
+
+describe('dragging over days', () => {
+  const box = (day: number, column: number, row: number) => ({ day: at(day), left: column * 100, right: (column + 1) * 100, top: row * 80, bottom: (row + 1) * 80 });
+  const boxes = [box(17, 0, 0), box(18, 1, 0), box(24, 0, 1), box(25, 1, 1)];
+  const conference = { start: at(17), end: at(18, 23, 59), allDay: true };
+
+  it('finds the day, or the nearest one outside', () => {
+    expect(dayAtPoint({ x: 150, y: 90 }, boxes)).toEqual(at(25));
+    expect(dayAtPoint({ x: -50, y: 20 }, boxes)).toEqual(at(17));
+    expect(dayAtPoint({ x: 900, y: 900 }, boxes)).toEqual(at(25));
+  });
+
+  it('moves by the days between the two places, and keeps the time', () => {
+    expect(dragToDay(visit, at(18), at(25))).toEqual({ start: at(25, 9), end: at(25, 11) });
+    expect(dragToDay(conference, at(18), at(17))).toEqual({ start: at(16), end: at(17, 23, 59) });
+  });
+
+  it('changes the last day of a long event, which keeps one day', () => {
+    expect(dragEndToDay(conference, at(18), at(20))).toEqual({ start: at(17), end: at(20, 23, 59) });
+    expect(dragEndToDay(conference, at(18), at(10))).toEqual({ start: at(17), end: at(17, 23, 59) });
   });
 });
 

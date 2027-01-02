@@ -318,6 +318,56 @@ describe('Moving with the mouse', () => {
     expect(edges).toEqual(['2026-02-17-0']);
   });
 
+  const conference = { ...visit, start: new Date(2026, 1, 17), end: new Date(2026, 1, 18, 23, 59, 59), allDay: true };
+
+  test('carries an event to another day and week of the month, and keeps its time', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<App defaultView="month" onEventUpdate={onEventUpdate} />);
+    const [from, to] = ['2026-02-18', '2026-02-26'].map(day => find(`[data-date="${day}"]`).getBoundingClientRect());
+    const hand = mouse('visit', '.beez-scheduler__month-event-title');
+    await hand.down();
+    await hand.move(to.left - from.left, to.top - from.top);
+    expect(Array.from(document.querySelectorAll<HTMLElement>('.beez-scheduler__day--target'), day => day.dataset['date'])).toEqual(['2026-02-26']);
+    await hand.up(to.left - from.left, to.top - from.top);
+    expect(onEventUpdate).toHaveBeenCalledExactlyOnceWith({ ...visit, start: new Date(2026, 1, 26, 9), end: new Date(2026, 1, 26, 11) });
+    expect(dialog()).toBeNull();
+  });
+
+  test('carries a long event to other days', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<App start={[conference]} onEventUpdate={onEventUpdate} />);
+    const hand = mouse('visit', '.beez-scheduler__resize-handle');
+    const wide = column();
+    // Not the edge, but the bar next to it.
+    await act(async () => event().dispatchEvent(new PointerEvent('pointerdown', {
+      bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: event().getBoundingClientRect().right - 20, clientY: event().getBoundingClientRect().top + 4,
+    })));
+    await hand.move(wide, 200);
+    expect(ghost()!.style.gridColumn).toBe('4 / span 2');
+    await hand.up(wide, 0);
+    expect(onEventUpdate).toHaveBeenCalledExactlyOnceWith({ ...conference, start: new Date(2026, 1, 18), end: new Date(2026, 1, 19, 23, 59, 59) });
+  });
+
+  test('the right edge of a long event changes its last day', async () => {
+    const onEventResize = vi.fn();
+    await render(<App start={[conference]} onEventResize={onEventResize} />);
+    const hand = mouse('visit', '.beez-scheduler__resize-handle');
+    const wide = column();
+    await hand.down();
+    await hand.move(2 * wide, 0);
+    expect(ghost()!.style.gridColumn).toBe('3 / span 4');
+    expect(find('.beez-scheduler').className).toContain('--resizing-days');
+    await hand.up(2 * wide, 0);
+    expect(onEventResize).toHaveBeenCalledExactlyOnceWith({ event: { ...conference, end: new Date(2026, 1, 20, 23, 59, 59) }, previous: conference });
+    expect(dialog()).toBeNull();
+  });
+
+  test('a long event that goes on after the week has no edge', async () => {
+    await render(<App start={[{ ...conference, end: new Date(2026, 1, 24, 23, 59) }]} />);
+    expect(find('.beez-scheduler__long-event')).not.toBeNull();
+    expect(find('.beez-scheduler__resize-handle')).toBeNull();
+  });
+
   test('works with a real mouse', async () => {
     const onEventUpdate = vi.fn();
     await render(<App onEventUpdate={onEventUpdate} />);

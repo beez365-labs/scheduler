@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  changeRefusal, daySelection, daysShown, eventChangeMessage, eventKeyAction, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
+  changeRefusal, daySelection, daysShown, eventChangeMessage, eventKeyAction, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
   moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement, moveStopAnnouncement, periodStepLabel, periodTitle,
   schedulerReducer, showingAnnouncement, slotSelection,
   type ChangeAnswer, type DateSelection, type Period, type SchedulerAction, type SchedulerView,
@@ -298,7 +298,7 @@ export function Scheduler({
   });
 
   const mouse = useMouseMove({
-    days: view === 'week' || view === 'day' ? daysShown(date, view, weekStart) : [],
+    days: daysShown(date, view, weekStart),
     step: options?.dragStep,
     findMovable: id => (canMove && !moving && !isWaiting(id) ? events.find(event => event.id === id && event.editable !== false) : undefined),
     onDrag: (event, period, isResizing) => setMove({ ...placed(event, period), by: 'mouse', isResizing }),
@@ -383,7 +383,7 @@ export function Scheduler({
   const contentStyle = height === 'auto' ? undefined : view === 'month' ? { minHeight: height } : { height };
 
   return (
-    <div className={`beez-scheduler${moving?.by === 'mouse' ? ` beez-scheduler--${moving.isResizing ? 'resizing' : 'dragging'}` : ''}`} ref={rootRef}
+    <div className={`beez-scheduler${moving?.by === 'mouse' ? ` beez-scheduler--${!moving.isResizing ? 'dragging' : isLongEvent(moving.event) ? 'resizing-days' : 'resizing'}` : ''}`} ref={rootRef}
       onKeyDownCapture={onKeyDownCapture} onPointerDown={mouse.onPointerDown} onClickCapture={mouse.onClickCapture} onBlur={onBlur}
       onFocus={focus => {
         // The user went on to something else.

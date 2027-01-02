@@ -102,7 +102,7 @@ Gate: we commit to not breaking the public API without a major version.
   - [x] The rules in the core: moving, longer and shorter, steps and limits
   - [x] The keyboard, `allowChange`, locked events, `eventDrop` and `eventResize`, and "Undo"
   - [x] The mouse in week and day
-  - [ ] The mouse in month, and for long events (moving, longer and shorter)
+  - [x] The mouse in month, and for long events (moving, longer and shorter)
   - [x] Longer and shorter with the mouse, in week and day
   - [ ] Adding an event by dragging
   - [ ] Demos, guide and testing checklist

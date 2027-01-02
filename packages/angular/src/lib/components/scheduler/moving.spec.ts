@@ -250,6 +250,49 @@ describe('SchedulerComponent moving events', () => {
       expect(fixture.componentInstance.showEventDialog).toBeFalse();
     });
 
+    const conference = { ...visit, start: new Date(2026, 1, 17), end: new Date(2026, 1, 18, 23, 59, 59), allDay: true };
+
+    it('carries an event to another day and week of the month, and keeps its time', async () => {
+      await show(visit, 'month');
+      const [from, to] = ['2026-02-18', '2026-02-26'].map(day => find(`[data-date="${day}"]`));
+      const mouse = hand('.event-title');
+      const x = to.getBoundingClientRect().left - from.getBoundingClientRect().left;
+      const y = to.getBoundingClientRect().top - from.getBoundingClientRect().top;
+      mouse.down();
+      mouse.move(x, y);
+      expect(find('.move-target').dataset['date']).toBe('2026-02-26');
+      await mouse.up(x, y);
+      expect(updates).toEqual([{ ...visit, start: new Date(2026, 1, 26, 9), end: new Date(2026, 1, 26, 11) }]);
+      expect(fixture.componentInstance.showEventDialog).toBeFalse();
+    });
+
+    it('carries a long event to other days', async () => {
+      await show(conference);
+      const { right, top } = event().getBoundingClientRect();
+      const mouse = hand('.resize-handle');
+      const wide = column();
+      // Not the edge, but the bar next to it.
+      event().dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: right - 20, clientY: top + 4,
+      }));
+      mouse.move(wide, 200);
+      expect(ghost().style.gridColumn).toBe('4 / span 2');
+      await mouse.up(wide, 0);
+      expect(updates).toEqual([{ ...conference, start: new Date(2026, 1, 18), end: new Date(2026, 1, 19, 23, 59, 59) }]);
+    });
+
+    it('changes the last day of a long event by its right edge', async () => {
+      await show(conference);
+      const mouse = hand('.resize-handle');
+      const wide = column();
+      mouse.down();
+      mouse.move(2 * wide, 0);
+      expect(ghost().style.gridColumn).toBe('3 / span 4');
+      await mouse.up(2 * wide, 0);
+      expect(resizes).toEqual([{ event: { ...conference, end: new Date(2026, 1, 20, 23, 59, 59) }, previous: conference }]);
+      expect(fixture.componentInstance.showEventDialog).toBeFalse();
+    });
+
     it('has the edge only where the event ends, and only when it can change', async () => {
       await show({ ...visit, start: new Date(2026, 1, 17, 22), end: new Date(2026, 1, 18, 6) });
       const edges = () => Array.from(fixture.nativeElement.querySelectorAll('.resize-handle') as NodeListOf<HTMLElement>, edge => edge.closest<HTMLElement>('[data-slot]')!.dataset['slot']);
