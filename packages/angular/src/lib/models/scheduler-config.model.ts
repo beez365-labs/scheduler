@@ -17,7 +17,7 @@ export interface SchedulerConfig {
   businessHours: BusinessHours;
   /** The day a week starts on: 0 is Sunday, 1 is Monday, and so on. */
   firstDayOfWeek: WeekStart;
-  /** `false` stops people moving events and changing their length outside the dialog. */
+  /** `false` switches off dragging, and moving events with the keyboard. People can still use the dialog. */
   dragging: boolean;
   /** The step for moving and for the length, in minutes. */
   dragStep: number;
