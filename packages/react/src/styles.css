@@ -445,6 +445,7 @@
 
 .beez-scheduler__day {
   position: relative;
+  user-select: none;
   padding: 4px;
   border-right: 1px solid var(--beez-scheduler-border);
   border-bottom: 1px solid var(--beez-scheduler-border);
@@ -721,6 +722,7 @@
 
 .beez-scheduler__slot {
   position: relative;
+  user-select: none;
   flex: 1 1 0;
   min-width: 0;
   border-right: 1px solid var(--beez-scheduler-surface-muted);

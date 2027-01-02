@@ -30,9 +30,12 @@ export interface MovingEvent {
   /** Why the app doesn't allow this place, or `null`. */
   refusal: string | null;
   by: 'keyboard' | 'mouse';
-  /** The mouse pulls its lower edge. */
-  isResizing?: boolean;
+  /** What the mouse does with it. */
+  action?: MouseAction;
 }
+
+/** What the mouse does: carry an event, pull its edge, or draw a new one on empty times or days. */
+export type MouseAction = 'move' | 'resize' | 'draw';
 
 export interface RecurrencePattern {
   type: 'daily' | 'weekly' | 'monthly' | 'yearly';

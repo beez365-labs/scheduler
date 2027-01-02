@@ -64,7 +64,7 @@ export const Calendar = dynamic(() => import('./calendar').then(m => m.Calendar)
 ## What it does
 
 - **Four views:** month, week, day and a list of the week.
-- **Add, change and delete events** in a dialog, with the mouse, a finger or the keyboard.
+- **Add, change and delete events** in a dialog, with the mouse, a finger or the keyboard. Drag over empty times or days to add one.
 - **Move events:** drag them, pull their edge, or press M on an event and use the arrow keys. With Undo, and your app can refuse a place.
 - **Screen readers:** days, times and events have spoken labels, and changes are announced.
 - **No other packages:** only React and the scheduler's own core.
@@ -102,8 +102,8 @@ The [guide](https://github.com/beez365-labs/scheduler/blob/main/docs/guide/USING
 | `defaultEventDuration` | `30` | Length of a new event, in minutes |
 | `firstDayOfWeek` | `0` | 0 is Sunday, 1 is Monday |
 | `businessHours` | Monday to Friday, `09:00` to `17:00` | `{ daysOfWeek, startTime, endTime }` |
-| `dragging` | `true` | `false` stops people moving events, and changing their length outside the dialog |
-| `dragStep` | `15` | The step for moving, in minutes |
+| `dragging` | `true` | `false` switches off dragging, and moving events with the keyboard. People can still use the dialog |
+| `dragStep` | `15` | The step for dragging, in minutes |
 
 An event needs `id`, `title`, `start` and `end`. It can also have `description`, `allDay`, `backgroundColor`, `textColor`, `editable` and your own `data`. `editable: false` locks an event: it opens to read, and nothing else.
 

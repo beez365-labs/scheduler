@@ -5,7 +5,7 @@
 import { addDays, isSameDay, startOfDay } from './dates.js';
 import { minutesOfDay } from './layout.js';
 import type { EventRange } from './long-events.js';
-import { DEFAULT_DRAG_STEP, moveByDays, moveToTime, Period, resizeByDays, resizeToTime } from './moving.js';
+import { DEFAULT_DRAG_STEP, moveByDays, moveToTime, Period, daysBetween, resizeByDays, resizeToTime, timesBetween } from './moving.js';
 
 export interface Point {
   x: number;
@@ -38,9 +38,12 @@ export function timeAtPoint({ x, y }: Point, { days, columns, top, height }: Hou
 }
 
 /** The mouse moved far enough to be a drag. Less is a click by a hand that isn't quite still. */
-export function isDrag(from: Point, to: Point): boolean {
-  return Math.hypot(to.x - from.x, to.y - from.y) >= 5;
+export function isDrag(from: Point, to: Point, distance = 5): boolean {
+  return Math.hypot(to.x - from.x, to.y - from.y) >= distance;
 }
+
+/** Drawing a new event needs a longer way, in pixels: it opens a dialog, and a click between the hours must stay a click. */
+export const DRAW_DISTANCE = 10;
 
 /** Calendar days from one day to another, also when the clocks change in between. */
 function daysFrom(from: Date, to: Date): number {
@@ -88,6 +91,16 @@ export function dragToDay(event: EventRange, taken: Date, now: Date): Period {
 /** Where a long event ends when its last day is taken and pulled to another day. */
 export function dragEndToDay(event: EventRange, taken: Date, now: Date): Period {
   return resizeByDays(event, daysFrom(taken, now));
+}
+
+/** The start and end of a new event that is drawn between the hours. It stays on the day where it began. */
+export function drawTimes(from: GridTime, now: GridTime, step = DEFAULT_DRAG_STEP): Period {
+  return timesBetween(from.day, from.minutes, now.minutes, step);
+}
+
+/** The start and end of a new whole-day event that is drawn over days, or `null` while it is only one: that is a click. */
+export function drawDays(from: Date, now: Date): Period | null {
+  return isSameDay(from, now) ? null : daysBetween(from, now);
 }
 
 /** How far the hours scroll in one frame, in pixels, when the mouse is near their upper (negative) or lower edge. */

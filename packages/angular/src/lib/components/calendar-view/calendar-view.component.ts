@@ -141,6 +141,7 @@ export interface CalendarDay {
     }
 
     .day-cell {
+      user-select: none;
       border: 1px solid var(--beez-scheduler-border);
       border-top: none;
       border-left: none;

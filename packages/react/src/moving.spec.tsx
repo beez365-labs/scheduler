@@ -163,7 +163,11 @@ describe('Moving an event', () => {
 function mouse(id = 'visit', part?: string) {
   const taken = part ? event(id).querySelector<HTMLElement>(part)! : event(id);
   const box = taken.getBoundingClientRect();
-  const start = { x: box.left + box.width / 2, y: part ? box.top + 4 : Math.max(box.top, find('.beez-scheduler__timeline-body').getBoundingClientRect().top) + 60 };
+  return mouseFrom(taken, { x: box.left + box.width / 2, y: part ? box.top + 4 : Math.max(box.top, find('.beez-scheduler__timeline-body').getBoundingClientRect().top) + 60 });
+}
+
+/** The mouse, pressed on an element at a point. Its moves are counted from there. */
+function mouseFrom(taken: HTMLElement, start: { x: number; y: number }) {
   const send = (type: string, x: number, y: number, init: PointerEventInit = {}) => act(async () => {
     const target = type === 'pointerdown' ? taken : document.elementFromPoint(start.x + x, start.y + y) ?? document.body;
     target.dispatchEvent(new PointerEvent(type, {
@@ -367,6 +371,110 @@ describe('Moving with the mouse', () => {
     expect(find('.beez-scheduler__long-event')).not.toBeNull();
     expect(find('.beez-scheduler__resize-handle')).toBeNull();
   });
+
+  /** The mouse on an empty time or day. */
+  async function empty(selector: string) {
+    // A real press gives focus too.
+    await act(async () => { find(selector).scrollIntoView({ block: 'center' }); find(selector).focus(); });
+    const box = find(selector).getBoundingClientRect();
+    return mouseFrom(find(selector), { x: box.left + box.width / 2, y: box.top + 5 });
+  }
+  const field = (label: string) => page.getByLabelText(label, { exact: false }).element() as HTMLInputElement;
+
+  for (const [name, slots, times] of [['down', 1.25, ['13:00', '13:45']], ['up', -1.25, ['12:15', '13:15']]] as const) {
+    test(`draws a new event over empty times, ${name}`, async () => {
+      const [onEventCreate, onDateSelect] = [vi.fn(), vi.fn()];
+      await render(<App {...{ onEventCreate, onDateSelect }} />);
+      const hand = await empty('[data-slot="2026-02-19-26"]');
+      const y = slots * find('[data-slot="2026-02-19-26"]').getBoundingClientRect().height;
+      await hand.down();
+      await hand.move(0, y);
+      // The day stays, also when the mouse goes to the side.
+      await hand.move(column(), y);
+      expect(ghost()!.textContent).toBe(times.join(' - '));
+      expect(ghost()!.closest<HTMLElement>('[data-slot]')!.dataset['slot']).toContain('2026-02-19');
+      expect(find('.beez-scheduler').className).toContain('--drawing');
+      expect(dialog()).toBeNull();
+      await hand.up(0, y);
+      expect(ghost()).toBeNull();
+      expect(dialog()).not.toBeNull();
+      expect([field('Start Time').value, field('End Time').value]).toEqual(times);
+      expect(field('Start Date').value).toBe('2026-02-19');
+      // Nothing is saved until Save.
+      expect(onEventCreate).not.toHaveBeenCalled();
+      expect(onDateSelect).not.toHaveBeenCalled();
+    });
+  }
+
+  test('draws a whole-day event over the days of the month', async () => {
+    const onEventCreate = vi.fn();
+    await render(<App defaultView="month" onEventCreate={onEventCreate} />);
+    const [from, to] = ['2026-02-12', '2026-02-10'].map(day => find(`[data-date="${day}"]`).getBoundingClientRect());
+    const hand = await empty('[data-date="2026-02-12"]');
+    await hand.down();
+    await hand.move(20, 0);
+    expect(find('.beez-scheduler__day--target')).toBeNull();
+    await hand.move(to.left - from.left, 0);
+    expect(document.querySelectorAll('.beez-scheduler__day--target')).toHaveLength(3);
+    await hand.up(to.left - from.left, 0);
+    expect([field('Start Date').value, field('End Date').value]).toEqual(['2026-02-10', '2026-02-12']);
+    await userEvent.fill(field('Title'), 'Training');
+    await userEvent.keyboard('{Enter}');
+    expect(onEventCreate).toHaveBeenCalledTimes(1);
+    expect(onEventCreate.mock.calls[0][0]).toMatchObject({
+      title: 'Training', allDay: true, start: new Date(2026, 1, 10), end: new Date(2026, 1, 12, 23, 59, 59),
+    });
+  });
+
+  test('a click that moves a little still chooses the time', async () => {
+    const onDateSelect = vi.fn();
+    await render(<App onEventCreate={vi.fn()} onDateSelect={onDateSelect} />);
+    const hand = await empty('[data-slot="2026-02-19-26"]');
+    await hand.down();
+    await hand.move(4, 6);
+    await hand.up(4, 6);
+    expect(dialog()).toBeNull();
+    expect(onDateSelect).toHaveBeenCalledTimes(1);
+  });
+
+  test('Escape stops drawing, and releasing the mouse then opens nothing', async () => {
+    await render(<App onEventCreate={vi.fn()} />);
+    const hand = await empty('[data-slot="2026-02-19-26"]');
+    await hand.down();
+    await hand.move(0, 60);
+    await press('Escape');
+    expect(ghost()).toBeNull();
+    await hand.up(0, 60);
+    expect(dialog()).toBeNull();
+  });
+
+  test('a new event that the app does not allow says why, and opens no dialog', async () => {
+    const allowChange = (change: { start: Date }) => (change.start.getHours() >= 12 ? 'The afternoon is closed.' : true);
+    await render(<App onEventCreate={vi.fn()} allowChange={allowChange} />);
+    const hand = await empty('[data-slot="2026-02-19-26"]');
+    await hand.down();
+    await hand.move(0, 60);
+    expect(ghost()!.textContent).toBe('The afternoon is closed.');
+    await hand.up(0, 60);
+    expect(message()).toContain('Event Not Added');
+    expect(message()).toContain('The afternoon is closed.');
+    expect(dialog()).toBeNull();
+  });
+
+  for (const [name, props, init] of [
+    ['a finger', { onEventCreate: vi.fn() }, { pointerType: 'touch' }],
+    ['no way to add events', {}, {}],
+    ['a scheduler to read', { onEventCreate: vi.fn(), editable: false }, {}],
+    ['dragging switched off', { onEventCreate: vi.fn(), options: { dragging: false } }, {}],
+  ] as [string, Partial<SchedulerProps>, PointerEventInit][]) {
+    test(`draws nothing with ${name}`, async () => {
+      await render(<App {...props} />);
+      const hand = await empty('[data-slot="2026-02-19-26"]');
+      await hand.down(init);
+      await hand.move(0, 60, init);
+      expect(ghost()).toBeNull();
+    });
+  }
 
   test('works with a real mouse', async () => {
     const onEventUpdate = vi.fn();

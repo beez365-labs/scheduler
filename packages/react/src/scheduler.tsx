@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  changeRefusal, daySelection, daysShown, eventChangeMessage, eventKeyAction, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
+  addRefusedMessage, changeRefusal, daySelection, daysShown, eventChangeMessage, eventKeyAction, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
   moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement, moveStopAnnouncement, periodStepLabel, periodTitle,
   schedulerReducer, showingAnnouncement, slotSelection,
   type ChangeAnswer, type DateSelection, type Period, type SchedulerAction, type SchedulerView,
@@ -97,6 +97,11 @@ const VIEWS: ReadonlyArray<{ id: SchedulerView; label: string }> = [
   { id: 'list', label: 'List' },
 ];
 
+/** The cursor says what the mouse does. */
+function mouseClass({ action, event }: MovingEvent): string {
+  return action === 'move' ? 'dragging' : action === 'draw' ? 'drawing' : isLongEvent(event) ? 'resizing-days' : 'resizing';
+}
+
 /** The scheduler: month, week, day and list, with a dialog to add, change and delete events. */
 export function Scheduler({
   events = NO_EVENTS, view: viewProp, defaultView = 'month', currentDate, defaultDate, options, height = 'auto',
@@ -125,7 +130,7 @@ export function Scheduler({
     [events, waiting]
   );
   // The app can take an event away while it moves.
-  const moving = move && events.some(event => event.id === move.previous.id) ? move : null;
+  const moving = move && (move.action === 'draw' || events.some(event => event.id === move.previous.id)) ? move : null;
   const canMove = editable && !!onEventUpdate && options?.dragging !== false;
   const moves: MoveState = { moving, waiting, canMove };
 
@@ -226,6 +231,22 @@ export function Scheduler({
     return { event, previous, refusal: isSamePeriod(event, previous) ? null : refusalFor(event) };
   }
 
+  /** A new event that is drawn. The app is asked about its first place too. */
+  function drawn(previous: SchedulerEvent, period: Period): ReturnType<typeof placed> {
+    const event = { ...previous, ...period };
+    return { event, previous, refusal: refusalFor(event) };
+  }
+
+  /** The dialog opens with the start and end that were drawn. */
+  function endDraw({ event, refusal }: ReturnType<typeof placed>): void {
+    setMove(null);
+    if (refusal) {
+      tell({ type: 'error', ...addRefusedMessage(refusal) });
+    } else {
+      setEditing({ event, isNew: true });
+    }
+  }
+
   function startMove(event: SchedulerEvent): void {
     if (event.editable === false) {
       announce(lockedAnnouncement(event.title));
@@ -301,9 +322,12 @@ export function Scheduler({
     days: daysShown(date, view, weekStart),
     step: options?.dragStep,
     findMovable: id => (canMove && !moving && !isWaiting(id) ? events.find(event => event.id === id && event.editable !== false) : undefined),
-    onDrag: (event, period, isResizing) => setMove({ ...placed(event, period), by: 'mouse', isResizing }),
-    onDrop: (event, period) => endMove(placed(event, period)),
-    onCancel: stopMove,
+    newEvent: ({ start, end }, allDay) => (
+      canAdd && options?.dragging !== false ? { ...newEvent(start, duration), end, ...(allDay ? { allDay } : {}) } : undefined
+    ),
+    onDrag: (event, period, action) => setMove({ ...(action === 'draw' ? drawn(event, period) : placed(event, period)), by: 'mouse', action }),
+    onDrop: (event, period, action) => (action === 'draw' ? endDraw(drawn(event, period)) : endMove(placed(event, period))),
+    onCancel: (event, action) => (action === 'draw' ? setMove(null) : stopMove(event)),
   });
 
   /** Before the views see the key. M on an event starts to move it, and then every key belongs to the move. */
@@ -383,7 +407,7 @@ export function Scheduler({
   const contentStyle = height === 'auto' ? undefined : view === 'month' ? { minHeight: height } : { height };
 
   return (
-    <div className={`beez-scheduler${moving?.by === 'mouse' ? ` beez-scheduler--${!moving.isResizing ? 'dragging' : isLongEvent(moving.event) ? 'resizing-days' : 'resizing'}` : ''}`} ref={rootRef}
+    <div className={`beez-scheduler${moving?.by === 'mouse' ? ` beez-scheduler--${mouseClass(moving)}` : ''}`} ref={rootRef}
       onKeyDownCapture={onKeyDownCapture} onPointerDown={mouse.onPointerDown} onClickCapture={mouse.onClickCapture} onBlur={onBlur}
       onFocus={focus => {
         // The user went on to something else.

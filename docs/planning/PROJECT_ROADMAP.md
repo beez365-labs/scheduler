@@ -104,7 +104,7 @@ Gate: we commit to not breaking the public API without a major version.
   - [x] The mouse in week and day
   - [x] The mouse in month, and for long events (moving, longer and shorter)
   - [x] Longer and shorter with the mouse, in week and day
-  - [ ] Adding an event by dragging
+  - [x] Adding an event by dragging
   - [ ] Demos, guide and testing checklist
 - [ ] **0.6:** repeating events
 - [ ] **0.7:** date and time formats and other languages, start and end hours, hide weekends

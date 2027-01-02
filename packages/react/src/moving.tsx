@@ -1,6 +1,7 @@
 'use client';
 
 import type { SchedulerEvent } from './types.js';
+import type { MouseAction } from './use-mouse-move.js';
 
 /** The event that moves, in the place it would get. */
 export interface MovingEvent {
@@ -8,8 +9,8 @@ export interface MovingEvent {
   /** Why the app doesn't allow this place, or `null`. */
   refusal: string | null;
   by: 'keyboard' | 'mouse';
-  /** The mouse pulls its lower edge. */
-  isResizing?: boolean;
+  /** What the mouse does with it. */
+  action?: MouseAction;
 }
 
 /** What the views need to know about events that move or wait. */

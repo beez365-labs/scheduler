@@ -17,7 +17,7 @@ What people can do with it, and how to give it your colours. It is the same for 
 | To do this | Do that |
 | --- | --- |
 | Open an event | Click or tap it |
-| Add an event | "Add event" in the toolbar, or double-click a day or time |
+| Add an event | "Add event" in the toolbar, double-click a day or time, or drag over empty times or days |
 | Choose a day or time | Click or tap it. Your app is told, and "Add event" uses it |
 
 ## With the keyboard
@@ -53,6 +53,8 @@ One day or time is in the Tab order, with its own events, so nobody has to go th
 - Week and day: to another day or time, in steps of 15 minutes. Pull its lower edge to make it longer or shorter. Near the upper or lower edge, the hours scroll.
 - Long events above the hours: to other days. Pull the right edge to change the last day.
 - Month: to another day. The time stays. Change the length in the dialog.
+
+**A new event:** drag over empty times in week and day, or over empty days in the month for a whole-day event. The dialog opens with that start and end, and nothing is saved until you press Save. With the keyboard, Enter on a day or time adds an event.
 
 **With the keyboard:** press M on an event. A frame shows the new place, and a screen reader says it after every step. Nothing is saved until you press Enter. The message after it has "Undo".
 

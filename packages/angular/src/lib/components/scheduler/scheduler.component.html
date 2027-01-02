@@ -1,4 +1,4 @@
-<div class="beez-scheduler" [class.is-dragging]="moving?.by === 'mouse' && !moving?.isResizing" [class.is-resizing]="moving?.isResizing" [class.is-resizing-days]="moving?.isResizing && isLongMove">
+<div class="beez-scheduler" [class.is-dragging]="moving?.action === 'move'" [class.is-resizing]="moving?.action === 'resize'" [class.is-resizing-days]="moving?.action === 'resize' && isLongMove">
   <!-- Error Display -->
   @if (currentError && isInlineDisplayMode) {
     <beez-scheduler-error-display
