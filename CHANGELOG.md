@@ -7,15 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-02
+
+**Drag and drop,** in both versions: move events, make them longer or shorter, and drag to add one. Moving works with the keyboard too. Still an alpha.
+
+**If your app already uses `eventUpdate` (`onEventUpdate`):** it now also comes after a move. Dragging is on when people can change events; `dragging: false` switches it off.
+
 ### Added
-- **Move events with the keyboard,** in both versions: M on an event, then the arrow keys. Shift makes it longer or shorter, Enter saves, Escape stops ([decision 36](docs/decisions/DECISIONS.md#36-how-drag-and-drop-works))
-- **Move events with the mouse,** in month, week and day. Pull the edge of an event in week and day to make it longer or shorter
+- **Move events with the mouse,** in month, week and day, and the long events above the hours. Pull the lower edge of an event, or the right edge of a long one, to change its length. Escape stops ([decision 36](docs/decisions/DECISIONS.md#36-how-drag-and-drop-works))
+- **Move events with the keyboard:** M on an event, then the arrow keys. Shift makes it longer or shorter, Enter saves, Escape stops. A screen reader says every new place
 - **Add an event by dragging,** over empty times or over days of the month. The dialog opens with that start and end
 - "Undo" in the message after a move
-- `eventDrop` and `eventResize` (`onEventDrop`, `onEventResize`) are back, and now work. `eventUpdate` comes after a move too
+- `eventDrop` and `eventResize` (`onEventDrop`, `onEventResize`) are back, and now work
 - `allowChange`: the app can refuse a place for an event, while it moves and in the dialog
 - `editable: false` on an event locks it. The options `dragging` and `dragStep`
-- Core: `moveByDays`, `moveToTime`, `moveBySteps`, `resizeToTime`, `resizeBySteps`, `resizeByDays`, `timesBetween`, `daysBetween` and `isSamePeriod`, the rules for the drag and drop that comes next ([decision 36](docs/decisions/DECISIONS.md#36-how-drag-and-drop-works))
+- Core: the rules for all of this, such as `moveByDays`, `moveToTime`, `resizeToTime`, `timesBetween` and `daysBetween`
 
 ## [0.4.1] - 2026-12-28
 

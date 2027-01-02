@@ -1,6 +1,6 @@
 # Scheduler for React
 
-> **Alpha (0.4.1).** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
+> **Alpha (0.5.0).** It works, and the API may still change before 1.0. See the [changelog](https://github.com/beez365-labs/scheduler/blob/main/CHANGELOG.md), and tell us what surprises you in an [issue](https://github.com/beez365-labs/scheduler/issues).
 
 The same scheduler as [`@beez365/scheduler-angular`](https://github.com/beez365-labs/scheduler/tree/main/packages/angular#readme), for React 19, on the same core: `@beez365/scheduler-core`. It needs no UI kit. It is part of beez365 UI.
 

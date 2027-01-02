@@ -432,6 +432,17 @@ describe('SchedulerComponent moving events', () => {
     }
   });
 
+  it('goes back when saving failed and the app gives its unchanged list again', async () => {
+    await show(visit);
+    grab();
+    press('ArrowRight', 'Enter');
+    await settle();
+    expect(event().closest<HTMLElement>('[data-slot]')!.dataset['slot']).toContain('2026-02-19');
+    fixture.componentRef.setInput('events', [visit]);
+    await settle();
+    expect(event().closest<HTMLElement>('[data-slot]')!.dataset['slot']).toContain('2026-02-18');
+  });
+
   it('refuses a place that the app does not allow, also in the dialog', async () => {
     await show(visit);
     fixture.componentRef.setInput('allowChange', (_: SchedulerEvent, { start }: { start: Date }) => (start.getDay() === 4 ? 'This is a day off.' : true));

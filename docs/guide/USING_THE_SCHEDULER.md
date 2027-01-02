@@ -62,6 +62,18 @@ One day or time is in the Tab order, with its own events, so nobody has to go th
 - An app can refuse a place, such as a day off. Then the frame is red and says why.
 - An app can lock an event. It opens to read, but does not move.
 - On a phone or tablet, open the event and change its day and time there.
+- **When saving fails:** in React, `onEventUpdate` can return a promise. When it fails, the event goes back and the message says why. Angular outputs have no answer, so give the scheduler your unchanged list again, as a new array:
+
+  ```ts
+  async onUpdate(event: SchedulerEvent) {
+    try {
+      await this.api.save(event);
+      this.events = this.events.map(e => (e.id === event.id ? event : e));
+    } catch {
+      this.events = [...this.events]; // The event goes back to its old place.
+    }
+  }
+  ```
 - **How many events:** give the scheduler the events of the period shown, about 300 at most. More work too, but moving them gets slower.
 
 ## Colours
