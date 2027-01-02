@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRe
 
 
 // Import our scheduler component
-import { SchedulerComponent, SchedulerEvent, SchedulerOptions, ErrorHandlerService, ErrorType, NotificationService, SuccessType, BeezIconComponent } from '@beez365/scheduler-angular';
+import { SchedulerComponent, SchedulerEvent, SeriesChange, applySeriesChange, SchedulerOptions, ErrorHandlerService, ErrorType, NotificationService, SuccessType, BeezIconComponent } from '@beez365/scheduler-angular';
 
 @Component({
   selector: 'app-root',
@@ -90,6 +90,7 @@ import { SchedulerComponent, SchedulerEvent, SchedulerOptions, ErrorHandlerServi
               (eventClick)="onEventClick($event)"
               (eventUpdate)="onEventUpdate($event)"
               (eventDelete)="onEventDelete($event)"
+              (seriesChange)="onSeriesChange($event)"
               (viewChange)="onViewChange($event)"
               (dateChange)="onDateChange($event)">
             </beez-scheduler>
@@ -637,6 +638,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         ...this.events.slice(index + 1)
       ];
     }
+    this.cdr.detectChanges();
+  }
+
+  /** Everything in it belongs together: an app saves all of it, or nothing. */
+  onSeriesChange(change: SeriesChange): void {
+    this.events = applySeriesChange(this.events, change);
     this.cdr.detectChanges();
   }
 

@@ -78,7 +78,7 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 ## What it doesn't do yet
 
 - Two schedulers on one page that show different things: they share the date, view and events
-- Changing or deleting an event that repeats. People can add one, and every view shows it
+- Moving an event that repeats with the mouse or the keyboard. People change it in the dialog
 - Rows for people, rooms or equipment
 - Time zones other than the browser's, or languages other than English
 

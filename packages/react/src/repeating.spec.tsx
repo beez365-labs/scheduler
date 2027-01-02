@@ -3,7 +3,7 @@ import { act, useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Scheduler, type SchedulerEvent, type SchedulerProps } from './index.js';
+import { applySeriesChange, Scheduler, type SchedulerEvent, type SchedulerProps } from './index.js';
 import './styles.css';
 
 /** Mondays and Wednesdays from 1 February 2027, 6 times. */
@@ -154,5 +154,96 @@ describe('Repeat in the dialog', () => {
     await userEvent.click(event('visit'));
     expect(field('title').value).toBe('Visit');
     expect(field('repeat')).toBeNull();
+  });
+});
+
+describe('Changing a series', () => {
+  const field = (name: string) => document.querySelector<HTMLInputElement>(`dialog [name="${name}"]`)!;
+  const dialogs = () => document.querySelectorAll('dialog[open]').length;
+  const top = () => Array.from(document.querySelectorAll<HTMLElement>('dialog[open]')).pop()!;
+  const press = (name: string) => userEvent.click(Array.from(top().querySelectorAll('button')).find(button => button.textContent === name)!);
+  const choices = () => Array.from(top().querySelectorAll('fieldset:has([value="all"]) label'), label => label.textContent);
+
+  function App({ onSeriesChange, ...props }: SchedulerProps) {
+    const [events, setEvents] = useState<readonly SchedulerEvent[]>([training, visit]);
+    return (
+      <Scheduler events={events} defaultDate={training.start} options={{ firstDayOfWeek: 1 }} height={600} onEventUpdate={() => {}} {...props}
+        onSeriesChange={async change => {
+          await onSeriesChange?.(change);
+          setEvents(last => applySeriesChange(last, change));
+        }} />
+    );
+  }
+  const titles = () => Array.from(document.querySelectorAll<HTMLElement>('[data-event-id]'), element =>
+    `${element.closest<HTMLElement>('[data-date]')!.dataset['date']!.slice(8)} ${element.querySelector('.beez-scheduler__month-event-title')!.textContent!.trim()}`)
+    .filter(text => !text.includes('Visit'));
+
+  for (const [scope, label, result, focus] of [
+    ['one', 'Only this one', ['01 Training', '03 Training', '08 Training', '10 Course', '15 Training', '17 Training'], /^event-[^@]+$/],
+    ['following', 'This one and all after it', ['01 Training', '03 Training', '08 Training', '10 Course', '15 Course', '17 Course'], /^event-.+@2027-02-10$/],
+    ['all', 'All of them', ['01 Course', '03 Course', '08 Course', '10 Course', '15 Course', '17 Course'], /^training@2027-02-10$/],
+  ] as const) {
+    test(`changes ${scope}`, async () => {
+      const onSeriesChange = vi.fn();
+      await render(<App onSeriesChange={onSeriesChange} />);
+      await userEvent.click(event('training@2027-02-10'));
+      expect(field('startDate').value).toBe('2027-02-10');
+      expect(top().querySelector('[role="status"]')!.textContent).toContain('6 times. The last one is Wednesday, February 17, 2027.');
+      await userEvent.fill(field('title'), 'Course');
+      await press('Save');
+      expect(choices()).toEqual(['Only this one', 'This one and all after it', 'All of them']);
+      expect(document.activeElement).toBe(top().querySelector('[value="one"]'));
+      expect((await axe.run(top())).violations).toEqual([]);
+      expect(onSeriesChange).not.toHaveBeenCalled();
+      await userEvent.click(page.getByLabelText(label));
+      await press('Save');
+      await expect.poll(dialogs).toBe(0);
+      expect(onSeriesChange).toHaveBeenCalledTimes(1);
+      expect(onSeriesChange.mock.calls[0][0]).toMatchObject({ action: 'update', scope, seriesId: 'training' });
+      expect(titles()).toEqual(result);
+      expect((document.activeElement as HTMLElement).dataset['eventId']).toMatch(focus);
+      expect(document.querySelector('.beez-scheduler')!.textContent).toContain('Course');
+    });
+  }
+
+  test('deletes only what was chosen, and nothing after Cancel', async () => {
+    await render(<App />);
+    await userEvent.click(event('training@2027-02-10'));
+    await press('Delete');
+    await press('Cancel');
+    expect(dialogs()).toBe(1);
+    await press('Delete');
+    await userEvent.click(page.getByLabelText('This one and all after it'));
+    await press('Delete');
+    await expect.poll(dialogs).toBe(0);
+    expect(titles()).toEqual(['01 Training', '03 Training', '08 Training']);
+  });
+
+  test('a new rule counts for more than one, and a failure keeps the dialog open', async () => {
+    const onSeriesChange = vi.fn().mockRejectedValueOnce(new Error('The server is away.'));
+    await render(<App onSeriesChange={onSeriesChange} />);
+    await userEvent.click(event('training@2027-02-10'));
+    await userEvent.selectOptions(field('repeat'), 'day');
+    await press('Save');
+    expect(choices()).toEqual(['This one and all after it', 'All of them']);
+    await press('Save');
+    await expect.poll(() => top().querySelector('[role="alert"]')!.textContent).toBe('The server is away.');
+    expect(titles()).toHaveLength(6);
+    await press('Save');
+    await press('Save');
+    await expect.poll(dialogs).toBe(0);
+    expect(titles()).toEqual(['01 Training', '03 Training', '08 Training', '10 Training', '11 Training', '12 Training', '13 Training', '14 Training', '15 Training']);
+  });
+
+  test('a place that the app does not allow is refused', async () => {
+    const onSeriesChange = vi.fn();
+    await render(<App onSeriesChange={onSeriesChange} allowChange={place => (place.start.getDay() === 6 ? 'This is a day off.' : true)} />);
+    await userEvent.click(event('training@2027-02-10'));
+    await userEvent.fill(field('startDate'), '2027-02-13');
+    await userEvent.fill(field('endDate'), '2027-02-13');
+    await press('Save');
+    await press('Save');
+    await expect.poll(() => top().querySelector('[role="alert"]')!.textContent).toBe('This is a day off.');
+    expect(onSeriesChange).not.toHaveBeenCalled();
   });
 });

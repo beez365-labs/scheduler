@@ -1,4 +1,4 @@
-import type { RepeatRule, WeekStart } from '@beez365/scheduler-core';
+import type { RepeatRule, SeriesChange as CoreSeriesChange, WeekStart } from '@beez365/scheduler-core';
 
 /** An event in the scheduler. The app owns the list; the scheduler never changes it. */
 export interface SchedulerEvent {
@@ -16,7 +16,7 @@ export interface SchedulerEvent {
   editable?: boolean;
   /**
    * It repeats: give the scheduler one event with this rule, and it shows all of them. `start` and
-   * `end` are those of the first one. For now, people can read them, and not change them.
+   * `end` are those of the first one. People can change them when the app has `onSeriesChange`.
    */
   repeat?: RepeatRule;
   /** On an event of a series, in `onEventClick`: the `id` of the event with the rule. */
@@ -64,3 +64,9 @@ export interface Chosen {
   /** Minutes since midnight, in the week and day views. */
   minutes?: number;
 }
+
+/**
+ * What to save after a change of a series, all of it or nothing: events to change, to add and to delete.
+ * `applySeriesChange(events, change)` gives your new list.
+ */
+export type SeriesChange = CoreSeriesChange<SchedulerEvent>;

@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 
 // Models and services
 import { MouseMove } from './mouse-move';
-import { EventMove, MovingEvent, SchedulerEvent } from '../../models/event.model';
+import { EventMove, MovingEvent, SchedulerEvent, SeriesChange } from '../../models/event.model';
 import { SchedulerConfig, SchedulerOptions, ViewType, DEFAULT_SCHEDULER_CONFIG } from '../../models/scheduler-config.model';
 import { SchedulerError, ErrorType } from '../../models/error.model';
 import { EventService } from '../../services/event.service';
@@ -24,7 +24,7 @@ import { ErrorDisplayComponent } from '../error-display/error-display.component'
 import { BeezButtonComponent, BeezIconComponent, BeezTooltipDirective, SchedulerToastsComponent } from '../../ui';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
 import {
-  ChangeAnswer, Period, addRefusedMessage, expandRepeating, isRepeating, rangeShown, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isLongEvent, isMove, isSamePeriod, itemsInPeriod,
+  ChangeAnswer, Period, SeriesScope, addRefusedMessage, changeSeries, changedId, deleteFromSeries, expandRepeating, isRepeating, rangeShown, changeRefusal, daySelection, daysShown, eventKeyAction, eventListLabel, isLongEvent, isMove, isSamePeriod, itemsInPeriod,
   listEventLabel, lockedAnnouncement, moveFailedMessage, moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement,
   moveStopAnnouncement, nextListFocus, periodRange, periodStepLabel, periodTitle, roundToNearestMinutes, slotSelection,
   slotSelectionAnnouncement, stepPeriod
@@ -92,6 +92,11 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   /** After `eventUpdate`, when an event got another length outside the dialog. Save in `eventUpdate`, not here. */
   @Output() eventResize = new EventEmitter<EventMove>();
   @Output() eventDelete = new EventEmitter<string>();
+  /**
+   * The user changed or deleted events of a series: one, one and all after it, or all. Save everything in it
+   * together, or nothing. Without it, people can only read events that repeat.
+   */
+  @Output() seriesChange = new EventEmitter<SeriesChange>();
   @Output() viewChange = new EventEmitter<ViewType>();
   @Output() dateChange = new EventEmitter<Date>();
 
@@ -109,7 +114,8 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
 
   /** The event with the rule, when one of its series is open. */
   get selectedSeries(): SchedulerEvent | null {
-    return this.schedulerEvents.find(event => event.id === this.selectedEvent?.seriesId) ?? null;
+    const selected = this.selectedEvent;
+    return (selected?.repeat && this.schedulerEvents.find(event => event.id === selected.seriesId)) || null;
   }
 
   /** What the views show: the events of the app, with every event of a series that is in the days shown. */
@@ -117,8 +123,8 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
     const { from, to } = rangeShown(this.currentDate, this.currentView, this.weekStart);
     const events = this.schedulerEvents;
     if (this.shown?.events !== events || this.shown.from !== from.getTime() || this.shown.to !== to.getTime()) {
-      // People can't change a series yet, so its events open to read.
-      const locked = events.map(event => (event.repeat ? { ...event, editable: false } : event));
+      // For an app that can't save a change of a series: its events open to read.
+      const locked = this.seriesChange.observed ? events : events.map(event => (event.repeat ? { ...event, editable: false } : event));
       this.shown = { events, from: from.getTime(), to: to.getTime(), result: expandRepeating(locked, from, to) };
     }
     return this.shown.result;
@@ -576,7 +582,8 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       return;
     }
     const event = this.shownEvents.find(other => other.id === id);
-    if (event) {
+    // One of a series is changed in the dialog.
+    if (event && !(event.repeat && event.editable !== false)) {
       key.preventDefault();
       key.stopPropagation();
       this.startMove(event);
@@ -804,6 +811,27 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
       this.eventCreate.emit(newEvent);
     }
     this.closeEventDialog();
+  }
+
+  onSeriesSave(event: SchedulerEvent, scope: SeriesScope): void {
+    const series = this.selectedSeries;
+    if (series) {
+      this.applySeriesChange(changeSeries(series, event, scope, this.eventService.generateEventId(), this.schedulerEvents), event);
+    }
+  }
+
+  onSeriesDelete(scope: SeriesScope): void {
+    const [series, event] = [this.selectedSeries, this.selectedEvent];
+    if (series && event?.occurrence) {
+      this.applySeriesChange(deleteFromSeries(series, event.occurrence, scope, this.schedulerEvents), event);
+    }
+  }
+
+  private applySeriesChange(change: SeriesChange, event: SchedulerEvent): void {
+    this.eventService.applySeriesChange(change, event.title);
+    this.seriesChange.emit(change);
+    this.closeEventDialog();
+    this.keepFocus(changedId(change, event.start));
   }
 
   onEventDeleteConfirm(eventId: string): void {

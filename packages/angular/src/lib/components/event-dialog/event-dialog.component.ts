@@ -14,9 +14,10 @@ import { FocusManagementService } from '../../services/focus-management.service'
 import { AnnouncementService } from '../../services/announcement.service';
 import { KeyboardNavigationService } from '../../services/keyboard-navigation.service';
 import {
-  ChangeAnswer, Period, RepeatDraft, RepeatIssue, ValidationIssue, WeekStart, changeRefusal, eventPlaceLabel, fromRepeatDraft, isEventValid, isSamePeriod,
+  ChangeAnswer, Period, RepeatDraft, RepeatIssue, SeriesScope, ValidationIssue, WeekStart, changeRefusal, changeSeries, eventPlaceLabel, fromRepeatDraft, isEventValid, isSamePeriod,
   repeatSentence, roundToNearestMinutes, toRepeatDraft, validateEvent, validateRepeat, validationAnnouncement
 } from '@beez365/scheduler-core';
+import { SeriesDialogComponent } from './series-dialog.component';
 import { RepeatFieldsComponent } from './repeat-fields.component';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
 import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../../ui';
@@ -30,7 +31,8 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
     BeezButtonComponent,
     BeezIconComponent,
     ConfirmationDialogComponent,
-    RepeatFieldsComponent
+    RepeatFieldsComponent,
+    SeriesDialogComponent
 ],
   template: `
     <beez-dialog
@@ -196,9 +198,9 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
             }
           </div>
           <!-- An event that was changed alone does not repeat itself. -->
-          @if (!eventData.seriesId) {
+          @if (series || !eventData.seriesId) {
             <div class="form-section">
-              <app-repeat-fields [(draft)]="repeat" [start]="eventData.start" [weekStart]="weekStart" [issues]="repeatIssues" [errorsId]="errorsId"
+              <app-repeat-fields [(draft)]="repeat" [start]="ruleStart" [weekStart]="weekStart" [issues]="repeatIssues" [errorsId]="errorsId"
                 [sentence]="repeatText" />
             </div>
           }
@@ -273,9 +275,17 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
       </div>
     </beez-dialog>
     
+    <app-series-dialog
+      [visible]="!!series && (!!changing || showConfirmDialog)"
+      [series]="series"
+      [event]="event"
+      [changed]="changing"
+      (confirm)="onSeriesConfirm($event)"
+      (cancel)="onSeriesCancel()" />
+
     <!-- Enhanced Confirmation Dialog -->
     <lib-confirmation-dialog
-      [visible]="showConfirmDialog"
+      [visible]="showConfirmDialog && !series"
       [eventData]="eventData"
       title="Delete Event"
       message="Are you sure you want to delete this event?"
@@ -679,6 +689,9 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   @Output() save = new EventEmitter<SchedulerEvent>();
   @Output() delete = new EventEmitter<string>();
+  /** An event of a series was changed or deleted, and what the user chose. */
+  @Output() seriesSave = new EventEmitter<{ event: SchedulerEvent; scope: SeriesScope }>();
+  @Output() seriesDelete = new EventEmitter<SeriesScope>();
   @Output() close = new EventEmitter<void>();
 
   eventData: SchedulerEvent | null = null;
@@ -880,7 +893,8 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       };
       this.updateDateStrings();
     }
-    this.repeat = toRepeatDraft(this.eventData?.repeat);
+    this.repeat = this.series ? toRepeatDraft(this.series.repeat, new Date(this.series.start)) : toRepeatDraft(this.eventData?.repeat);
+    this.changing = null;
     this.validationErrors = [];
     this.validationIssues = [];
     this.repeatIssues = [];
@@ -979,6 +993,10 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   onSave(): void {
     
     if (this.eventData && this.validateEvent()) {
+      if (this.series) {
+        this.changing = this.withRule(this.eventData);
+        return;
+      }
       this.isSaving = true;
       
       try {
@@ -987,9 +1005,7 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         const action = this.isEditMode ? 'Updating' : 'Creating';
         this.announcementService.announce(`${action} event: ${this.eventData.title}`);
         
-        const { repeat: previous, ...event } = this.eventData;
-        const rule = fromRepeatDraft(this.repeat, event.start, previous);
-        this.save.emit(rule ? { ...event, repeat: rule } : event);
+        this.save.emit(this.withRule(this.eventData));
         
         // Close the dialog after successful save
         this.onClose();
@@ -1066,7 +1082,7 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private validateEvent(): boolean {
     this.validationIssues = validateEvent(this.eventData);
-    this.repeatIssues = this.eventData ? validateRepeat(this.repeat, this.eventData.start) : [];
+    this.repeatIssues = this.eventData ? validateRepeat(this.repeat, this.ruleStart) : [];
     this.validationErrors = [...this.validationIssues, ...this.repeatIssues].map(issue => issue.message);
     if (this.validationErrors.length > 0) {
       this.announceValidationErrors();
@@ -1084,14 +1100,44 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   repeat: RepeatDraft = toRepeatDraft();
   repeatIssues: RepeatIssue[] = [];
+  /** An event of a series as it was changed, while the user chooses what to change. */
+  changing: SchedulerEvent | null = null;
+
+  /** The rule is that of the series, which begins with its first event. */
+  get ruleStart(): Date | null {
+    return this.series ? new Date(this.series.start) : this.eventData?.start ?? null;
+  }
+
+  private withRule({ repeat: previous, ...event }: SchedulerEvent): SchedulerEvent {
+    const rule = fromRepeatDraft(this.repeat, this.ruleStart ?? event.start, previous);
+    return rule ? { ...event, repeat: rule } : event;
+  }
+
+  onSeriesConfirm(scope: SeriesScope): void {
+    const event = this.changing;
+    this.onSeriesCancel();
+    if (event) {
+      this.seriesSave.emit({ event, scope });
+    } else {
+      this.seriesDelete.emit(scope);
+    }
+    this.onClose();
+  }
+
+  onSeriesCancel(): void {
+    this.changing = null;
+    this.showConfirmDialog = false;
+  }
 
   /** The rule in words, while it can be read. */
   get repeatText(): string {
     const event = this.eventData;
-    if (!event || validateEvent({ ...event, title: 'x' }).length || validateRepeat(this.repeat, event.start).length) {
+    if (!event || validateEvent({ ...event, title: 'x' }).length || validateRepeat(this.repeat, this.ruleStart).length) {
       return '';
     }
-    return repeatSentence({ start: event.start, end: event.end, allDay: event.allDay, repeat: fromRepeatDraft(this.repeat, event.start, event.repeat) });
+    // For a series: as it is when all of it is changed.
+    const changed = this.withRule(event);
+    return repeatSentence(this.series ? changeSeries(this.series, changed, 'all', '').update[0] : changed);
   }
 
   get seriesSentence(): string {

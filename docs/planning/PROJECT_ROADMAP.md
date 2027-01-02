@@ -110,8 +110,8 @@ Gate: we commit to not breaking the public API without a major version.
   - [x] The rules in the core
   - [x] Both versions show them
   - [x] "Repeat" in the dialog
-  - [ ] Change and delete: only this one, or all
-  - [ ] This one and all after it
+  - [x] Change and delete: only this one, or all
+  - [x] This one and all after it
   - [ ] Moving with the mouse and the keyboard
   - [ ] Demos, guide and testing checklist
 - [ ] **0.7:** date and time formats and other languages, start and end hours, hide weekends

@@ -166,4 +166,81 @@ describe('SchedulerComponent repeating events', () => {
       expect(field('repeat')).toBeNull();
     });
   });
+
+  describe('changing a series', () => {
+    const dialog = () => Array.from(document.querySelectorAll<HTMLElement>('dialog[open]')).pop()!;
+    const choices = () => Array.from(dialog().querySelectorAll('input[name="seriesScope"]') as NodeListOf<HTMLInputElement>, input => input.value);
+    let changed: jasmine.Spy;
+
+    async function press(name: string): Promise<void> {
+      Array.from(dialog().querySelectorAll('button')).find(button => button.textContent?.trim() === name)!.click();
+      await settle();
+    }
+    async function type(id: string, value: string): Promise<void> {
+      const field = document.querySelector(`#${id}`) as HTMLInputElement;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      field.dispatchEvent(new Event('change'));
+      await settle();
+    }
+    async function choose(scope: string): Promise<void> {
+      (dialog().querySelector(`[value="${scope}"]`) as HTMLInputElement).click();
+      await settle();
+    }
+    async function open(): Promise<void> {
+      fixture = TestBed.createComponent(SchedulerComponent);
+      changed = jasmine.createSpy('seriesChange');
+      fixture.componentInstance.seriesChange.subscribe(changed);
+      fixture.componentRef.setInput('events', [training, visit]);
+      fixture.componentRef.setInput('view', 'month');
+      fixture.componentRef.setInput('currentDate', training.start);
+      await settle();
+      event('training@2027-02-10').click();
+      await settle();
+    }
+    const titles = () => Array.from(fixture.nativeElement.querySelectorAll('[data-event-id]') as NodeListOf<HTMLElement>, element =>
+      `${element.closest<HTMLElement>('[data-date]')!.dataset['date']!.slice(8)} ${element.querySelector('.event-title')!.textContent!.trim()}`)
+      .filter(text => !text.includes('Visit'));
+
+    for (const [scope, result, focus] of [
+      ['one', ['01 Training', '03 Training', '08 Training', '10 Course', '15 Training', '17 Training'], /^event-[^@]+$/],
+      ['following', ['01 Training', '03 Training', '08 Training', '10 Course', '15 Course', '17 Course'], /^event-.+@2027-02-10$/],
+      ['all', ['01 Course', '03 Course', '08 Course', '10 Course', '15 Course', '17 Course'], /^training@2027-02-10$/],
+    ] as [string, string[], RegExp][]) {
+      it(`changes ${scope}`, async () => {
+        await open();
+        expect(document.querySelector('app-repeat-fields [role="status"]')!.textContent).toContain('6 times. The last one is Wednesday, February 17, 2027.');
+        await type('title', 'Course');
+        await press('Save');
+        expect(choices()).toEqual(['one', 'following', 'all']);
+        expect(changed).not.toHaveBeenCalled();
+        await choose(scope);
+        await press('Save');
+        expect(changed).toHaveBeenCalledOnceWith(jasmine.objectContaining({ action: 'update', scope, seriesId: 'training' }));
+        expect(titles()).toEqual(result);
+        expect(document.querySelector('dialog[open]')).toBeNull();
+        expect((document.activeElement as HTMLElement).dataset['eventId']).toMatch(focus);
+      });
+    }
+
+    it('deletes only what was chosen, and nothing after Cancel', async () => {
+      await open();
+      await press('Delete');
+      await press('Cancel');
+      expect(changed).not.toHaveBeenCalled();
+      await press('Delete');
+      await choose('following');
+      await press('Delete');
+      expect(titles()).toEqual(['01 Training', '03 Training', '08 Training']);
+    });
+
+    it('does not offer a new rule for only one', async () => {
+      await open();
+      await type('repeat', 'day');
+      await press('Save');
+      expect(choices()).toEqual(['following', 'all']);
+      await press('Save');
+      expect(titles()).toEqual(['01 Training', '03 Training', '08 Training', '10 Training', '11 Training', '12 Training', '13 Training', '14 Training', '15 Training']);
+    });
+  });
 });

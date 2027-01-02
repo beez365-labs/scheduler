@@ -104,7 +104,9 @@ How to start a demo (after `npm install`):
 - [ ] An event with "Repeat" shows on all its days, with the sign, in every view
 - [ ] The sentence under "Repeat" changes with every choice, and names the right last day
 - [ ] "Save" without a day of the week, or with a wrong number, says what is wrong
-- [ ] An event of a series opens, and says its rule
+- [ ] After a change, and for a delete, the dialog asks: only this one, this one and all after it, or all of them. Each does what it says
+- [ ] Cancel in that question goes back to the dialog, and nothing is lost
+- [ ] After a change of the rule, "Only this one" is not there
 
 ### Screen reader (VoiceOver on Mac, at least once)
 - [ ] Days and slots are read with their date and time, and with any events in them

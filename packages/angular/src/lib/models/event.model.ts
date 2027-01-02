@@ -1,6 +1,7 @@
-import type { RepeatRule } from '@beez365/scheduler-core';
+import type { RepeatRule, SeriesChange as CoreSeriesChange } from '@beez365/scheduler-core';
 
-export type { RepeatRule, RepeatUnit } from '@beez365/scheduler-core';
+export { applySeriesChange } from '@beez365/scheduler-core';
+export type { RepeatRule, RepeatUnit, SeriesScope } from '@beez365/scheduler-core';
 
 export interface SchedulerEvent {
   id: string;
@@ -17,7 +18,7 @@ export interface SchedulerEvent {
   editable?: boolean;
   /**
    * It repeats: give the scheduler one event with this rule, and it shows all of them. `start` and
-   * `end` are those of the first one. For now, people can read them, and not change them.
+   * `end` are those of the first one. People can change them when the app listens to `seriesChange`.
    */
   repeat?: RepeatRule;
   /** On an event of a series, in `eventClick`: the `id` of the event with the rule. */
@@ -60,3 +61,9 @@ export interface RecurrencePattern {
   endDate?: Date;
   occurrences?: number;
 }
+
+/**
+ * What to save after a change of a series, all of it or nothing: events to change, to add and to delete.
+ * `applySeriesChange(events, change)` gives your new list.
+ */
+export type SeriesChange = CoreSeriesChange<SchedulerEvent>;

@@ -143,7 +143,8 @@ export class BeezDialogComponent implements AfterViewInit, OnDestroy {
   }
 
   protected onNativeClose(): void {
-    if (this.visible()) {
+    // The event comes late: the dialog can be open again by then.
+    if (this.visible() && !this.dialog().nativeElement.open) {
       this.visible.set(false);
     }
   }

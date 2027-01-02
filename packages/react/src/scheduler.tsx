@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  addRefusedMessage, changeRefusal, daySelection, daysShown, eventChangeMessage, eventKeyAction, expandRepeating, rangeShown, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
+  addRefusedMessage, changedId, changeRefusal, changeSeries, deleteFromSeries, daySelection, daysShown, eventChangeMessage, eventKeyAction, expandRepeating, rangeShown, isLongEvent, isMove, isSamePeriod, lockedAnnouncement, moveFailedMessage,
   moveKeyResult, moveMessage, movePlaceAnnouncement, moveStartAnnouncement, moveStopAnnouncement, periodStepLabel, periodTitle,
   schedulerReducer, showingAnnouncement, slotSelection,
   type ChangeAnswer, type DateSelection, type Period, type SchedulerAction, type SchedulerView,
@@ -17,7 +17,7 @@ import { MonthView } from './month-view.js';
 import type { MoveState, MovingEvent } from './moving.js';
 import { Theme } from './theme.js';
 import { TimelineView } from './timeline-view.js';
-import type { BusinessHours, Chosen, EventMove, SchedulerEvent, SchedulerOptions } from './types.js';
+import type { BusinessHours, Chosen, EventMove, SchedulerEvent, SchedulerOptions, SeriesChange } from './types.js';
 import { useMouseMove } from './use-mouse-move.js';
 import { useControlled } from './use-controlled.js';
 
@@ -75,6 +75,11 @@ export interface SchedulerProps {
   allowChange?: (event: SchedulerEvent, place: Period) => ChangeAnswer;
   /** The user deleted an event. */
   onEventDelete?: (id: string) => void | Promise<unknown>;
+  /**
+   * The user changed or deleted events of a series: one, one and all after it, or all. Save everything in it
+   * together, or nothing. Without it, people can only read events that repeat.
+   */
+  onSeriesChange?: (change: SeriesChange) => void | Promise<unknown>;
   /** A message for the user, also with `messages="none"`: for an app that shows it in its own way. */
   onMessage?: (message: SchedulerMessage) => void;
   /**
@@ -97,7 +102,7 @@ const VIEWS: ReadonlyArray<{ id: SchedulerView; label: string }> = [
   { id: 'list', label: 'List' },
 ];
 
-/** People can't change a series yet, so its events open to read. */
+/** For an app that can't save a change of a series: its events open to read. */
 function lockSeries(event: SchedulerEvent): SchedulerEvent {
   return event.repeat ? { ...event, editable: false } : event;
 }
@@ -111,7 +116,7 @@ function mouseClass({ action, event }: MovingEvent): string {
 export function Scheduler({
   events = NO_EVENTS, view: viewProp, defaultView = 'month', currentDate, defaultDate, options, height = 'auto',
   editable = true, selectable = true, messages = 'inline', nonce,
-  onEventClick, onEventCreate, onEventUpdate, onEventDrop, onEventResize, allowChange, onEventDelete, onMessage, onDateSelect, onViewChange, onDateChange,
+  onEventClick, onEventCreate, onEventUpdate, onEventDrop, onEventResize, allowChange, onEventDelete, onSeriesChange, onMessage, onDateSelect, onViewChange, onDateChange,
 }: SchedulerProps) {
   const weekStart = options?.firstDayOfWeek ?? 0;
   const duration = options?.defaultEventDuration ?? 30;
@@ -130,11 +135,12 @@ export function Scheduler({
   /** The event whose dialog has just closed: focus stays with it, or with its day or time when it is gone. */
   const returnTo = useRef<string | null>(null);
 
+  const canChangeSeries = !!onSeriesChange;
   const shownEvents = useMemo(() => {
     const { from, to } = rangeShown(date, view, weekStart);
     const placed = waiting.length ? events.map(event => waiting.find(other => other.id === event.id) ?? event) : events;
-    return expandRepeating(placed.some(event => event.repeat) ? placed.map(lockSeries) : placed, from, to);
-  }, [events, waiting, date, view, weekStart]);
+    return expandRepeating(!canChangeSeries && placed.some(event => event.repeat) ? placed.map(lockSeries) : placed, from, to);
+  }, [events, waiting, date, view, weekStart, canChangeSeries]);
   // The app can take an event away while it moves.
   const moving = move && (move.action === 'draw' || events.some(event => event.id === move.previous.id)) ? move : null;
   const canMove = editable && !!onEventUpdate && options?.dragging !== false;
@@ -179,7 +185,7 @@ export function Scheduler({
     }
     setMove(null);
     onEventClick?.(event);
-    if (editable && (onEventUpdate || onEventDelete)) {
+    if (editable && (onEventUpdate || onEventDelete || (event.repeat && canChangeSeries))) {
       setEditing({ event, isNew: false });
     }
   }
@@ -227,6 +233,13 @@ export function Scheduler({
     if (refusal) {
       throw new Error(refusal);
     }
+  }
+
+  /** Asks the app to save a change of a series. The dialog shows the error when it fails. */
+  async function saveSeries(change: SeriesChange, event: SchedulerEvent): Promise<void> {
+    await onSeriesChange!(change);
+    tell({ type: 'success', ...eventChangeMessage(change.action === 'delete' ? 'deleted' : 'updated', event.title) });
+    closeDialog(changedId(change, event.start));
   }
 
   // Moving an event
@@ -324,6 +337,9 @@ export function Scheduler({
     };
   });
 
+  /** The event with the rule, when one of its series is open. */
+  const editingSeries = editing?.event.repeat && events.find(event => event.id === editing.event.seriesId);
+
   const mouse = useMouseMove({
     days: daysShown(date, view, weekStart),
     step: options?.dragStep,
@@ -369,7 +385,8 @@ export function Scheduler({
     }
     const id = (key.target as HTMLElement).dataset['eventId'];
     const event = canMove && view !== 'list' && eventKeyAction(key) === 'move' && shownEvents.find(other => other.id === id);
-    if (event) {
+    // One of a series is changed in the dialog.
+    if (event && !(event.repeat && canChangeSeries)) {
       key.preventDefault();
       key.stopPropagation();
       startMove(event);
@@ -467,11 +484,19 @@ export function Scheduler({
         {view === 'list' && <ListView date={date} events={shownEvents} weekStart={weekStart} onEventOpen={openEvent} />}
       </div>
       {editing && !editing.isNew && editing.event.editable === false && (
-        <LockedDialog event={editing.event} series={events.find(event => event.id === editing.event.seriesId)} onClose={() => closeDialog(editing.event.id)} />
+        <LockedDialog event={editing.event} series={editingSeries} onClose={() => closeDialog(editing.event.id)} />
       )}
       {editing && (editing.isNew || editing.event.editable !== false) && (
         <EventDialog key={editing.event.id} event={editing.event} isNew={editing.isNew} duration={duration} weekStart={weekStart}
           onClose={() => closeDialog(editing.event.id)}
+          series={editingSeries}
+          onSeriesSave={editingSeries && (async (event, scope) => {
+            if (!isSamePeriod(event, editing.event)) {
+              assertAllowed(event);
+            }
+            await saveSeries(changeSeries(editingSeries, event, scope, newEvent(event.start, duration).id, events), event);
+          })}
+          onSeriesDelete={editingSeries && (scope => saveSeries(deleteFromSeries(editingSeries, editing.event.occurrence!, scope, events), editing.event))}
           onSave={editing.isNew
             ? onEventCreate && (async event => {
               assertAllowed(event);

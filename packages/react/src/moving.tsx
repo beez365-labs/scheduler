@@ -32,7 +32,7 @@ export function eventClass(base: string, event: SchedulerEvent, { moving, waitin
 
 /** For screen readers: the key that moves this event. */
 export function moveShortcut(event: SchedulerEvent, { canMove }: MoveState): string | undefined {
-  return canMove && event.editable !== false ? 'M' : undefined;
+  return canMove && event.editable !== false && !event.repeat ? 'M' : undefined;
 }
 
 /** The title of an event, with the sign of one that repeats. Its label says it in words. */

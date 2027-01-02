@@ -196,6 +196,8 @@
     [defaultEventDuration]="schedulerConfig.defaultEventDuration"
     (save)="onEventSave($event)"
     (delete)="onEventDeleteConfirm($event)"
+    (seriesSave)="onSeriesSave($event.event, $event.scope)"
+    (seriesDelete)="onSeriesDelete($event)"
     (close)="closeEventDialog()">
   </app-event-dialog>
 

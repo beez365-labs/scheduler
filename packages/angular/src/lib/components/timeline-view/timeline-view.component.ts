@@ -986,7 +986,7 @@ export class TimelineViewComponent implements OnInit, OnChanges, AfterViewInit, 
 
   /** For screen readers: the key that moves this event. */
   moveShortcut(event: SchedulerEvent): string | null {
-    return this.canMove && event.editable !== false ? 'M' : null;
+    return this.canMove && event.editable !== false && !event.repeat ? 'M' : null;
   }
 
   formatTime(date: Date): string {
