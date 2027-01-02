@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Core: `occurrencesBetween`, `lastOccurrence` and `expandRepeating`, the rules for repeating events ([decision 37](docs/decisions/DECISIONS.md#37-how-repeating-events-work))
-- **Repeating events are shown,** in every view of both versions: give one event a rule, `repeat`. A sign marks them, and screen readers hear "repeats". For now they open to read: people can't add or change them in the dialog yet
+- **Repeating events are shown,** in every view of both versions: give one event a rule, `repeat`. A sign marks them, and screen readers hear "repeats". For now they open to read: people can't change them yet
+- **"Repeat" in the dialog,** for a new event and for one that doesn't repeat yet: every few days, weeks or months, on chosen days of the week, with an end or without. A sentence says the rule, with the last day
 - Angular: `recurring` and `recurrencePattern` are marked as old. They never did anything
 
 ### Fixed

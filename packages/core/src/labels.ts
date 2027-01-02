@@ -184,7 +184,7 @@ export function eventChangeMessage(change: 'created' | 'updated' | 'deleted', ti
 }
 
 /** "Form has 2 validation errors. Title is required. End date must be after start date". */
-export function validationAnnouncement(issues: readonly ValidationIssue[]): string {
+export function validationAnnouncement(issues: readonly Pick<ValidationIssue, 'message'>[]): string {
   if (issues.length === 0) {
     return '';
   }

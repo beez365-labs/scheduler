@@ -109,7 +109,7 @@ Gate: we commit to not breaking the public API without a major version.
 - [ ] **0.6:** repeating events, in both frameworks ([decision 37](../decisions/DECISIONS.md#37-how-repeating-events-work))
   - [x] The rules in the core
   - [x] Both versions show them
-  - [ ] "Repeat" in the dialog
+  - [x] "Repeat" in the dialog
   - [ ] Change and delete: only this one, or all
   - [ ] This one and all after it
   - [ ] Moving with the mouse and the keyboard

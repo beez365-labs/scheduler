@@ -1,6 +1,7 @@
 import axe from 'axe-core';
-import { act } from 'react';
+import { act, useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Scheduler, type SchedulerEvent, type SchedulerProps } from './index.js';
 import './styles.css';
@@ -56,5 +57,102 @@ describe('Repeating events', () => {
     expect(document.querySelector('dialog[open] [type="submit"]')).toBeNull();
     expect(event('training@2027-02-08').getAttribute('aria-keyshortcuts')).toBeNull();
     expect(event('visit').getAttribute('aria-keyshortcuts')).toBe('M');
+  });
+});
+
+describe('Repeat in the dialog', () => {
+  const field = (name: string) => document.querySelector<HTMLInputElement>(`dialog [name="${name}"]`)!;
+  const dialog = () => document.querySelector<HTMLElement>('dialog[open]');
+  const sentence = () => dialog()!.querySelector('[role="status"]')!.textContent;
+  const weekday = (name: string) => page.getByRole('button', { name, exact: true });
+  const choose = (unit: string) => userEvent.selectOptions(field('repeat'), unit);
+
+  /** An app that keeps its events. */
+  function App({ onEventCreate, onEventUpdate, start = [visit] }: SchedulerProps & { start?: SchedulerEvent[] }) {
+    const [events, setEvents] = useState(start);
+    return (
+      <Scheduler events={events} defaultDate={training.start} options={{ firstDayOfWeek: 1 }} height={600}
+        onEventCreate={event => {
+          onEventCreate?.(event);
+          setEvents(last => [...last, event]);
+        }}
+        onEventUpdate={event => {
+          onEventUpdate?.(event);
+          setEvents(last => last.map(other => (other.id === event.id ? event : other)));
+        }} />
+    );
+  }
+  async function add(day: string): Promise<void> {
+    await userEvent.dblClick(document.querySelector(`[data-date="${day}"]`)!);
+    await userEvent.fill(field('title'), 'Course');
+    await userEvent.fill(field('startTime'), '09:00');
+    await userEvent.fill(field('endTime'), '10:00');
+  }
+
+  test('a new event repeats on the chosen days, a number of times', async () => {
+    const onEventCreate = vi.fn();
+    await render(<App onEventCreate={onEventCreate} />);
+    await add('2027-02-01');
+    expect(field('every')).toBeNull();
+    await choose('week');
+    expect(sentence()).toBe('Every week on Monday, 09:00 to 10:00, without an end.');
+    await weekday('Wednesday').click();
+    await userEvent.fill(field('count'), '6');
+    expect(sentence()).toBe('Every week on Monday and Wednesday, 09:00 to 10:00, 6 times. The last one is Wednesday, February 17, 2027.');
+    expect((await axe.run(dialog()!)).violations).toEqual([]);
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    await expect.poll(dialog).toBeNull();
+    const [saved] = onEventCreate.mock.calls[0] as [SchedulerEvent];
+    expect(saved).toMatchObject({ title: 'Course', start: new Date(2027, 1, 1, 9), repeat: { unit: 'week', days: [1, 3], count: 6 } });
+    expect(shown().filter(id => id !== 'visit')).toHaveLength(6);
+  });
+
+  test('an event gets a rule, and goes back to none before saving', async () => {
+    const onEventUpdate = vi.fn();
+    await render(<App onEventUpdate={onEventUpdate} />);
+    await userEvent.click(event('visit'));
+    await choose('month');
+    await choose('never');
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    await expect.poll(dialog).toBeNull();
+    expect(onEventUpdate).toHaveBeenLastCalledWith(visit);
+    await userEvent.click(event('visit'));
+    await choose('day');
+    await userEvent.fill(field('every'), '3');
+    await userEvent.fill(field('until'), '2027-02-10');
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    await expect.poll(dialog).toBeNull();
+    expect(onEventUpdate).toHaveBeenLastCalledWith({ ...visit, repeat: { unit: 'day', every: 3, until: new Date(2027, 1, 10) } });
+    expect(shown()).toEqual(['visit@2027-02-02', 'visit@2027-02-05', 'visit@2027-02-08']);
+    // The event is a series now: the focus is on the first one.
+    expect((document.activeElement as HTMLElement).dataset['eventId']).toBe('visit@2027-02-02');
+  });
+
+  test('says what is wrong, goes to that field, and saves nothing', async () => {
+    const onEventCreate = vi.fn();
+    await render(<App onEventCreate={onEventCreate} />);
+    await add('2027-02-01');
+    await choose('week');
+    await weekday('Monday').click();
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    expect(dialog()!.querySelector('[role="alert"]')!.textContent).toBe('Choose at least one day of the week');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Monday');
+    expect(sentence()).toBe('');
+    await weekday('Tuesday').click();
+    await userEvent.fill(field('every'), '0');
+    await userEvent.click(page.getByRole('button', { name: 'Save' }));
+    expect(document.activeElement).toBe(field('every'));
+    expect(field('every').getAttribute('aria-invalid')).toBe('true');
+    expect(onEventCreate).not.toHaveBeenCalled();
+  });
+
+  test('one of a series says its rule, and one that was changed alone has no Repeat', async () => {
+    await render(<App start={[training, { ...visit, seriesId: 'training', occurrence: new Date(2027, 1, 1, 9) }]} />);
+    await userEvent.click(event('training@2027-02-10'));
+    expect(dialog()!.textContent).toContain('Every week on Monday and Wednesday, 09:00 to 10:00, 6 times. The last one is Wednesday, February 17, 2027.');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(event('visit'));
+    expect(field('title').value).toBe('Visit');
+    expect(field('repeat')).toBeNull();
   });
 });

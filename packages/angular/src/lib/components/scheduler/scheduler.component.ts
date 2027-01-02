@@ -107,6 +107,11 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   readonly isRepeating = isRepeating;
   private shown: { events: SchedulerEvent[]; from: number; to: number; result: readonly SchedulerEvent[] } | null = null;
 
+  /** The event with the rule, when one of its series is open. */
+  get selectedSeries(): SchedulerEvent | null {
+    return this.schedulerEvents.find(event => event.id === this.selectedEvent?.seriesId) ?? null;
+  }
+
   /** What the views show: the events of the app, with every event of a series that is in the days shown. */
   get shownEvents(): readonly SchedulerEvent[] {
     const { from, to } = rangeShown(this.currentDate, this.currentView, this.weekStart);
@@ -424,7 +429,7 @@ export class SchedulerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   /** The first day of the week, from the configuration. */
-  private get weekStart() {
+  get weekStart() {
     return this.schedulerConfig.firstDayOfWeek || 0;
   }
 

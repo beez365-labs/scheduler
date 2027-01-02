@@ -13,7 +13,11 @@ import { AccessibilityService } from '../../services/accessibility.service';
 import { FocusManagementService } from '../../services/focus-management.service';
 import { AnnouncementService } from '../../services/announcement.service';
 import { KeyboardNavigationService } from '../../services/keyboard-navigation.service';
-import { ChangeAnswer, Period, ValidationIssue, changeRefusal, eventPlaceLabel, isEventValid, isSamePeriod, roundToNearestMinutes, validateEvent, validationAnnouncement } from '@beez365/scheduler-core';
+import {
+  ChangeAnswer, Period, RepeatDraft, RepeatIssue, ValidationIssue, WeekStart, changeRefusal, eventPlaceLabel, fromRepeatDraft, isEventValid, isSamePeriod,
+  repeatSentence, roundToNearestMinutes, toRepeatDraft, validateEvent, validateRepeat, validationAnnouncement
+} from '@beez365/scheduler-core';
+import { RepeatFieldsComponent } from './repeat-fields.component';
 import { installSchedulerTheme } from '../../theme/scheduler-theme';
 import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../../ui';
 
@@ -25,7 +29,8 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
     BeezDialogComponent,
     BeezButtonComponent,
     BeezIconComponent,
-    ConfirmationDialogComponent
+    ConfirmationDialogComponent,
+    RepeatFieldsComponent
 ],
   template: `
     <beez-dialog
@@ -42,6 +47,9 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
           <div class="form-section">
             <h4 class="section-title">{{ eventData.title }}</h4>
             <div>{{ getPlaceLabel() }}</div>
+            @if (series?.repeat) {
+              <div><beez-icon name="repeat" /> {{ seriesSentence }}</div>
+            }
             @if (eventData.description) {
               <div>{{ eventData.description }}</div>
             }
@@ -187,6 +195,13 @@ import { BeezButtonComponent, BeezDialogComponent, BeezIconComponent } from '../
               </div>
             }
           </div>
+          <!-- An event that was changed alone does not repeat itself. -->
+          @if (!eventData.seriesId) {
+            <div class="form-section">
+              <app-repeat-fields [(draft)]="repeat" [start]="eventData.start" [weekStart]="weekStart" [issues]="repeatIssues" [errorsId]="errorsId"
+                [sentence]="repeatText" />
+            </div>
+          }
           <!-- Colors Section -->
           <div class="form-section">
             <h4 class="section-title">Appearance</h4>
@@ -654,6 +669,9 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() visible: boolean = false;
   @Input() isEditMode: boolean = false;
   @Input() event: SchedulerEvent | null = null;
+  /** The event with the rule, when `event` is one of its series. */
+  @Input() series: SchedulerEvent | null = null;
+  @Input() weekStart: WeekStart = 0;
   @Input() defaultEventDuration: number = 30; // Default to 30 minutes if not provided
 
   /** Asked when a new or changed time is saved: see the scheduler's `allowChange`. */
@@ -787,7 +805,7 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
    * Announce validation errors to screen readers
    */
   private announceValidationErrors(): void {
-    const message = validationAnnouncement(this.validationIssues);
+    const message = validationAnnouncement([...this.validationIssues, ...this.repeatIssues]);
     if (message) {
       this.announcementService.announce(message);
     }
@@ -862,8 +880,10 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       };
       this.updateDateStrings();
     }
+    this.repeat = toRepeatDraft(this.eventData?.repeat);
     this.validationErrors = [];
     this.validationIssues = [];
+    this.repeatIssues = [];
   }
 
   private updateDateStrings(): void {
@@ -967,7 +987,9 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         const action = this.isEditMode ? 'Updating' : 'Creating';
         this.announcementService.announce(`${action} event: ${this.eventData.title}`);
         
-        this.save.emit(this.eventData);
+        const { repeat: previous, ...event } = this.eventData;
+        const rule = fromRepeatDraft(this.repeat, event.start, previous);
+        this.save.emit(rule ? { ...event, repeat: rule } : event);
         
         // Close the dialog after successful save
         this.onClose();
@@ -1044,8 +1066,9 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private validateEvent(): boolean {
     this.validationIssues = validateEvent(this.eventData);
-    this.validationErrors = this.validationIssues.map(issue => issue.message);
-    if (this.validationIssues.length > 0) {
+    this.repeatIssues = this.eventData ? validateRepeat(this.repeat, this.eventData.start) : [];
+    this.validationErrors = [...this.validationIssues, ...this.repeatIssues].map(issue => issue.message);
+    if (this.validationErrors.length > 0) {
       this.announceValidationErrors();
       return false;
     }
@@ -1057,6 +1080,22 @@ export class EventDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.announcementService.announce(refusal);
     }
     return !refusal;
+  }
+
+  repeat: RepeatDraft = toRepeatDraft();
+  repeatIssues: RepeatIssue[] = [];
+
+  /** The rule in words, while it can be read. */
+  get repeatText(): string {
+    const event = this.eventData;
+    if (!event || validateEvent({ ...event, title: 'x' }).length || validateRepeat(this.repeat, event.start).length) {
+      return '';
+    }
+    return repeatSentence({ start: event.start, end: event.end, allDay: event.allDay, repeat: fromRepeatDraft(this.repeat, event.start, event.repeat) });
+  }
+
+  get seriesSentence(): string {
+    return this.series ? repeatSentence(this.series) : '';
   }
 
   /** The app has locked this event: people can read it, and nothing else. */

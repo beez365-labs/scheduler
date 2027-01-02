@@ -396,7 +396,7 @@ export function Scheduler({
       return;
     }
     returnTo.current = null;
-    const event = Array.from(root.querySelectorAll<HTMLElement>('[data-event-id]')).find(element => element.dataset['eventId'] === id);
+    const event = Array.from(root.querySelectorAll<HTMLElement>('[data-event-id]')).find(element => element.dataset['eventId'] === id || element.dataset['eventId']?.startsWith(`${id}@`));
     (event
       ?? root.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
       ?? root.querySelector<HTMLElement>('[data-event-id][tabindex="0"]'))?.focus();
@@ -467,10 +467,10 @@ export function Scheduler({
         {view === 'list' && <ListView date={date} events={shownEvents} weekStart={weekStart} onEventOpen={openEvent} />}
       </div>
       {editing && !editing.isNew && editing.event.editable === false && (
-        <LockedDialog event={editing.event} onClose={() => closeDialog(editing.event.id)} />
+        <LockedDialog event={editing.event} series={events.find(event => event.id === editing.event.seriesId)} onClose={() => closeDialog(editing.event.id)} />
       )}
       {editing && (editing.isNew || editing.event.editable !== false) && (
-        <EventDialog key={editing.event.id} event={editing.event} isNew={editing.isNew} duration={duration}
+        <EventDialog key={editing.event.id} event={editing.event} isNew={editing.isNew} duration={duration} weekStart={weekStart}
           onClose={() => closeDialog(editing.event.id)}
           onSave={editing.isNew
             ? onEventCreate && (async event => {

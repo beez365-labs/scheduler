@@ -94,7 +94,9 @@ Give the scheduler **one** event with a rule. `start` and `end` are those of the
 
 - An event on the 31st of every month is on the last day of a shorter month.
 - `eventClick` (`onEventClick`) gives the one that was opened, with its own `id`. `seriesId` is the `id` of your event, and `occurrence` its start by the rule.
-- For now these events open to read. Changing them comes next.
+- People choose the rule under "Repeat" in the dialog. Your app gets one event with `repeat` in `eventCreate` or `eventUpdate`, and saves it like every other event.
+- `allowChange` is asked about the first event of a series, not about each one.
+- For now an event that repeats opens to read. Changing and deleting it comes next.
 
 ## Colours
 
@@ -126,4 +128,4 @@ All variables are in [`theme.ts`](../../packages/core/src/theme.ts). One event g
 
 ## What it doesn't do yet
 
-Adding or changing repeating events in the dialog, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).
+Changing or deleting repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).
