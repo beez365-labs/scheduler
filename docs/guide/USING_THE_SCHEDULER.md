@@ -76,6 +76,26 @@ One day or time is in the Tab order, with its own events, so nobody has to go th
   ```
 - **How many events:** give the scheduler the events of the period shown, about 300 at most. More work too, but moving them gets slower.
 
+## Repeating events
+
+Give the scheduler **one** event with a rule. `start` and `end` are those of the first one, and every view shows all of them:
+
+```ts
+{ id: 'training', title: 'Training', start, end, repeat: { unit: 'week', days: [1, 3], count: 12 } }
+```
+
+| In `repeat` | |
+| --- | --- |
+| `unit` | `'day'`, `'week'` or `'month'` |
+| `every` | 2 for every second day, week or month. 1 without it. Weeks are counted from Monday |
+| `days` | For weeks: the days of the week, 0 is Sunday |
+| `until` or `count` | The last day, or how many times. Without them it never ends |
+| `except` | Days that are left out |
+
+- An event on the 31st of every month is on the last day of a shorter month.
+- `eventClick` (`onEventClick`) gives the one that was opened, with its own `id`. `seriesId` is the `id` of your event, and `occurrence` its start by the rule.
+- For now these events open to read. Changing them comes next.
+
 ## Colours
 
 The scheduler has its own theme, light and dark. It follows the page's CSS `color-scheme`:
@@ -106,4 +126,4 @@ All variables are in [`theme.ts`](../../packages/core/src/theme.ts). One event g
 
 ## What it doesn't do yet
 
-Repeating events, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).
+Adding or changing repeating events in the dialog, rows for people or rooms, other languages, and time zones other than the browser's. What is planned is in the [roadmap](../planning/PROJECT_ROADMAP.md).

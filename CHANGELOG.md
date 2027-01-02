@@ -8,7 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Core: `occurrencesBetween`, `lastOccurrence` and `expandRepeating`, the rules for repeating events. ([decision 37](docs/decisions/DECISIONS.md#37-how-repeating-events-work))
+- Core: `occurrencesBetween`, `lastOccurrence` and `expandRepeating`, the rules for repeating events ([decision 37](docs/decisions/DECISIONS.md#37-how-repeating-events-work))
+- **Repeating events are shown,** in every view of both versions: give one event a rule, `repeat`. A sign marks them, and screen readers hear "repeats". For now they open to read: people can't add or change them in the dialog yet
+- Angular: `recurring` and `recurrencePattern` are marked as old. They never did anything
 
 ### Fixed
 - A click in the dialog in the first moment after a drag was ignored. A person is hardly that quick, an automatic test is

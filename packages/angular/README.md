@@ -78,7 +78,7 @@ The scheduler doesn't save anything. It tells your app what changed, and your ap
 ## What it doesn't do yet
 
 - Two schedulers on one page that show different things: they share the date, view and events
-- Repeating events. `SchedulerEvent` has `recurring` and `recurrencePattern`, but the views don't use them
+- Adding or changing repeating events in the dialog. Your app can give an event a `repeat` rule, and every view shows it
 - Rows for people, rooms or equipment
 - Time zones other than the browser's, or languages other than English
 
